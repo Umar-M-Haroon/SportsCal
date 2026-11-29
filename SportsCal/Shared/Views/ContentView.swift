@@ -586,6 +586,9 @@ struct ContentView: View {
                     case .injuries:
                         InjuriesView()
                             .environment(favorites)
+                    case .injury(let id, let name):
+                        InjuryRouteView(id: id, name: name)
+                            .environment(favorites)
                     case .fantasy:
                         FantasyHubView()
                             .environment(favorites)
@@ -915,6 +918,9 @@ struct ContentView: View {
                 case .injuries:
                     InjuriesView()
                         .environment(favorites)
+                case .injury(let id, let name):
+                    InjuryRouteView(id: id, name: name)
+                        .environment(favorites)
                 case .fantasy:
                     FantasyHubView()
                         .environment(favorites)
@@ -1013,6 +1019,9 @@ struct ContentView: View {
                 calendarShowFavoritesOnly = true
                 selectedTab = 0
             }
+        } else if let (id, name) = SpotlightIndexer.injury(fromIdentifier: identifier) {
+            browseTeamPath = NavigationPath([BrowseRoute.injury(id: id, name: name)])
+            selectedTab = 2
         } else if identifier.hasPrefix("date-") {
             let dateString = String(identifier.dropFirst("date-".count))
             let formatter = DateFormatter()

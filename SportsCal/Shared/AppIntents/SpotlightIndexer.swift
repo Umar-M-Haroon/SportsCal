@@ -17,6 +17,8 @@ enum SpotlightIndexer {
     private static let domainGames = "com.sportscal.games"
     private static let domainTeams = "com.sportscal.teams"
     private static let domainDates = "com.sportscal.dates"
+    private static let domainInjuries = "com.sportscal.injuries"
+    private static let injuryPrefix = "injury-"
 
     #if canImport(UIKit)
     private static var thumbnailCache: [SportType: Data] = [:]
@@ -253,9 +255,63 @@ enum SpotlightIndexer {
         }
     }
 
+    /// Indexes everyone on the injury report, so searching "Jock Landale" in Spotlight
+    /// shows "Out · Right ankle sprain · Back Sun, Dec 6". The user's teams rank first.
+    @MainActor
+    static func indexInjuries(_ injuries: [PlayerInjury], isFollowed: (PlayerInjury) -> Bool) {
+        let items: [CSSearchableItem] = injuries.map { injury in
+            let attributes = CSSearchableItemAttributeSet(contentType: .content)
+            attributes.title = injury.playerName
+            attributes.contentDescription = [
+                injury.teamName,
+                InjuryText.status(injury),
+                InjuryText.headline(injury),
+                InjuryText.returnLine(injury)
+            ].filter { !$0.isEmpty }.joined(separator: " · ")
+            var keywords = [injury.playerName, injury.teamName, "injury", "injured", "injury report"]
+            if let abbreviation = injury.teamAbbreviation { keywords.append(abbreviation) }
+            if let bodyPart = injury.bodyPart { keywords.append(bodyPart) }
+            keywords.append(InjuryText.leagueName(injury.league))
+            attributes.keywords = keywords
+            attributes.rankingHint = NSNumber(value: isFollowed(injury) ? 1 : 0.5)
+            #if canImport(UIKit)
+            attributes.thumbnailData = thumbnail(for: InjuryText.sport(injury))
+            #endif
+            let item = CSSearchableItem(
+                uniqueIdentifier: injuryPrefix + injury.id + "|" + injury.playerName,
+                domainIdentifier: domainInjuries,
+                attributeSet: attributes
+            )
+            // Re-indexed on every feed refresh; anyone not refreshed in two days is off the report.
+            item.expirationDate = Date().addingTimeInterval(2 * 24 * 3600)
+            return item
+        }
+        // No delete-then-add: that completion handler doesn't always fire, which left
+        // the domain empty. Same IDs overwrite in place, and players who come off the
+        // report expire on their own.
+        let index = CSSearchableIndex.default()
+        for start in stride(from: 0, to: items.count, by: 100) {
+            let batch = Array(items[start..<min(start + 100, items.count)])
+            index.indexSearchableItems(batch) { error in
+                if let error {
+                    AppLogger.general.error("Spotlight injury indexing failed: \(error.localizedDescription)")
+                }
+            }
+        }
+        AppLogger.general.info("Spotlight: indexed \(items.count) injuries")
+    }
+
+    /// The injury id and player name from a tapped Spotlight item, if it is one.
+    static func injury(fromIdentifier identifier: String) -> (id: String, name: String)? {
+        guard identifier.hasPrefix(injuryPrefix) else { return nil }
+        let rest = identifier.dropFirst(injuryPrefix.count)
+        guard let bar = rest.firstIndex(of: "|") else { return (String(rest), "") }
+        return (String(rest[..<bar]), String(rest[rest.index(after: bar)...]))
+    }
+
     /// Removes all SportsCal items from the Spotlight index.
     static func deleteAll() {
-        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [domainGames, domainTeams, domainDates]) { error in
+        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [domainGames, domainTeams, domainDates, domainInjuries]) { error in
             if let error {
                 AppLogger.general.error("Spotlight delete failed: \(error.localizedDescription)")
             }

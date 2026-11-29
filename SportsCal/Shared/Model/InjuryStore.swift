@@ -31,6 +31,9 @@ final class InjuryStore {
 
     var injuries: [PlayerInjury] { feed?.injuries ?? [] }
 
+    /// Whether the user follows a team (by name), for Spotlight ranking. Set at launch.
+    @ObservationIgnored var isFollowedTeam: (String) -> Bool = { _ in false }
+
     #if DEBUG
     /// Previews: show a fixed feed without the network.
     func usePreviewFeed(_ feed: InjuryFeed) {
@@ -46,7 +49,11 @@ final class InjuryStore {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
-        guard let fresh = await NetworkHandler.getInjuries() else { return }
+        guard let fresh = await NetworkHandler.getInjuries() else {
+            AppLogger.general.info("Injuries: fetch failed")
+            return
+        }
+        AppLogger.general.info("Injuries: fetched \(fresh.injuries.count)")
         lastFetch = Date()
         feed = fresh
         if let url = Self.cacheURL, let data = try? JSONEncoder.injuryFeed.encode(fresh) {
@@ -54,6 +61,10 @@ final class InjuryStore {
         }
         // Siri matches spoken player names against the suggested entities.
         SportsCalShortcuts.updateAppShortcutParameters()
+        #if os(iOS)
+        let followed = isFollowedTeam
+        SpotlightIndexer.indexInjuries(fresh.injuries) { followed($0.teamName) }
+        #endif
     }
 
     /// Players whose name matches the query, best match first: the full name, then a

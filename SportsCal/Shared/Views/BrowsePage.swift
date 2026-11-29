@@ -13,6 +13,9 @@ enum BrowseRoute: Hashable {
     case injuries
     /// The Fantasy hub (NFL studs, stinkers, my team).
     case fantasy
+    /// One player's injury page (Spotlight). Carries the name so a player who has
+    /// since left the report still opens the injuries search for them.
+    case injury(id: String, name: String)
     /// One sport's browse page — pushed from the Mac's sport sidebar, which shows Home's
     /// board rather than the Browse grid.
     case sport(SportType)

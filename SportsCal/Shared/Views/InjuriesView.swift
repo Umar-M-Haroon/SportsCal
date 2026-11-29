@@ -241,6 +241,27 @@ struct InjuryHeadshot: View {
 
 // MARK: - Detail
 
+/// A Spotlight tap: the player's injury page, or the injuries search for them when
+/// they're no longer on the report.
+struct InjuryRouteView: View {
+    let id: String
+    let name: String
+    @State private var store = InjuryStore.shared
+
+    var body: some View {
+        Group {
+            if let injury = store.injuries.first(where: { $0.id == id }) {
+                InjuryDetailView(injury: injury)
+            } else if store.feed == nil {
+                ProgressView()
+            } else {
+                InjuriesView(initialSearch: name, initialScope: .all)
+            }
+        }
+        .task { await store.refreshIfStale() }
+    }
+}
+
 struct InjuryDetailView: View {
     let injury: PlayerInjury
 

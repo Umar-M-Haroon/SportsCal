@@ -112,6 +112,14 @@ struct SportsCalApp: App {
                 SpotlightIndexer.indexAllTeams(cachedTeams, favorites: currentFavorites)
             }
         }
+        // Injured players in Spotlight ("Jock Landale" → out, ankle, back Dec 6). Waits
+        // out launch; refreshes at most hourly from here, and the feed re-indexes.
+        let followedTeams = favorites
+        InjuryStore.shared.isFollowedTeam = { name in followedTeams.contains(name) }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(10))
+            await InjuryStore.shared.refreshIfStale(maxAge: 60 * 60)
+        }
         #endif
         if isTestFlight {
             appStorage.debugMode = true
