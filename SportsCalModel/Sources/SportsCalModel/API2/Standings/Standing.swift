@@ -14,4 +14,10 @@ public struct Standing: Codable {
     
     public var id: Leagues
     public var standings: StandingsResponse
+
+    /// No table: for leagues without a standings source.
+    public static func empty(_ league: Leagues) -> Standing {
+        Standing(id: league, standings: StandingsResponse(
+            uid: nil, id: nil, name: league.leagueName, abbreviation: nil, children: [], seasons: []))
+    }
 }

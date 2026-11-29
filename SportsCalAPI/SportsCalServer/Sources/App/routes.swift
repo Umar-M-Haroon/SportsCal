@@ -1688,6 +1688,11 @@ private func registerAPIRoutes(on routes: RoutesBuilder, app: Application) {
               let league = Leagues(rawValue: leagueID) else {
             throw Abort(.badRequest)
         }
+        // Leagues ESPN has no standings path for (cricket, for one) get an empty table,
+        // not a 500: the apps ask for every league they show, and each 500 is a Sentry event.
+        guard league.espnSlug != nil else {
+            return encodeResult(res: Standing.empty(league))
+        }
         let isDebug = req.application.environment == .development
         return try await UpstreamCache.value(
             kv: req.kv,
