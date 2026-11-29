@@ -323,6 +323,11 @@ class Favorites: Equatable {
     }
 
     static func == (lhs: Favorites, rhs: Favorites) -> Bool {
+        // SwiftUI compares this on every update of a view that stores `favorites` (the
+        // Mac board's columns and cards). It is almost always one instance against
+        // itself, and walking every set there, each read observation-tracked, hung the
+        // Mac board (SPORTS-CAL-A7). Views still update through observation.
+        if lhs === rhs { return true }
         return lhs.teamIDs == rhs.teamIDs
             && lhs.legacyTeamNames == rhs.legacyTeamNames
             && lhs.collegeNames == rhs.collegeNames
