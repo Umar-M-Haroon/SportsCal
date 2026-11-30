@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TipKit
 import SportsCalModel
 import NukeUI
 #if os(iOS)
@@ -709,6 +710,9 @@ struct GameDetailSections: View {
                                   alerts: playerAlertHandler,
                                   fantasyPoints: fantasyScoring.flatMap { FantasyGameSection.pointsByAthlete(model.fantasyLines, scoring: $0) })
             if let fantasyScoring {
+                if !(model.fantasyLines ?? []).isEmpty {
+                    TipView(FantasyGameTip())
+                }
                 FantasyGameSection(lines: model.fantasyLines, scoring: fantasyScoring)
             }
             pitchersSection

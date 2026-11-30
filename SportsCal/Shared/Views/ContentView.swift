@@ -296,7 +296,7 @@ struct ContentView: View {
                 case .paywall:
                     SubscriptionSheet(subscriptionPresented: $showPaywall)
                 case .whatsNew(let release):
-                    WhatsNewSheet(release: release)
+                    WhatsNewSheet(release: release, onOpen: openFromWhatsNew)
                         .environment(storage)
                         .environment(viewModel)
                 }
@@ -404,6 +404,17 @@ struct ContentView: View {
                 handleSpotlightActivity(activity)
             }
             #endif
+    }
+
+    /// A What's New button: Fantasy or Injuries, in Browse (the Mac sidebar).
+    private func openFromWhatsNew(_ destination: WhatsNewDestination) {
+        sheetType = nil
+        #if os(macOS)
+        sidebarSelection = destination == .fantasy ? .fantasy : .injuries
+        #else
+        browseTeamPath = NavigationPath([destination == .fantasy ? BrowseRoute.fantasy : BrowseRoute.injuries])
+        selectedTab = 2
+        #endif
     }
 
     /// A tapped game notification opens that game, in one window only:

@@ -59,3 +59,54 @@ struct FavoriteTeamSuggestionTip: Tip {
         #Rule(Self.$suggestedTeamName) { $0 != "" }
     }
 }
+
+// MARK: - Fantasy (3.5)
+
+/// Browse → the Fantasy banner, until the hub has been opened once.
+struct FantasyHubTip: Tip {
+    static let hubOpened = Event(id: "fantasyHubOpened")
+
+    var title: Text {
+        Text("Fantasy Football, Live")
+    }
+    var message: Text? {
+        Text("See who's going off and who's letting you down this week, scored your way.")
+    }
+    var image: Image? {
+        Image(systemName: "football.fill")
+    }
+    var rules: [Rule] {
+        #Rule(Self.hubOpened) { $0.donations.count == 0 }
+    }
+}
+
+/// The hub's scoring chip, for anyone who hasn't brought in a league yet.
+struct FantasyImportTip: Tip {
+    @Parameter static var hasLeague: Bool = true
+
+    var title: Text {
+        Text("Bring In Your League")
+    }
+    var message: Text? {
+        Text("Import from Sleeper or ESPN so points match your league's scoring and My Team shows your roster.")
+    }
+    var image: Image? {
+        Image(systemName: "person.3.fill")
+    }
+    var rules: [Rule] {
+        #Rule(Self.$hasLeague) { $0 == false }
+    }
+}
+
+/// Game detail's fantasy card, once the hub tip is out of the way.
+struct FantasyGameTip: Tip {
+    var title: Text {
+        Text("Fantasy Points in Every NFL Game")
+    }
+    var message: Text? {
+        Text("The game's studs and stinkers, and every player's points in the box score. Tap a player to see how they add up.")
+    }
+    var image: Image? {
+        Image(systemName: "chart.bar.fill")
+    }
+}

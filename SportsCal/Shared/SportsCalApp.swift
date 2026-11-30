@@ -80,6 +80,10 @@ struct SportsCalApp: App {
         // its initial state with no updates until the user opens the app.
         vm.startActivityUpdatesListener()
         #endif
+        #if DEBUG
+        // `-TipsReset YES` brings every tip back, to check them as a new user would.
+        if UserDefaults.standard.bool(forKey: "TipsReset") { try? Tips.resetDatastore() }
+        #endif
         try? Tips.configure()
         CloudSyncManager.shared.startSync(storage: storage, favorites: favs)
         #if os(iOS)

@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import TipKit
 import SportsCalModel
 
 /// Value-based destinations on the Browse stack (registered in ContentView). Links that
@@ -93,6 +94,7 @@ struct BrowsePage: View {
                                  background: Color.secondaryGroupedBackground)
                 }
                 .buttonStyle(.plain)
+                .popoverTip(FantasyHubTip(), arrowEdge: .top)
                 .padding(.horizontal)
                 .padding(.top, 8)
             }

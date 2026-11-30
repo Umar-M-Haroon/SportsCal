@@ -46,6 +46,8 @@ enum WhatsNewAction: Hashable {
     /// Open Manage Sports (sport toggles, per-sport leagues, tennis/golf coverage),
     /// with a button title that fits the feature.
     case manageSports(title: String)
+    /// Go to a screen (the sheet closes first).
+    case open(WhatsNewDestination, title: String)
 
     /// Button title before the action is taken.
     var title: String {
@@ -54,6 +56,7 @@ enum WhatsNewAction: Hashable {
         case .enableSport(let sport): return "Turn On \(sport.displayName)"
         case .enableCollegeFootball: return "Turn On College Football"
         case .manageSports(let title): return title
+        case .open(_, let title): return title
         }
     }
 
@@ -63,7 +66,7 @@ enum WhatsNewAction: Hashable {
         case .showCompetition(let league, _): return "\(league.leagueName) On"
         case .enableSport(let sport): return "\(sport.displayName) On"
         case .enableCollegeFootball: return "College Football On"
-        case .manageSports: return title
+        case .manageSports, .open: return title
         }
     }
 
@@ -74,13 +77,20 @@ enum WhatsNewAction: Hashable {
         case .enableSport(let sport): return "sport:\(sport.rawValue)"
         case .enableCollegeFootball: return "league:ncaaf"
         case .manageSports: return "manage_sports"
+        case .open(let destination, _): return "open:\(destination.rawValue)"
         }
     }
+}
+
+/// Screens a What's New button can open.
+enum WhatsNewDestination: String, Hashable {
+    case fantasy, injuries
 }
 
 extension WhatsNewRelease {
     /// Newest first.
     static let all: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "3.5", features: release35),
         WhatsNewRelease(version: "3.3", features: [
             WhatsNewFeature(
                 id: "college-football",
@@ -138,6 +148,54 @@ extension WhatsNewRelease {
             ),
         ]),
     ]
+}
+
+extension WhatsNewRelease {
+    /// 3.5. 3.4 shipped without notes, so its themes and custom alerts get a line too.
+    static var release35: [WhatsNewFeature] {
+        var features = [
+            WhatsNewFeature(
+                id: "fantasy",
+                title: "Fantasy Football",
+                subtitle: "See who's going off and who's letting you down, live, in your league's scoring. With Scoreline Pro, import your Sleeper or ESPN league to follow your own roster.",
+                systemImage: "football.fill",
+                tint: Color.app(.nfl),
+                action: .open(.fantasy, title: "Open Fantasy")
+            ),
+            WhatsNewFeature(
+                id: "injuries",
+                title: "Injury Report",
+                subtitle: "Who's out across the NBA, NFL, NHL and MLB, what the injury is, and when they're expected back. Also on every team page.",
+                systemImage: "cross.case.fill",
+                tint: .red,
+                action: .open(.injuries, title: "See Injuries")
+            ),
+        ]
+        #if os(iOS)
+        features.append(WhatsNewFeature(
+            id: "injury-search",
+            title: "Ask About a Player",
+            subtitle: "Search a player's name in Spotlight, or ask Siri \u{201C}When is [player] back in Scoreline?\u{201D}, to see their status and expected return.",
+            systemImage: "magnifyingglass",
+            tint: .blue
+        ))
+        features.append(WhatsNewFeature(
+            id: "live-activity-styles",
+            title: "Live Activity Styles",
+            subtitle: "Scoreline Pro adds Scorebug and Minimal styles for the Lock Screen, plus a StandBy layout and a clutch-time glow for close games.",
+            systemImage: "platter.filled.bottom.iphone",
+            tint: .orange
+        ))
+        #endif
+        features.append(WhatsNewFeature(
+            id: "themes-alerts",
+            title: "Themes & Custom Alerts",
+            subtitle: "With Scoreline Pro, pick an app theme and get alerts for exactly what you care about: a close finish, a player's milestone, or a fantasy points total.",
+            systemImage: "bell.and.waves.left.and.right.fill",
+            tint: .purple
+        ))
+        return features
+    }
 }
 
 // MARK: - Presentation policy
@@ -238,7 +296,7 @@ extension WhatsNewAction {
             return storage.userShouldShow(sport)
         case .enableCollegeFootball:
             return storage.shouldShowCFB && !storage.hiddenCompetitions.contains(Leagues.ncaaf.leagueName)
-        case .manageSports:
+        case .manageSports, .open:
             return false
         }
     }
@@ -264,7 +322,7 @@ extension WhatsNewAction {
             storage.shouldShowCFB = true
             storage.recomputeEnabledSports()
             return true
-        case .manageSports:
+        case .manageSports, .open:
             return false
         }
     }

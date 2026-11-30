@@ -12,6 +12,7 @@
 //
 
 import SwiftUI
+import TipKit
 import NukeUI
 import SportsCalModel
 
@@ -148,6 +149,10 @@ struct FantasyHubView: View {
         .task {
             if model.slate == nil { await model.load() }
         }
+        .task(id: settings.leagues.count) {
+            FantasyImportTip.hasLeague = !settings.leagues.isEmpty
+            await FantasyHubTip.hubOpened.donate()
+        }
         .task {
             // Live games move every play; check about once a minute while any is on.
             while !Task.isCancelled {
@@ -192,7 +197,11 @@ struct FantasyHubView: View {
             HStack(spacing: 8) {
                 weekMenu
                 Spacer(minLength: 8)
-                FantasyScoringChip(name: scoring.name, sport: sport) { showScoringPicker = true }
+                FantasyScoringChip(name: scoring.name, sport: sport) {
+                    FantasyImportTip().invalidate(reason: .actionPerformed)
+                    showScoringPicker = true
+                }
+                .popoverTip(FantasyImportTip(), arrowEdge: .top)
             }
             Picker("Show", selection: $segment) {
                 ForEach(Segment.allCases) { Text($0.rawValue).tag($0) }

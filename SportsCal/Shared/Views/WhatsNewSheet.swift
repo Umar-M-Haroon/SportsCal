@@ -10,6 +10,9 @@ import SportsCalModel
 
 struct WhatsNewSheet: View {
     let release: WhatsNewRelease
+    /// Goes to a screen for `.open` actions after the sheet closes. Without it (the
+    /// copy in Settings), those buttons are hidden.
+    var onOpen: ((WhatsNewDestination) -> Void)? = nil
 
     @Environment(UserDefaultStorage.self) private var storage
     @Environment(GameViewModel.self) private var viewModel
@@ -96,7 +99,9 @@ struct WhatsNewSheet: View {
 
     @ViewBuilder
     private func actionButton(_ action: WhatsNewAction, tint: Color) -> some View {
-        if action.isSatisfied(in: storage) {
+        if case .open = action, onOpen == nil {
+            EmptyView()
+        } else if action.isSatisfied(in: storage) {
             Label(action.doneTitle, systemImage: "checkmark.circle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(tint)
@@ -120,6 +125,11 @@ struct WhatsNewSheet: View {
         MonetizationTelemetry.whatsNewAction(action.telemetryName, version: release.version)
         if case .manageSports = action {
             showSportPicker = true
+            return
+        }
+        if case .open(let destination, _) = action {
+            dismiss()
+            onOpen?(destination)
             return
         }
         withAnimation(.snappy) {
