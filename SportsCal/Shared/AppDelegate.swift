@@ -87,13 +87,20 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // The SDK itself starts from `AdConsent.gather()`, after the consent check
         // that runs with the deferred ad preload (off the launch-critical path).
 
-        // Request notification permissions — but NOT for first-run users, who get
+        // Notification permission — NOT asked here for first-run users, who get
         // a contextual ask inside onboarding instead (a premature launch-time
         // prompt converts far worse). Existing users who already finished
         // onboarding keep the launch-time request. Absent key ⇒ treat as pending.
         let onboardingPending = (UserDefaults.standard.object(forKey: "shouldShowOnboarding") as? Bool) ?? true
+        // Undecided users get `NotificationPrimerSheet` first (from ContentView, once
+        // nothing else is on screen), and the system prompt from its button. Users
+        // who already decided get the silent call, which never shows a prompt.
         if !onboardingPending {
-            requestNotificationAuthorization()
+            UNUserNotificationCenter.current().getNotificationSettings { settings in
+                if settings.authorizationStatus != .notDetermined {
+                    self.requestNotificationAuthorization()
+                }
+            }
         }
 
         // Register for remote notifications (token is needed for push-to-start

@@ -159,7 +159,7 @@ extension WhatsNewRelease {
                 title: "Fantasy Football",
                 subtitle: "See who's going off and who's letting you down, live, in your league's scoring. With Scoreline Pro, import your Sleeper or ESPN league to follow your own roster.",
                 systemImage: "football.fill",
-                tint: Color.app(.nfl),
+                tint: .brown,
                 action: .open(.fantasy, title: "Open Fantasy")
             ),
             WhatsNewFeature(

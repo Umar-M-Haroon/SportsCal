@@ -36,6 +36,8 @@ enum SheetType: Identifiable {
             return "paywall"
         case .whatsNew(let release):
             return "whatsNew-\(release.version)"
+        case .notificationPrimer:
+            return "notificationPrimer"
         }
     }
     case settings, onboarding
@@ -44,6 +46,27 @@ enum SheetType: Identifiable {
     case listDetail(games: Array<(key: DateComponents, value: Array<Game>)>, liveGames: [Game])
     case paywall
     case whatsNew(WhatsNewRelease)
+    case notificationPrimer
+}
+
+/// Runs `action` when the last sheet closes (iOS; a separate modifier keeps
+/// ContentView's body within the type checker's budget).
+private struct OnSheetsCleared: ViewModifier {
+    let isClear: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            // At launch (the action waits a moment and re-checks for a sheet).
+            .task { action() }
+            .onChange(of: isClear) { _, clear in
+                if clear { action() }
+            }
+        #else
+        content
+        #endif
+    }
 }
 
 #if os(macOS)
@@ -156,6 +179,8 @@ struct ContentView: View {
     /// a view-destination `NavigationLink` below a path-driven push makes SwiftUI
     /// push the team twice.
     @State private var browseTeamPath = NavigationPath()
+    /// The notification primer was considered this launch.
+    @State private var primerOffered = false
 
     #if os(macOS)
     @State private var sidebarSelection: MacSidebarItem? = .games
@@ -299,11 +324,16 @@ struct ContentView: View {
                     WhatsNewSheet(release: release, onOpen: openFromWhatsNew)
                         .environment(storage)
                         .environment(viewModel)
+                case .notificationPrimer:
+                    NotificationPrimerSheet()
                 }
             }
             .onChange(of: showPaywall) { _, newValue in
                 if !newValue { sheetType = nil }
             }
+            // The notification primer waits until the launch sheets (What's New,
+            // the paywall) are gone, so the system prompt never covers them.
+            .modifier(OnSheetsCleared(isClear: sheetType == nil, action: offerNotificationPrimer))
             .onChange(of: scenePhase) { oldPhase, newPhase in
                 if newPhase == .active {
                     // Throttled (skips if the last fetch was < 2 min ago) and runs as a
@@ -404,6 +434,20 @@ struct ContentView: View {
                 handleSpotlightActivity(activity)
             }
             #endif
+    }
+
+    /// Once per launch at most: the notification primer for undecided users who
+    /// are past onboarding, when no other sheet is up.
+    private func offerNotificationPrimer() {
+        guard !primerOffered, !viewModel.appStorage.shouldShowOnboarding else { return }
+        primerOffered = true
+        Task { @MainActor in
+            guard await NotificationPrimer.shouldOffer() else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard sheetType == nil else { primerOffered = false; return }
+            NotificationPrimer.markShown()
+            sheetType = .notificationPrimer
+        }
     }
 
     /// A What's New button: Fantasy or Injuries, in Browse (the Mac sidebar).

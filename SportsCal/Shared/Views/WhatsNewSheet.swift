@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UserNotifications
 import SportsCalModel
 
 struct WhatsNewSheet: View {
@@ -148,5 +149,121 @@ struct WhatsNewSheet: View {
             WhatsNewSheet(release: WhatsNewRelease.all[0])
                 .environment(storage)
                 .environment(viewModel)
+        }
+}
+
+// MARK: - Notification primer
+
+/// Explains notifications before the system prompt, for users who finished
+/// onboarding without deciding. Shown on its own, never over another sheet.
+enum NotificationPrimer {
+    private static let lastShownKey = "notificationPrimerLastShown"
+    /// "Not Now" holds it back this long.
+    static let snooze: TimeInterval = 14 * 24 * 60 * 60
+
+    /// True when the user hasn't decided and wasn't asked recently.
+    static func shouldOffer(defaults: UserDefaults = .standard) async -> Bool {
+        #if DEBUG
+        if defaults.bool(forKey: "NotificationPrimerForce") { return true }
+        #endif
+        if let last = defaults.object(forKey: lastShownKey) as? Date,
+           Date().timeIntervalSince(last) < snooze { return false }
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return settings.authorizationStatus == .notDetermined
+    }
+
+    static func markShown(defaults: UserDefaults = .standard) {
+        defaults.set(Date(), forKey: lastShownKey)
+    }
+}
+
+struct NotificationPrimerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 28) {
+                    Image(systemName: "bell.badge.fill")
+                        .font(.system(size: 64))
+                        .symbolRenderingMode(.multicolor)
+                        .padding(.top, 48)
+                        .accessibilityHidden(true)
+                    VStack(spacing: 8) {
+                        Text("Never Miss a Game")
+                            .font(.largeTitle.bold())
+                        Text("Scoreline can let you know when it matters. You pick which teams and games.")
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    VStack(alignment: .leading, spacing: 20) {
+                        reason("clock.fill", .orange, "Game time",
+                               "A heads-up before your teams play.")
+                        reason("sportscourt.fill", .green, "Big moments",
+                               "Goals, close finishes and final scores as they happen.")
+                        reason("slider.horizontal.3", .blue, "Your call",
+                               "Turn alerts off for any team or game, anytime.")
+                    }
+                }
+                .padding(.horizontal, 28)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
+            }
+            VStack(spacing: 8) {
+                Button {
+                    turnOn()
+                } label: {
+                    Text("Turn On Notifications")
+                        .font(.headline)
+                        .frame(maxWidth: 480)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Not Now") { dismiss() }
+                    .padding(.vertical, 6)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+        }
+        #if os(macOS)
+        .frame(minWidth: 400, minHeight: 500)
+        #endif
+    }
+
+    private func reason(_ symbol: String, _ tint: Color, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(tint)
+                .frame(width: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func turnOn() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+            if granted {
+                MonetizationTelemetry.activationNotificationsEnabled()
+                NotificationManager.registerForRemoteNotificationsAfterGrant()
+            }
+            MonetizationTelemetry.notificationsResolved(granted: granted)
+            DispatchQueue.main.async { dismiss() }
+        }
+    }
+}
+
+#Preview("Notification primer") {
+    Color.clear
+        .sheet(isPresented: .constant(true)) {
+            NotificationPrimerSheet()
         }
 }
