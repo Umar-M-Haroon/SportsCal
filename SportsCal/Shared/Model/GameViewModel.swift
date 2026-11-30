@@ -3712,9 +3712,12 @@ public class GameViewModel: NSObject {
     }
 
     private func makeGameWithTeams(_ game: Game) -> GameWithTeams? {
-        // Check cache first
+        // The cache is for the teams (the expensive part); the game is always the one
+        // passed in. Serving the cached game let a stale copy win: a render during the
+        // filter pass that follows a refetch refilled the cache from the old buckets,
+        // and finished games kept showing their last live state (Q4) until the next fetch.
         if let cached = gameWithTeamsCache[game.id] {
-            return cached
+            return GameWithTeams(game: game, homeTeam: cached.homeTeam, awayTeam: cached.awayTeam)
         }
         let result: GameWithTeams?
         if game.isIndividualSport {
