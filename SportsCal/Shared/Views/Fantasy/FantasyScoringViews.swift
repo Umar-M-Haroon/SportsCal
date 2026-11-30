@@ -326,6 +326,12 @@ struct FantasyLeagueImportView: View {
             case .espn: espnSections
             }
 
+            Section {
+                Button("Try a Demo League", systemImage: "sparkles", action: loadDemo)
+            } footer: {
+                Text("No league handy? Try a sample league drafted from this week's NFL games, with a team of your own.")
+            }
+
             if let errorMessage {
                 Section {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
@@ -406,6 +412,25 @@ struct FantasyLeagueImportView: View {
             pending = try await NetworkHandler.fetchSleeperLeague(leagueID: summary.id, userID: userID)
         } notFound: {
             "Couldn't find that league on Sleeper."
+        }
+    }
+
+    // MARK: Demo
+
+    private func loadDemo() {
+        run {
+            var slate = try await NetworkHandler.fetchFantasySlate()
+            // Early in the week the new slate has no games yet: draft from last week's.
+            if slate.players.count < FantasyLeague.demoMinimumPlayers,
+               let week = slate.week, week > 1 {
+                slate = try await NetworkHandler.fetchFantasySlate(week: week - 1)
+            }
+            guard let league = FantasyLeague.demo(from: slate) else {
+                throw NetworkHandler.FantasyError.notFound
+            }
+            pending = league
+        } notFound: {
+            "There aren't enough games yet this week to draft a demo league."
         }
     }
 
@@ -531,6 +556,12 @@ struct FantasyLeagueDetailView: View {
                 )
                 FantasyLeagueInfoSections(league: league, myTeamID: myTeam)
 
+                if league.isDemo {
+                    Section {
+                    } footer: {
+                        Text("A sample league drafted from this week's NFL games. Remove it any time.")
+                    }
+                } else {
                 Section {
                     Button {
                         Task { await resync(league) }
@@ -547,6 +578,7 @@ struct FantasyLeagueDetailView: View {
                     }
                 } footer: {
                     Text("Imported from \(league.provider.displayName) \(league.importedAt.formatted(.relative(presentation: .named))). Re-sync after trades and waiver moves.")
+                }
                 }
 
                 Section {
@@ -633,5 +665,56 @@ struct FantasyLeagueInfoSections: View {
                 Text("Points may differ slightly from \(league.provider.displayName) for players these rules touch.")
             }
         }
+    }
+}
+
+// MARK: - Demo league
+
+extension FantasyLeague {
+    static let demoID = "sleeper.demo"
+    /// Fewer players than this and the draft would leave teams short.
+    static let demoMinimumPlayers = 40
+
+    var isDemo: Bool { id == Self.demoID }
+
+    /// A four-team league snake-drafted from a week's slate, best scorers first, so My
+    /// Team and league scoring can be tried without a Sleeper or ESPN account (and by
+    /// App Review). The user's team is the first.
+    static func demo(from slate: FantasySlate, scoring: FantasyScoring = .nflHalfPPR,
+                     now: Date = Date()) -> FantasyLeague? {
+        guard slate.players.count >= demoMinimumPlayers else { return nil }
+        // Starters, then a two-man bench.
+        let slots = ["QB", "RB", "RB", "WR", "WR", "TE", "K", "DST", "RB", "WR"]
+        let starterCount = 8
+        var pools: [String: [FantasyPlayerLine]] = [:]
+        for line in slate.players {
+            let position = line.isDST ? "DST" : (line.position ?? "")
+            guard slots.contains(position) else { continue }
+            pools[position, default: []].append(line)
+        }
+        for key in pools.keys {
+            pools[key]?.sort { scoring.points($0.stats) > scoring.points($1.stats) }
+        }
+        let names = [("Your Team", "You"), ("Gridiron Gang", "Sam"),
+                     ("Fourth & Long", "Alex"), ("Hail Mary Heroes", "Jordan")]
+        var rosters = Array(repeating: [String](), count: names.count)
+        var starters = Array(repeating: [String](), count: names.count)
+        for (round, position) in slots.enumerated() {
+            let order = round.isMultiple(of: 2) ? Array(rosters.indices) : rosters.indices.reversed()
+            for team in order {
+                guard var pool = pools[position], !pool.isEmpty else { return nil }
+                let pick = pool.removeFirst()
+                pools[position] = pool
+                rosters[team].append(pick.athleteID)
+                if round < starterCount { starters[team].append(pick.athleteID) }
+            }
+        }
+        let teams = names.indices.map { i in
+            Team(id: String(i + 1), name: names[i].0, ownerName: names[i].1,
+                 athleteIDs: rosters[i], starterIDs: starters[i])
+        }
+        return FantasyLeague(id: demoID, provider: .sleeper, providerLeagueID: "demo",
+                             name: "Demo League", season: slate.season, sport: .nfl,
+                             scoring: scoring, teams: teams, myTeamID: "1", importedAt: now)
     }
 }
