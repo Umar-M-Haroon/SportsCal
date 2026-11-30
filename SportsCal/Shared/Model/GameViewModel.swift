@@ -1327,6 +1327,7 @@ public class GameViewModel: NSObject {
         await launchCacheTask?.value
         // Merge live scores into schedule before filtering out completed games
         mergeLiveIntoSchedule(liveInfo)
+        refetchIfLiveGamesVanished(from: liveInfo)
         liveInfo.removeNonStarting()
         liveInfo.removeOtherInfo()
         // While the socket is up it owns `currentLiveInfo`, because that value is now
@@ -2072,6 +2073,7 @@ public class GameViewModel: NSObject {
                     // itself is unchanged — still O(scheduled games) per tick — so this
                     // shrinks the setup, not the scan.
                     mergeLiveIntoSchedule(incoming)
+                    refetchIfLiveGamesVanished(from: newLiveInfo)
 
                     var pruned = newLiveInfo
                     pruned.removeNonStarting()
@@ -2137,6 +2139,59 @@ public class GameViewModel: NSObject {
             if touched { result[keyPath: keyPath] = LiveEvent(events: carried) }
         }
         return result
+    }
+
+    /// A game the schedule still shows as under way that the live feed no longer
+    /// carries never got its final tick (the socket was closed in the background, or
+    /// the server dropped it with a delta's `removed`). The merge has overwritten the
+    /// schedule's own copy, so only a schedule refetch can bring the final back; ask
+    /// for one, at most every `strandedRefetchInterval`.
+    func refetchIfLiveGamesVanished(from snapshot: LiveScore, now: Date = Date()) {
+        guard let games = totalGames, !games.isEmpty, !isReplaying else { return }
+        var liveIDs = Set<String>()
+        for events in [snapshot.nba?.events, snapshot.mlb?.events, snapshot.soccer?.events,
+                       snapshot.nfl?.events, snapshot.nhl?.events, snapshot.golf?.events,
+                       snapshot.tennis?.events, snapshot.racing?.events, snapshot.cricket?.events] {
+            for game in events ?? [] {
+                if let id = game.idEvent { liveIDs.insert(id) }
+            }
+        }
+        // Only games this process has seen live: a schedule row the feed never
+        // carried (a league without live coverage) must not refetch forever.
+        let gone = seenLiveIDs.subtracting(liveIDs)
+        seenLiveIDs.formUnion(liveIDs)
+        guard !gone.isEmpty else { return }
+        var stranded: [String] = []
+        for game in games {
+            guard let id = game.idEvent, gone.contains(id), Self.looksUnderway(game, now: now) else { continue }
+            stranded.append(id)
+        }
+        // A game that left with its final already merged is done with; so is one we
+        // refetch for now (one refetch per game).
+        seenLiveIDs.subtract(gone)
+        guard !stranded.isEmpty else { return }
+        if let last = lastStrandedRefetch, now.timeIntervalSince(last) < Self.strandedRefetchInterval {
+            // Too soon after the last one: keep them for the next snapshot.
+            seenLiveIDs.formUnion(stranded)
+            return
+        }
+        lastStrandedRefetch = now
+        AppLogger.networking.info("A live game left the feed without a final; refetching the schedule")
+        getInfo(backgroundRefresh: true)
+    }
+
+    static let strandedRefetchInterval: TimeInterval = 90
+    @ObservationIgnored private var lastStrandedRefetch: Date?
+    /// Event IDs in the live feed at some point this session, until they leave it.
+    @ObservationIgnored private var seenLiveIDs = Set<String>()
+
+    /// Started and not done, by the same rule the rows use: a score or progress
+    /// text, no final status, and a start time already past.
+    nonisolated static func looksUnderway(_ game: Game, now: Date = Date()) -> Bool {
+        guard !game.hasDoneStatus else { return false }
+        if let start = game.standardDate, start > now { return false }
+        if game.strStatus == "in" { return true }
+        return game.intHomeScore != nil || game.intAwayScore != nil || game.strProgress?.isEmpty == false
     }
 
     func mergeLiveIntoSchedule(_ liveScore: LiveScore) {
