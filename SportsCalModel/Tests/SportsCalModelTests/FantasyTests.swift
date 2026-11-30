@@ -229,4 +229,34 @@ final class FantasyTests: XCTestCase {
                               milestone: AlertMilestone(stat: K.rushingYards, threshold: 100))
         XCTAssertFalse(yards.isValid)
     }
+
+    func testESPNFanLeagues() throws {
+        let json = """
+        {"preferences":[
+          {"type":{"code":"fantasy"},"metaData":{"entry":{"entryId":4,"seasonId":2025,"gameId":1,"abbrev":"FFL",
+            "groups":[{"groupId":111,"groupName":"Office League","groupSize":10}]}}},
+          {"type":{"code":"fantasy"},"metaData":{"entry":{"entryId":4,"seasonId":2026,"gameId":1,"abbrev":"FFL",
+            "groups":[{"groupId":111,"groupName":"Office League","groupSize":12}]}}},
+          {"type":{"code":"fantasy"},"metaData":{"entry":{"entryId":2,"seasonId":2026,"gameId":2,"abbrev":"FBA",
+            "groups":[{"groupId":222,"groupName":"Hoops"}]}}},
+          {"type":{"code":"team"},"metaData":{"team":{"id":"9"}}},
+          {"type":{"code":"fantasy"},"metaData":{"entry":{"seasonId":2026,"abbrev":"FFL",
+            "groups":[{"groupId":333,"groupName":"Family"}]}}}
+        ]}
+        """
+        let fan = try JSONDecoder().decode(ESPNFantasy.FanResponse.self, from: Data(json.utf8))
+        let leagues = ESPNFantasy.leagues(from: fan)
+        XCTAssertEqual(leagues.map(\.id), ["333", "111"])
+        XCTAssertEqual(leagues.last?.season, 2026)
+        XCTAssertEqual(leagues.last?.teamCount, 12)
+    }
+
+    func testESPNLeagueIDFromPage() throws {
+        let url = URL(string: "https://fantasy.espn.com/football/team?leagueId=123456&teamId=3&seasonId=2026")!
+        let found = try XCTUnwrap(ESPNFantasy.leagueID(inPage: url))
+        XCTAssertEqual(found.id, "123456")
+        XCTAssertEqual(found.season, 2026)
+        XCTAssertNil(ESPNFantasy.leagueID(inPage: URL(string: "https://example.com/?leagueId=1")!))
+        XCTAssertEqual(ESPNFantasy.fanURL(swid: "{AB-CD}")?.path, "/apis/v2/fans/{AB-CD}")
+    }
 }

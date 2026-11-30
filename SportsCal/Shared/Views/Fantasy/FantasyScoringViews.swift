@@ -10,6 +10,7 @@
 //
 
 import SwiftUI
+import WebKit
 import SportsCalModel
 
 // MARK: - Picker
@@ -305,6 +306,9 @@ struct FantasyLeagueImportView: View {
     @State private var season = FantasySeason.current()
     @State private var espnS2 = ""
     @State private var swid = ""
+    @State private var showingESPNSignIn = false
+    @State private var espnLeagues: [FantasyLeagueSummary]?
+    @State private var showingESPNManual = false
     @State private var isWorking = false
     @State private var errorMessage: String?
     @State private var pending: FantasyLeague?
@@ -347,6 +351,9 @@ struct FantasyLeagueImportView: View {
         .onChange(of: provider) { _, _ in errorMessage = nil }
         .navigationDestination(item: $pending) { league in
             FantasyLeagueSetupView(league: league, finish: finish)
+        }
+        .sheet(isPresented: $showingESPNSignIn) {
+            ESPNSignInSheet(onSignedIn: espnSignedIn)
         }
     }
 
@@ -436,52 +443,122 @@ struct FantasyLeagueImportView: View {
 
     // MARK: ESPN
 
+    private var hasESPNCookies: Bool {
+        !espnS2.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !swid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     @ViewBuilder
     private var espnSections: some View {
+        Section {
+            Button(hasESPNCookies ? "Sign In Again" : "Sign In with ESPN",
+                   systemImage: "person.crop.circle.badge.checkmark") {
+                showingESPNSignIn = true
+            }
+        } footer: {
+            Text("Sign in on ESPN's own page and your leagues show up here, private ones included. Your sign-in stays on this device and is sent only to ESPN.")
+        }
+
+        if let espnLeagues {
+            Section {
+                if espnLeagues.isEmpty {
+                    Text("ESPN didn't list any football leagues for this account. Enter the league ID below instead.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(espnLeagues) { summary in
+                    Button {
+                        importESPN(leagueID: summary.id, season: summary.season)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(summary.name).foregroundStyle(.primary)
+                                Text([String(summary.season), summary.teamCount.map { "\($0) teams" }]
+                                        .compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                Text("Your ESPN leagues")
+            }
+        }
+
         Section {
             TextField("League ID", text: $leagueID)
                 #if os(iOS)
                 .keyboardType(.numberPad)
                 #endif
             Stepper("Season \(String(season))", value: $season, in: 2018...(FantasySeason.current() + 1))
-        } footer: {
-            Text("The league ID is the number after “leagueId=” in your league's web address on fantasy.espn.com.")
-        }
-
-        Section {
-            SecureField("espn_s2", text: $espnS2)
-                .autocorrectionDisabled()
-            TextField("SWID", text: $swid, prompt: Text("SWID ({…})"))
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                #endif
-                .autocorrectionDisabled()
+            Button("Import League") {
+                importESPN(leagueID: leagueID.trimmingCharacters(in: .whitespaces), season: season)
+            }
+            .disabled(leagueID.trimmingCharacters(in: .whitespaces).isEmpty)
         } header: {
-            Text("Private leagues")
+            Text("Or enter a league ID")
         } footer: {
-            Text("Only needed if your league isn't public. Sign in at fantasy.espn.com on a computer, then find the espn_s2 and SWID cookies in your browser's developer tools (Storage or Application → Cookies). They stay on this device and are sent only to ESPN.")
+            Text("The league ID is the number after “leagueId=” in your league's web address on fantasy.espn.com. Public leagues need no sign-in.")
         }
 
         Section {
-            Button("Import League", action: importESPN)
-                .disabled(leagueID.trimmingCharacters(in: .whitespaces).isEmpty)
+            DisclosureGroup("Private league cookies", isExpanded: $showingESPNManual) {
+                SecureField("espn_s2", text: $espnS2)
+                    .autocorrectionDisabled()
+                TextField("SWID", text: $swid, prompt: Text("SWID ({…})"))
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+            }
+        } footer: {
+            Text(hasESPNCookies
+                 ? "Filled in from your sign-in. They stay on this device and are sent only to ESPN."
+                 : "If signing in doesn't work, copy the espn_s2 and SWID cookies from fantasy.espn.com in a computer's browser (developer tools → Storage or Application → Cookies).")
         }
     }
 
-    private func importESPN() {
-        let id = leagueID.trimmingCharacters(in: .whitespaces)
-        let s2 = espnS2.trimmingCharacters(in: .whitespacesAndNewlines)
-        let swidValue = swid.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func espnSignedIn(_ result: ESPNSignInResult) {
+        showingESPNSignIn = false
+        espnS2 = result.espnS2
+        swid = result.swid
+        if let seen = result.leagueIDsSeen.first, leagueID.isEmpty { leagueID = seen.id }
         run {
-            let league = try await NetworkHandler.fetchESPNFantasyLeague(
-                leagueID: id, season: season, espnS2: s2, swid: swidValue)
-            if !s2.isEmpty, !swidValue.isEmpty {
-                ESPNFantasyCredentials.save(.init(espnS2: s2, swid: swidValue), leagueID: id)
+            var leagues = (try? await NetworkHandler.fetchESPNFantasyLeagues(espnS2: result.espnS2, swid: result.swid)) ?? []
+            // Leagues the user opened while signing in, in case the fan API missed them.
+            for seen in result.leagueIDsSeen where !leagues.contains(where: { $0.id == seen.id }) {
+                leagues.append(FantasyLeagueSummary(id: seen.id, name: "ESPN League \(seen.id)",
+                                                    season: seen.season ?? FantasySeason.current()))
             }
-            pending = league
+            espnLeagues = leagues
+            if leagues.count == 1, let only = leagues.first {
+                pending = try await fetchESPN(leagueID: only.id, season: only.season)
+            }
+        } notFound: {
+            "Couldn't load your ESPN leagues."
+        }
+    }
+
+    private func importESPN(leagueID id: String, season: Int) {
+        run {
+            pending = try await fetchESPN(leagueID: id, season: season)
         } notFound: {
             "No ESPN league \(id) for the \(String(season)) season."
         }
+    }
+
+    private func fetchESPN(leagueID id: String, season: Int) async throws -> FantasyLeague {
+        let s2 = espnS2.trimmingCharacters(in: .whitespacesAndNewlines)
+        let swidValue = swid.trimmingCharacters(in: .whitespacesAndNewlines)
+        let league = try await NetworkHandler.fetchESPNFantasyLeague(
+            leagueID: id, season: season, espnS2: s2, swid: swidValue)
+        if !s2.isEmpty, !swidValue.isEmpty {
+            ESPNFantasyCredentials.save(.init(espnS2: s2, swid: swidValue), leagueID: id)
+        }
+        return league
     }
 
     // MARK: Running
@@ -716,5 +793,166 @@ extension FantasyLeague {
         return FantasyLeague(id: demoID, provider: .sleeper, providerLeagueID: "demo",
                              name: "Demo League", season: slate.season, sport: .nfl,
                              scoring: scoring, teams: teams, myTeamID: "1", importedAt: now)
+    }
+}
+
+// MARK: - ESPN sign-in
+
+/// What the sign-in sheet hands back: the cookies ESPN set once the user signed in, and
+/// any league pages they opened on the way (a fallback if the fan API lists nothing).
+struct ESPNSignInResult {
+    var espnS2: String
+    var swid: String
+    var leagueIDsSeen: [(id: String, season: Int?)]
+}
+
+/// ESPN's own sign-in page in a web view with a throwaway cookie store. Once `espn_s2`
+/// shows up (only a signed-in session has it; SWID exists even for guests), the
+/// cookies are read and the sheet closes itself.
+struct ESPNSignInSheet: View {
+    var onSignedIn: (ESPNSignInResult) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var isLoading = true
+
+    var body: some View {
+        NavigationStack {
+            ESPNSignInWebView(isLoading: $isLoading, onSignedIn: onSignedIn)
+                .ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .top) {
+                    if isLoading { ProgressView().padding(.top, 24) }
+                }
+                .navigationTitle("Sign In to ESPN")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Text("Sign in with your ESPN email. This window closes when you're in.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(.bar)
+                }
+        }
+        #if os(macOS)
+        .frame(minWidth: 520, idealWidth: 560, minHeight: 640, idealHeight: 720)
+        #endif
+    }
+}
+
+#if os(iOS)
+private typealias PlatformViewRepresentable = UIViewRepresentable
+#else
+private typealias PlatformViewRepresentable = NSViewRepresentable
+#endif
+
+private struct ESPNSignInWebView: PlatformViewRepresentable {
+    @Binding var isLoading: Bool
+    var onSignedIn: (ESPNSignInResult) -> Void
+
+    static let startURL = URL(string: "https://www.espn.com/login?redirectUrl=https%3A%2F%2Fwww.espn.com%2Ffantasy%2Ffootball%2F")!
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    private func makeWebView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = context.coordinator
+        configuration.websiteDataStore.httpCookieStore.add(context.coordinator)
+        context.coordinator.webView = webView
+        webView.load(URLRequest(url: Self.startURL))
+        return webView
+    }
+
+    #if os(iOS)
+    func makeUIView(context: Context) -> WKWebView { makeWebView(context: context) }
+    func updateUIView(_ webView: WKWebView, context: Context) { context.coordinator.parent = self }
+    static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) { coordinator.tearDown() }
+    #else
+    func makeNSView(context: Context) -> WKWebView { makeWebView(context: context) }
+    func updateNSView(_ webView: WKWebView, context: Context) { context.coordinator.parent = self }
+    static func dismantleNSView(_ webView: WKWebView, coordinator: Coordinator) { coordinator.tearDown() }
+    #endif
+
+    @MainActor
+    final class Coordinator: NSObject, WKNavigationDelegate, WKHTTPCookieStoreObserver {
+        var parent: ESPNSignInWebView
+        weak var webView: WKWebView?
+        private var leagueIDsSeen: [(id: String, season: Int?)] = []
+        private var pendingCheck: Task<Void, Never>?
+        private var finished = false
+
+        init(_ parent: ESPNSignInWebView) { self.parent = parent }
+
+        func tearDown() {
+            pendingCheck?.cancel()
+            webView?.configuration.websiteDataStore.httpCookieStore.remove(self)
+        }
+
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            parent.isLoading = true
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            parent.isLoading = false
+            noteLeague(in: webView.url)
+            scheduleCheck()
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            parent.isLoading = false
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            parent.isLoading = false
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            noteLeague(in: navigationAction.request.url)
+            return .allow
+        }
+
+        nonisolated func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
+            Task { @MainActor in self.scheduleCheck() }
+        }
+
+        private func noteLeague(in url: URL?) {
+            guard let url, let found = ESPNFantasy.leagueID(inPage: url),
+                  !leagueIDsSeen.contains(where: { $0.id == found.id }) else { return }
+            leagueIDsSeen.append(found)
+        }
+
+        /// Cookies change in bursts while ESPN signs in (SWID is swapped for the
+        /// member's own), so wait for a quiet moment before reading them.
+        private func scheduleCheck() {
+            guard !finished else { return }
+            pendingCheck?.cancel()
+            pendingCheck = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled else { return }
+                await self?.checkCookies()
+            }
+        }
+
+        private func checkCookies() async {
+            guard !finished, let store = webView?.configuration.websiteDataStore.httpCookieStore else { return }
+            let cookies = await store.allCookies()
+            func value(_ name: String) -> String? {
+                cookies.first { $0.name == name && $0.domain.hasSuffix("espn.com") && !$0.value.isEmpty }?.value
+            }
+            guard let s2 = value("espn_s2"), let swid = value("SWID") else { return }
+            finished = true
+            parent.onSignedIn(ESPNSignInResult(espnS2: s2, swid: swid,
+                                               leagueIDsSeen: leagueIDsSeen))
+        }
     }
 }

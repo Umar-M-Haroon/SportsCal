@@ -182,6 +182,79 @@ public enum ESPNFantasy {
         return URL(string: "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/\(season)/segments/0/leagues/\(leagueID)?view=mSettings&view=mRoster&view=mTeam")
     }
 
+    /// The signed-in fan's profile (`fan.api.espn.com/apis/v2/fans/{SWID}`), which lists
+    /// every fantasy entry they have. Needs the `espn_s2` and `SWID` cookies.
+    public static func fanURL(swid: String) -> URL? {
+        let trimmed = swid.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-")))
+        else { return nil }
+        return URL(string: "https://fan.api.espn.com/apis/v2/fans/\(encoded)?displayHiddenPrefs=true&context=fantasy&useCookieAuth=true&source=fantasyapp-ios&featureFlags=challengeEntries")
+    }
+
+    /// Only what the league list needs; every field is optional because ESPN mixes
+    /// teams, leagues and other games' entries into the same `preferences` array.
+    public struct FanResponse: Decodable {
+        public var preferences: [Preference]?
+
+        public struct Preference: Decodable {
+            public var type: PreferenceType?
+            public var metaData: MetaData?
+        }
+        public struct PreferenceType: Decodable {
+            public var code: String?
+        }
+        public struct MetaData: Decodable {
+            public var entry: Entry?
+        }
+        public struct Entry: Decodable {
+            public var entryId: Int?
+            public var entryLocation: String?
+            public var entryNickname: String?
+            public var seasonId: Int?
+            public var gameId: Int?
+            public var abbrev: String?
+            public var groups: [Group]?
+        }
+        public struct Group: Decodable {
+            public var groupId: Int?
+            public var groupName: String?
+            public var groupSize: Int?
+        }
+    }
+
+    /// The fan's football leagues, newest season first, one row per league (its latest
+    /// season). Football is game 1, abbreviated "FFL".
+    public static func leagues(from fan: FanResponse) -> [FantasyLeagueSummary] {
+        var latest: [String: FantasyLeagueSummary] = [:]
+        for preference in fan.preferences ?? [] {
+            if let code = preference.type?.code, code != "fantasy" { continue }
+            guard let entry = preference.metaData?.entry else { continue }
+            let isFootball = entry.abbrev?.uppercased() == "FFL" || (entry.abbrev == nil && entry.gameId == 1)
+            guard isFootball, let season = entry.seasonId else { continue }
+            for group in entry.groups ?? [] {
+                guard let groupID = group.groupId else { continue }
+                let id = String(groupID)
+                if let existing = latest[id], existing.season >= season { continue }
+                latest[id] = FantasyLeagueSummary(
+                    id: id, name: group.groupName ?? "ESPN League \(id)", season: season, teamCount: group.groupSize)
+            }
+        }
+        return latest.values.sorted {
+            $0.season != $1.season ? $0.season > $1.season : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+    }
+
+    /// The league ID in a fantasy.espn.com address ("…/league?leagueId=123&seasonId=2026").
+    public static func leagueID(inPage url: URL) -> (id: String, season: Int?)? {
+        guard let host = url.host, host.hasSuffix("espn.com"),
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let id = items.first(where: { $0.name.lowercased() == "leagueid" })?.value,
+              !id.isEmpty, id.allSatisfy(\.isNumber) else { return nil }
+        let season = items.first(where: { $0.name.lowercased() == "seasonid" })?.value.flatMap(Int.init)
+        return (id, season)
+    }
+
     public struct LeagueResponse: Decodable {
         public var id: Int?
         public var seasonId: Int?

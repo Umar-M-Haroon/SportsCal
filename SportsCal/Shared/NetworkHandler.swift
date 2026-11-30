@@ -1106,6 +1106,27 @@ struct NetworkHandler {
         return ESPNFantasy.league(from: decoded, leagueID: id, season: season, swid: swidValue.isEmpty ? nil : swidValue)
     }
 
+    /// The signed-in ESPN fan's football leagues, read on device from ESPN's fan API with
+    /// the cookies the sign-in sheet picked up. Empty when ESPN lists none.
+    static func fetchESPNFantasyLeagues(espnS2: String, swid: String) async throws -> [FantasyLeagueSummary] {
+        guard let url = ESPNFantasy.fanURL(swid: swid) else { throw FantasyError.privateLeague }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpShouldHandleCookies = false
+        request.setValue("espn_s2=\(espnS2); SWID=\(swid)", forHTTPHeaderField: "Cookie")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if let http = response as? HTTPURLResponse {
+            switch http.statusCode {
+            case 200..<300: break
+            case 401, 403: throw FantasyError.privateLeague
+            case 404: return []
+            default: throw FantasyError.server(http.statusCode)
+            }
+        }
+        return ESPNFantasy.leagues(from: try JSONDecoder().decode(ESPNFantasy.FanResponse.self, from: data))
+    }
+
     /// Extended profile + roster for a single team (TheSportsDB `idTeam`).
     /// Backed by the server's `GET /team/:id/info` (Redis-cached, 24h).
     static func getTeamDetail(teamID: String) async throws -> TeamDetail {
