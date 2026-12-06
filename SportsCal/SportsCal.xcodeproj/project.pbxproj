@@ -198,6 +198,7 @@
 		1DC8774429B8332400895C22 /* OrderedCollections in Frameworks */ = {isa = PBXBuildFile; productRef = 1DC8774329B8332400895C22 /* OrderedCollections */; };
 		1DC8774629B834A900895C22 /* FavoriteGamesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DC8774529B834A900895C22 /* FavoriteGamesView.swift */; };
 		1DCEBF0526C045B200913A94 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DCEBF0426C045B200913A94 /* SettingsView.swift */; };
+		ED5C529817849D0D38FECEE8 /* SettingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C01543637862A2C9B7BC38 /* SettingsPages.swift */; };
 		1DD35DB62907B6AE009A2113 /* LiveAnimatedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD35DB52907B6AE009A2113 /* LiveAnimatedView.swift */; };
 		1DDAYPAGE0002000000000002 /* DayPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDAYPAGE0001000000000001 /* DayPage.swift */; };
 		1DDDC0020000000000DC0002 /* Documentation.docc in Resources */ = {isa = PBXBuildFile; fileRef = 1DDDC0010000000000DC0001 /* Documentation.docc */; };
@@ -612,6 +613,7 @@
 		1DBEB4152F05F6340025B04C /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		1DC8774529B834A900895C22 /* FavoriteGamesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteGamesView.swift; sourceTree = "<group>"; };
 		1DCEBF0426C045B200913A94 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B3C01543637862A2C9B7BC38 /* SettingsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPages.swift; sourceTree = "<group>"; };
 		1DD35DB52907B6AE009A2113 /* LiveAnimatedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAnimatedView.swift; sourceTree = "<group>"; };
 		1DDAYPAGE0001000000000001 /* DayPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPage.swift; sourceTree = "<group>"; };
 		1DDDC0010000000000DC0001 /* Documentation.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = Documentation.docc; sourceTree = "<group>"; };
@@ -1057,6 +1059,7 @@
 				1DD35DB52907B6AE009A2113 /* LiveAnimatedView.swift */,
 				1DE897DA2F403975006657FF /* DebugLiveActivityTestView.swift */,
 				1DCEBF0426C045B200913A94 /* SettingsView.swift */,
+				B3C01543637862A2C9B7BC38 /* SettingsPages.swift */,
 				1D20B33E292A115200956B14 /* SubscriptionSheet.swift */,
 				1DDAYPAGE0001000000000001 /* DayPage.swift */,
 				EE00060100000001 /* DayTimelineView.swift */,
@@ -2071,6 +2074,7 @@
 				1DEADBEEF0000000000000A2 /* TeamDetailView.swift in Sources */,
 				1DEADBEEF0000000000000B2 /* TeamsListView.swift in Sources */,
 				1DCEBF0526C045B200913A94 /* SettingsView.swift in Sources */,
+				ED5C529817849D0D38FECEE8 /* SettingsPages.swift in Sources */,
 				1D8D4DEA2FE629C200D40105 /* ProFeature.swift in Sources */,
 				1DE4EBB62F3ACECB00CAC2E8 /* RaceScoreView.swift in Sources */,
 				1DE4EBB72F3ACECB00CAC2E8 /* RaceDetailView.swift in Sources */,

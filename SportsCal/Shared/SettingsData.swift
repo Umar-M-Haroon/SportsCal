@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-enum Durations: String, Equatable {
+enum Durations: String, Equatable, CaseIterable {
     case oneDay = "1 Day"
     case oneWeek = "1 Week"
     case twoWeeks = "2 Weeks"
