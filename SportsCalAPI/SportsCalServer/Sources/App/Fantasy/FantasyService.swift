@@ -99,6 +99,7 @@ enum FantasyService {
             sport: sport,
             season: board.season,
             week: board.week,
+            seasonType: board.seasonType,
             label: board.label,
             generatedAt: Date(),
             players: lines,
@@ -130,6 +131,19 @@ enum FantasyService {
             }
             return line
         }
+    }
+
+    /// Season averages for `athleteIDs` in the current NFL season, for projecting
+    /// players whose game hasn't started (they aren't on the slate yet).
+    static func averages(athleteIDs: Set<String>, app: Application) async throws -> [String: FantasySeasonAverage] {
+        guard let archive = app.fantasyArchive else { throw Abort(.notFound) }
+        let season = seasonYear(for: Date())
+        let raw = try await archive.seasonAverages(league: "nfl", season: season, athleteIDs: athleteIDs, excludingEvents: [])
+        var out: [String: FantasySeasonAverage] = [:]
+        for (athleteID, average) in raw {
+            out[athleteID] = FantasySeasonAverage(stats: average.stats, games: average.games)
+        }
+        return out
     }
 
     /// The NFL season a game belongs to: January and February games are last year's.
@@ -183,10 +197,10 @@ struct FantasyScoreboard: Codable, Sendable {
         season = raw.season?.year ?? Calendar.current.component(.year, from: Date())
         seasonType = raw.season?.type ?? 2
         week = raw.week?.number
-        switch (seasonType, week) {
-        case (3, let week?): label = Self.postseasonLabel(week)
-        case (_, let week?): label = "Week \(week)"
-        default: label = "This week"
+        if let week {
+            label = FantasySlate.weekLabel(week: week, seasonType: seasonType)
+        } else {
+            label = "This week"
         }
         games = (raw.events ?? []).map { event in
             let competition = event.competitions?.first
@@ -211,16 +225,6 @@ struct FantasyScoreboard: Codable, Sendable {
 
     /// Live games' progress, by ESPN event ID.
     var liveProgress: [String: Double] = [:]
-
-    static func postseasonLabel(_ week: Int) -> String {
-        switch week {
-        case 1: return "Wild Card"
-        case 2: return "Divisional"
-        case 3: return "Conference"
-        case 5: return "Super Bowl"
-        default: return "Postseason week \(week)"
-        }
-    }
 
     /// `line` with this board's state, status and progress for its game.
     func refreshing(_ line: FantasyPlayerLine) -> FantasyPlayerLine {

@@ -115,6 +115,66 @@ final class FantasyServerTests: XCTestCase {
         XCTAssertEqual(filled.first?.position, "K")
     }
 
+    // MARK: Sleeper matchups
+
+    private func fixture(_ name: String) throws -> Data {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // Unit
+            .deletingLastPathComponent()      // AppTests
+            .appendingPathComponent("Fixtures/\(name)")
+        return try Data(contentsOf: url)
+    }
+
+    /// A real league's 2025 semifinal (week 16): Sleeper IDs mapped to ESPN through the
+    /// same matcher imports use, defenses by abbreviation.
+    func testSleeperMatchupMapsLineupsAndPlayoffs() throws {
+        let entries = try JSONDecoder().decode([SleeperMatchups.Entry].self, from: fixture("sleeper_matchups_2025_w16.json"))
+        let winners = try JSONDecoder().decode([SleeperMatchups.BracketMatch].self, from: fixture("sleeper_winners_bracket_2025.json"))
+        let rosters = FantasyRosterSet(
+            updated: Date(),
+            athletes: ["3139477": .init(athleteID: "3139477", name: "Patrick Mahomes", position: "QB", jersey: "15",
+                                        teamID: "12", teamAbbreviation: "KC")],
+            teams: ["KC": "12", "MIN": "16", "NO": "18"]
+        )
+        let players: [String: SleeperImport.Player] = [
+            "3294": .init(name: "Patrick Mahomes", team: "KC", number: "15", position: "QB", espnID: nil),
+            "6770": .init(name: "Joe Burrow", team: "CIN", number: "9", position: "QB", espnID: "3915511"),
+        ]
+        let matcher = SleeperImport.Matcher(players: players, rosters: rosters)
+        let settings = SleeperMatchups.PlayoffSettings(playoff_week_start: 15, playoff_teams: 6, playoff_round_type: 0)
+        let playoff = SleeperMatchups.playoffStatus(settings: settings, winners: winners, losers: nil, rosterID: 1, week: 16)
+        let matchup = try XCTUnwrap(SleeperMatchups.matchup(
+            leagueID: "sleeper.1", week: 16, rosterID: 1, entries: entries,
+            rosterPositions: ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "K", "DEF", "BN"],
+            playoff: playoff, player: { SleeperMatchupService.playerInfo(sleeperID: $0, matcher: matcher) }))
+
+        let qb = try XCTUnwrap(matchup.me.starters.first)
+        XCTAssertEqual(qb.athleteID, "3139477")
+        XCTAssertEqual(qb.name, "Patrick Mahomes")
+        XCTAssertEqual(qb.teamID, "12")
+        XCTAssertEqual(qb.officialPoints, 21.66)
+        let defense = try XCTUnwrap(matchup.me.starters.last)
+        XCTAssertEqual(defense.athleteID, "dst-16")
+        XCTAssertEqual(defense.name, "MIN D/ST")
+        XCTAssertEqual(defense.position, "DST")
+        XCTAssertEqual(matchup.opponent?.starters.first?.athleteID, "3915511", "Sleeper's espn_id")
+        XCTAssertEqual(matchup.opponent?.officialPoints, 152.26)
+        XCTAssertEqual(matchup.playoff?.label, "Semifinal · Week 16")
+        XCTAssertEqual(matchup.playoff?.state, .eliminated)
+
+        // Survives the Redis round trip the route caches it through.
+        let decoded = try JSONDecoder().decode(FantasyMatchup.self, from: JSONEncoder().encode(matchup))
+        XCTAssertEqual(decoded, matchup)
+    }
+
+    func testScoreboardLabelsAndSeasonType() {
+        let wildCard = FantasyScoreboard(raw: .init(season: .init(year: 2026, type: 3), week: .init(number: 1), events: []))
+        XCTAssertEqual(wildCard.label, "Wild Card")
+        XCTAssertEqual(wildCard.seasonType, 3)
+        let regular = FantasyScoreboard(raw: .init(season: .init(year: 2026, type: 2), week: .init(number: 16), events: []))
+        XCTAssertEqual(regular.label, "Week 16")
+    }
+
     func testUsernameValidation() {
         XCTAssertTrue(SleeperImport.isValidUsername("fantasy_guru99"))
         XCTAssertFalse(SleeperImport.isValidUsername("../league/1"))
