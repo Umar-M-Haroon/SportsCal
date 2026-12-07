@@ -555,6 +555,29 @@ final class ScheduleFilterTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(europe.minimumSpacing * europe.scale(forSpacing: 50), 49.9)
     }
 
+    /// Zoomed out, a cluster's spots are drawn spread apart so a single tap on one opens
+    /// it; zoomed in to a place, they sit where they really are.
+    func testClusterSpotsSpreadApartWhenZoomedOut() throws {
+        let phone: CGFloat = 1.08
+        for cluster in LeagueMap.clusters {
+            let hubs = LeagueMap.hubs.filter { cluster.hubIDs.contains($0.id) }
+            let drawn = hubs.compactMap { LeagueMap.drawnPoint($0, atScale: phone) }
+            for (i, a) in drawn.enumerated() {
+                for b in drawn[(i + 1)...] {
+                    XCTAssertGreaterThanOrEqual(hypot(a.x - b.x, a.y - b.y) * phone,
+                                                LeagueMapCluster.minimumDrawnSpacing - 0.01, cluster.id)
+                }
+            }
+            let zoomedIn = cluster.scale(forSpacing: 50)
+            for hub in hubs {
+                XCTAssertEqual(LeagueMap.drawnPoint(hub, atScale: zoomedIn), hub.point, hub.id)
+            }
+        }
+        let us = try XCTUnwrap(LeagueMap.hub(id: "US"))
+        XCTAssertEqual(LeagueMap.drawnPoint(us, atScale: phone), us.point, "outside a cluster nothing moves")
+        XCTAssertNil(LeagueMap.drawnPoint(LeagueMap.worldwide, atScale: phone))
+    }
+
     func testMapSelectionTray() {
         var selection = LeagueMapSelection()
         XCTAssertEqual(selection.continueTitle, "Pick a League to Continue")

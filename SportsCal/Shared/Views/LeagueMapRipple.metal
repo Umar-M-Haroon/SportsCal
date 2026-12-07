@@ -23,6 +23,11 @@ using namespace metal;
         offset += direction * wave * amplitude;
         glow += max(wave, 0.0);
     }
+    // A pack lights up to six neighbouring places at once: summed, their waves pushed
+    // dots further than the layer's sample margin and tore the edges. Cap the shove.
+    float shove = length(offset);
+    float limit = amplitude * 1.6;
+    if (shove > limit) { offset *= limit / shove; }
     half4 color = layer.sample(position - offset);
     // Brighten the dots the crest passes over, a little.
     return half4(color.rgb * (1.0h + half(min(glow, 1.0)) * 1.6h), color.a);

@@ -240,6 +240,9 @@ struct PickTeamsPage: View {
     /// the bottom button instead of moving on to the notification step.
     var onlySport: SportType? = nil
     var onlyLeague: Leagues? = nil
+    /// Teams starred on the map (search), in the order they were picked: pinned first
+    /// under Starred even when their league isn't in the list below.
+    var starredOnMap: [Team] = []
     var onDone: (() -> Void)? = nil
     @Environment(UserDefaultStorage.self) private var appStorage
     @Environment(GameViewModel.self) private var viewModel
@@ -256,9 +259,10 @@ struct PickTeamsPage: View {
     /// Built once per schedule/teams/sports change, not on every body pass: each
     /// keystroke and star toggle used to re-group the whole schedule.
     @State private var sections: [OnboardingTeamSection] = []
-    /// Teams already starred when the list first filled (on the map, or earlier), pinned
-    /// on top so they're easy to check. Captured once: starring here doesn't move rows.
-    @State private var starredAtStart: [(team: Team, sport: SportType)]?
+    /// Teams already starred before this page (on the map, or earlier), pinned on top so
+    /// they're easy to check. Only ever grows: a team starred here doesn't join it and
+    /// one unstarred here stays put, so rows don't move under the finger.
+    @State private var starred: [(team: Team, sport: SportType)] = []
     @State private var primerPresented = false
     /// Every competition each team plays in, so starring a team follows its leagues and
     /// cups too. Nil until loaded, or on a server without the route (stars then only
@@ -310,7 +314,7 @@ struct PickTeamsPage: View {
                     Text("Golf, tennis and racing don't have teams. You can follow players and drivers from any event.")
                 }
             }
-            if let starred = starredAtStart, !starred.isEmpty, search.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !starred.isEmpty, search.trimmingCharacters(in: .whitespaces).isEmpty {
                 Section("Starred") {
                     ForEach(starred, id: \.team) { entry in
                         row(entry.team, sport: entry.sport)
@@ -342,14 +346,9 @@ struct PickTeamsPage: View {
                                                    leagueAllowed: leagueAllowed,
                                                    teams: viewModel.getTeams(for:))
                 .filter { onlyLeague == nil || $0.id == String(onlyLeague!.rawValue) }
-            if starredAtStart == nil, !sections.isEmpty {
-                var seen: Set<String> = []
-                starredAtStart = sections.flatMap { section in
-                    section.teams.filter { favorites.contains(team: $0) }.map { (team: $0, sport: section.sport) }
-                }
-                .filter { seen.insert($0.team.idTeam ?? $0.team.strTeam ?? "").inserted }
-            }
+            pinStarred()
         }
+        .onAppear(perform: pinStarred)
         .safeAreaInset(edge: .bottom) {
             Button {
                 finish()
@@ -427,6 +426,40 @@ struct PickTeamsPage: View {
     private func teamCompetitions(_ team: Team) -> [Leagues] {
         guard let id = team.idTeam, let competitions else { return [] }
         return competitions.leagues(forTeam: id)
+    }
+
+    /// Fills Starred. It used to come only from the teams listed below, captured the first
+    /// time the list filled, which missed a star whose league wasn't in it: a team found
+    /// by search whose leagues weren't known (or were unfollowed afterwards), one with no
+    /// games in the schedule yet, or any team when the list first filled from the schedule
+    /// as it was before Continue switched the new sports on. Now: stars from the map,
+    /// then listed teams, then any other followed team, and again whenever the list
+    /// changes. Narrowed to one sport or league (Follow Teams sheet), only listed teams.
+    private func pinStarred() {
+        var seen = Set(starred.map { Self.key($0.team) })
+        func pin(_ team: Team, sport: SportType?) {
+            let key = Self.key(team)
+            guard !key.isEmpty, !picked.contains(key), favorites.contains(team: team),
+                  seen.insert(key).inserted else { return }
+            starred.append((team: team, sport: sport ?? sportOf(team)))
+        }
+        let narrowed = onlySport != nil || onlyLeague != nil
+        if !narrowed { starredOnMap.forEach { pin($0, sport: nil) } }
+        for section in sections { section.teams.forEach { pin($0, sport: section.sport) } }
+        if !narrowed {
+            for id in favorites.teamIDs.sorted() {
+                if let team = TeamsManager.shared.team(byID: id) { pin(team, sport: nil) }
+            }
+        }
+    }
+
+    private static func key(_ team: Team) -> String { team.idTeam ?? team.strTeam ?? "" }
+
+    /// For the badge placeholder only: the sport the list or the competitions say.
+    private func sportOf(_ team: Team) -> SportType {
+        let key = Self.key(team)
+        if let section = sections.first(where: { $0.teams.contains { Self.key($0) == key } }) { return section.sport }
+        return teamCompetitions(team).first.map(SportType.init(league:)) ?? .soccer
     }
 
     @ViewBuilder

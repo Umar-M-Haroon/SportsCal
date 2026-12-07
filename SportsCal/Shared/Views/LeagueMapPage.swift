@@ -52,6 +52,12 @@ struct LeagueMapPage: View {
     @State private var ripple = LeagueMapRippleState()
     /// Icons in flight from a place's list to its spot on the map.
     @State private var flyers: [LeagueMapFlyer] = []
+    /// When the running ripple started, so picks in quick succession don't restart it
+    /// mid-wave (a visible snap); their spots still flash.
+    @State private var rippleStartedAt: Date = .distantPast
+    /// The spark burst off Continue, while it plays.
+    @State private var sendOff: LeagueMapSendOffBurst?
+    @State private var continueFrame: CGRect = .zero
     /// Every competition each team plays in (`/teams/competitions`). Nil until loaded or
     /// on a server without the route; then `scheduleTeamLeagues` stands in.
     @State private var competitions: TeamCompetitionIndex?
@@ -71,6 +77,12 @@ struct LeagueMapPage: View {
             tray
                 .zIndex(1)
         }
+        #if os(iOS)
+        // The keyboard (team search) used to squash the map, re-scaling it under the
+        // search and springing it back when a pack or place took the focus: a jump.
+        // The results hang over the map, so the map can stay its size.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        #endif
         .overlay(alignment: isWide ? .trailing : .bottom) {
             if !isWide, let hub = openHub {
                 panel(hub)
@@ -87,6 +99,15 @@ struct LeagueMapPage: View {
             }
             .allowsHitTesting(false)
         }
+        .overlay {
+            if let sendOff {
+                LeagueMapSendOff(burst: sendOff)
+                    .task {
+                        try? await Task.sleep(for: .seconds(LeagueMapSendOff.duration + 0.2))
+                        if self.sendOff?.id == sendOff.id { self.sendOff = nil }
+                    }
+            }
+        }
         .coordinateSpace(.named(Self.space))
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { pageSize = $0 }
         #if os(iOS)
@@ -101,7 +122,7 @@ struct LeagueMapPage: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .navigationDestination(isPresented: $teamsPresented) {
-            PickTeamsPage(sheetType: $sheetType)
+            PickTeamsPage(sheetType: $sheetType, starredOnMap: selection.teams)
                 .environment(appStorage)
                 .environment(viewModel)
                 .environment(favorites)
@@ -377,6 +398,13 @@ struct LeagueMapPage: View {
 
     private var openHub: LeagueMapHub? { openHubID.flatMap(LeagueMap.hub(id:)) }
 
+    /// What the map shows as followed: a league whose icon is still flying in lights its
+    /// spot when it lands, not before it gets there.
+    private var mapPicked: [Leagues] {
+        guard !flyers.isEmpty else { return selection.leagues }
+        return selection.leagues.filter { league in !flyers.contains { $0.league == league } }
+    }
+
     private var map: some View {
         GeometryReader { proxy in
             let size = proxy.size
@@ -396,7 +424,7 @@ struct LeagueMapPage: View {
                 LeagueMapLayer(viewport: viewport,
                                baseScale: baseViewport(in: size).scale,
                                hubs: LeagueMap.hubs,
-                               picked: selection.leagues,
+                               picked: mapPicked,
                                regionHubID: regionHubID,
                                selectedHubID: openHubID,
                                flashes: flashes,
@@ -491,9 +519,9 @@ struct LeagueMapPage: View {
             point = cluster.centre
             scale = max(base.scale * 1.6, cluster.scale(forSpacing: 50))
         case .hub(let id):
-            guard let hub = LeagueMap.hub(id: id), let p = hub.point else { return base }
-            point = p
             scale = hubScale(id, base: base.scale)
+            guard let hub = LeagueMap.hub(id: id), let p = LeagueMap.drawnPoint(hub, atScale: scale) else { return base }
+            point = p
         }
         let visible = visibleMapRect(in: size)
         return MapViewport(scale: scale, tx: visible.midX - point.x * scale, ty: visible.midY - point.y * scale)
@@ -520,16 +548,21 @@ struct LeagueMapPage: View {
     private func widePanelWidth(_ size: CGSize) -> CGFloat { min(320, size.width * 0.5) }
     private var compactPanelHeight: CGFloat { min(pageSize.height * 0.58, 560) }
 
-    /// Opens the place straight away. Its zoom spreads a tight cluster (Europe) out, so
-    /// a neighbour is one tap away if the wrong one was hit; the hit areas themselves
-    /// don't overlap (see `LeagueMapLayer.hitDiameter`), so the nearest spot wins.
-    /// The spot closest to a tap, within a finger's reach.
+    /// The spot drawn closest to a tap, within a finger's reach. Spots too close to
+    /// their neighbours for a full 44pt button (Europe zoomed out) turn their own hit
+    /// testing off and are taken here, so one tap opens any spot at any zoom: tight
+    /// clusters are drawn spread apart (`LeagueMap.drawnPoint`), so the spot under the
+    /// finger is the nearest one.
     private func nearestHub(to location: CGPoint, in size: CGSize) -> LeagueMapHub? {
         let vp = viewport(for: focus, in: size)
-        return LeagueMap.hubs
-            .compactMap { hub in hub.point.map { (hub, hypot(vp.point($0).x - location.x, vp.point($0).y - location.y)) } }
-            .filter { $0.1 <= 30 }
-            .min { $0.1 < $1.1 }?.0
+        var best: (hub: LeagueMapHub, distance: CGFloat)?
+        for hub in LeagueMap.hubs {
+            guard let point = LeagueMap.drawnPoint(hub, atScale: vp.scale) else { continue }
+            let p = vp.point(point)
+            let distance: CGFloat = hypot(p.x - location.x, p.y - location.y)
+            if distance <= 32, distance < (best?.distance ?? .infinity) { best = (hub, distance) }
+        }
+        return best?.hub
     }
 
     private func tap(_ hub: LeagueMapHub, in size: CGSize) {
@@ -564,12 +597,19 @@ struct LeagueMapPage: View {
         LeagueMapPanel(hub: hub, picked: selection.leagues, live: liveLeagues, isWide: isWide) { league, iconFrame in
             let following = !selection.contains(league)
             selection.toggle(league)
-            if following, let iconFrame { fly(league, from: iconFrame, to: hub) }
+            guard following else { return }
+            if hub.point == nil {
+                // Worldwide has no spot to fly to: its pill bounces instead.
+                flash([hub.id])
+            } else if let iconFrame {
+                fly(league, from: iconFrame, to: hub)
+            }
         } toggleAll: {
             let allOn = hub.leagues.allSatisfy { selection.contains($0.league) }
             for entry in hub.leagues {
                 if allOn { selection.remove(entry.league) } else { selection.add(entry.league) }
             }
+            if !allOn { flash([hub.id]) }
         } done: {
             closePanel()
         }
@@ -654,6 +694,7 @@ struct LeagueMapPage: View {
         }
         .buttonStyle(.borderedProminent)
         .disabled(selection.isEmpty)
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { continueFrame = $0 }
     }
 
     // MARK: Actions
@@ -710,20 +751,33 @@ struct LeagueMapPage: View {
     /// Sends the league's icon from its row up to the place on the map, which ripples
     /// when it lands: following something visibly puts it on the map.
     private func fly(_ league: Leagues, from iconFrame: CGRect, to hub: LeagueMapHub) {
-        guard !reduceMotion, let point = hub.point, mapFrame.width > 0 else { return }
-        let onMap = viewport(for: focus, in: mapFrame.size).point(point)
+        let vp = viewport(for: focus, in: mapFrame.size)
+        guard !reduceMotion, let point = LeagueMap.drawnPoint(hub, atScale: vp.scale), mapFrame.width > 0 else { return }
+        let onMap = vp.point(point)
         let target = CGPoint(x: mapFrame.minX + onMap.x, y: mapFrame.minY + onMap.y)
-        flyers.append(LeagueMapFlyer(sport: SportType(league: league),
+        flyers.append(LeagueMapFlyer(league: league,
                                      from: CGPoint(x: iconFrame.midX, y: iconFrame.midY), to: target,
                                      hubID: hub.id))
     }
 
     private func flash(_ hubIDs: [String]) {
-        ripple = LeagueMapRippleState(trigger: ripple.trigger + 1, hubIDs: Array(Set(hubIDs)))
-        for id in Set(hubIDs) { flashes[id, default: 0] += 1 }
+        let ids = Set(hubIDs)
+        // A ripple already spreading isn't restarted by the next pick (several follows
+        // landing in a row snapped it back to the start); the new spots still flash.
+        let now = Date()
+        if now.timeIntervalSince(rippleStartedAt) > LeagueMapRippleState.restartAfter {
+            ripple = LeagueMapRippleState(trigger: ripple.trigger + 1, hubIDs: Array(ids))
+            rippleStartedAt = now
+        }
+        for id in ids { flashes[id, default: 0] += 1 }
     }
 
     private func continueTapped() {
+        if !reduceMotion, continueFrame.width > 0 {
+            var colors = Array(Set(selection.leagues.map(SportType.init(league:)))).map(Color.app)
+            if !selection.teams.isEmpty { colors.append(.yellow) }
+            sendOff = LeagueMapSendOffBurst(frame: continueFrame, colors: colors.isEmpty ? [.accentColor] : colors)
+        }
         appStorage.applyOnboardingSelection(Set(selection.leagues))
         viewModel.filterSports(force: true)
         viewModel.getInfo()
@@ -760,7 +814,7 @@ private struct LeagueMapLayer: View, Animatable {
 
     /// Where the rippling places sit right now, as the shader's x,y pairs.
     private var rippleOrigins: [Float] {
-        ripple.hubIDs.compactMap { LeagueMap.hub(id: $0)?.point }.flatMap { point -> [Float] in
+        ripple.hubIDs.compactMap { LeagueMap.hub(id: $0).flatMap(drawnPoint) }.flatMap { point -> [Float] in
             let p = viewport.point(point)
             return [Float(p.x), Float(p.y)]
         }
@@ -777,13 +831,18 @@ private struct LeagueMapLayer: View, Animatable {
 
     private var zoom: CGFloat { max(viewport.scale / max(baseScale, 0.01), 1) }
 
+    /// Where a spot is drawn at this frame's scale (clusters spread while zoomed out).
+    private func drawnPoint(_ hub: LeagueMapHub) -> CGPoint? {
+        LeagueMap.drawnPoint(hub, atScale: viewport.scale)
+    }
+
     /// 44pt where there's room, but never past halfway to the nearest other spot, so
     /// overlapping targets can't send a tap on England to the Netherlands. Never smaller
     /// than the drawn spot.
     private func hitDiameter(_ hub: LeagueMapHub, at point: CGPoint) -> CGFloat {
         let nearest = hubs.lazy
             .filter { $0.id != hub.id }
-            .compactMap(\.point)
+            .compactMap(drawnPoint)
             .map { hypot($0.x - point.x, $0.y - point.y) * viewport.scale }
             .min() ?? .infinity
         let core = hub.radius * baseScale * pow(zoom, 0.55) * 2
@@ -815,7 +874,7 @@ private struct LeagueMapLayer: View, Animatable {
             .allowsHitTesting(false)
 
             ForEach(hubs) { hub in
-                if let point = hub.point {
+                if let point = drawnPoint(hub) {
                     let followed = hub.followedCount(in: picked)
                     LeagueMapHubDot(hub: hub,
                                     coreRadius: hub.radius * baseScale * pow(zoom, 0.55),
@@ -1042,13 +1101,16 @@ private struct WholeMapLabelStyle: LabelStyle {
 /// One ripple: bumping `trigger` replays it from the given places.
 struct LeagueMapRippleState: Equatable {
     static let duration: Double = 1.6
+    /// How long a ripple runs before another pick may start a fresh one.
+    static let restartAfter: Double = 0.7
     var trigger = 0
     var hubIDs: [String] = []
 }
 
 struct LeagueMapFlyer: Identifiable {
     let id = UUID()
-    let sport: SportType
+    let league: Leagues
+    var sport: SportType { SportType(league: league) }
     let from: CGPoint
     let to: CGPoint
     let hubID: String
@@ -1099,5 +1161,67 @@ private struct ArcFlight: ViewModifier, Animatable {
             .scaleEffect(1 - 0.55 * progress)
             .opacity(progress > 0.92 ? Double((1 - progress) / 0.08) : 1)
             .position(point)
+    }
+}
+
+/// One spark burst off the Continue button: where it is and the picks' colours.
+struct LeagueMapSendOffBurst: Identifiable {
+    let id = UUID()
+    let frame: CGRect
+    let colors: [Color]
+}
+
+/// Continue's send-off: a couple of dozen sparks in the picked sports' colours rise off
+/// the button and fade as the page moves on. One Canvas, only while it plays; never
+/// shown with Reduce Motion on.
+private struct LeagueMapSendOff: View {
+    static let duration: Double = 0.85
+
+    private struct Spark {
+        let x: CGFloat
+        let angle: CGFloat
+        let distance: CGFloat
+        let size: CGFloat
+        let delay: Double
+        let color: Color
+    }
+
+    private let origin: CGRect
+    private let sparks: [Spark]
+    private let start = Date()
+
+    init(burst: LeagueMapSendOffBurst) {
+        origin = burst.frame
+        sparks = (0..<28).map { i in
+            Spark(x: .random(in: 0.15...0.85),
+                  // An upward fan, a little either side of straight up.
+                  angle: .random(in: (-.pi * 0.82)...(-.pi * 0.18)),
+                  distance: .random(in: 90...230),
+                  size: .random(in: 2.5...5),
+                  delay: .random(in: 0...0.12),
+                  color: burst.colors[i % burst.colors.count])
+        }
+    }
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let elapsed = timeline.date.timeIntervalSince(start)
+            Canvas { context, _ in
+                for spark in sparks {
+                    let t = (elapsed - spark.delay) / Self.duration
+                    guard t > 0, t < 1 else { continue }
+                    let eased = CGFloat(1 - pow(1 - t, 3))
+                    let x = origin.minX + origin.width * spark.x + cos(spark.angle) * spark.distance * eased
+                    // A touch of gravity so they arc rather than shoot.
+                    let y = origin.midY + sin(spark.angle) * spark.distance * eased + 50 * CGFloat(t * t)
+                    let r = spark.size * (1 - 0.4 * CGFloat(t))
+                    context.opacity = 1 - t * t
+                    context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                                 with: .color(spark.color))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

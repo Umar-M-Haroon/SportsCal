@@ -63,26 +63,44 @@ struct LeagueMapSearchMatch: Identifiable {
     var id: Leagues { entry.league }
 }
 
-/// Spots close enough together that they need zooming into before they can be tapped.
+/// Spots close enough together that, zoomed out, they're drawn spread apart from the
+/// cluster's centre (see `spread(atScale:)`) so each can be seen and tapped.
 struct LeagueMapCluster: Hashable, Identifiable {
     let id: String
     let hubIDs: Set<String>
-    /// Where to centre the zoom, in map units.
+    /// Where to centre the zoom, and what the spots spread out from, in map units.
     let centre: CGPoint
-
     /// Closest distance in map units between two of its spots, for working out how far
-    /// to zoom so each gets a full-size target.
-    var minimumSpacing: CGFloat {
+    /// to zoom so each gets a full-size target. Worked out once: the map reads it for
+    /// every spot on every frame of a zoom.
+    let minimumSpacing: CGFloat
+
+    init(id: String, hubIDs: Set<String>, centre: CGPoint) {
+        self.id = id
+        self.hubIDs = hubIDs
+        self.centre = centre
         let points = LeagueMap.hubs.filter { hubIDs.contains($0.id) }.compactMap(\.point)
         var best = CGFloat.greatestFiniteMagnitude
         for (i, a) in points.enumerated() {
             for b in points[(i + 1)...] { best = min(best, hypot(a.x - b.x, a.y - b.y)) }
         }
-        return best
+        minimumSpacing = best
     }
 
     /// Map scale (points per map unit) at which its spots sit `spacing` points apart.
     func scale(forSpacing spacing: CGFloat) -> CGFloat { spacing / minimumSpacing }
+
+    /// The closest two drawn spots get on screen, in points. Far enough apart that the
+    /// spots don't overlap and a tap lands on the one under the finger.
+    static let minimumDrawnSpacing: CGFloat = 26
+
+    /// How far its spots are pushed out from `centre` at a map scale: 1 once zoomed in
+    /// enough for them to sit `minimumDrawnSpacing` apart, more below that (Europe at
+    /// world zoom on a phone is about 2.3), so what's drawn is what's tapped at any zoom.
+    func spread(atScale scale: CGFloat) -> CGFloat {
+        let spacing = minimumSpacing * max(scale, 0.01)
+        return min(max(Self.minimumDrawnSpacing / spacing, 1), 3)
+    }
 }
 
 /// A one-tap bundle ("Top of Europe"). Each item names the hub it flashes.
@@ -322,8 +340,8 @@ enum LeagueMap {
         allHubs.filter { $0.leagues.contains { $0.league == league } }.map(\.id)
     }
 
-    /// Tight clusters of spots. From the whole map, a tap in one zooms in before opening
-    /// anything, because at that size a thumb can't pick England from the Netherlands.
+    /// Tight clusters of spots. At the whole-map size a thumb can't pick England from the
+    /// Netherlands where they really are, so they're drawn spread apart until zoomed in.
     static let clusters: [LeagueMapCluster] = [
         LeagueMapCluster(id: "europe", hubIDs: ["GB", "NL", "FR", "ES", "DE", "IT", "EU"], centre: project(lon: 7, lat: 48)),
         LeagueMapCluster(id: "southAsia", hubIDs: ["AE", "PK", "IN"], centre: project(lon: 68, lat: 25)),
@@ -331,6 +349,17 @@ enum LeagueMap {
 
     static func cluster(containing hubID: String) -> LeagueMapCluster? {
         clusters.first { $0.hubIDs.contains(hubID) }
+    }
+
+    /// Where a spot is drawn at a map scale, in map units: its place, pushed out from
+    /// its cluster's centre while zoomed out (`LeagueMapCluster.spread(atScale:)`).
+    /// Nil for Worldwide. Everything that draws, aims at or hit-tests a spot uses this.
+    static func drawnPoint(_ hub: LeagueMapHub, atScale scale: CGFloat) -> CGPoint? {
+        guard let point = hub.point else { return nil }
+        guard let cluster = cluster(containing: hub.id) else { return point }
+        let spread = cluster.spread(atScale: scale)
+        return CGPoint(x: cluster.centre.x + (point.x - cluster.centre.x) * spread,
+                       y: cluster.centre.y + (point.y - cluster.centre.y) * spread)
     }
 
     // MARK: Packs

@@ -119,6 +119,35 @@ class SportsCalUITests: XCTestCase {
         tab("Calendar", "03_Calendar")
     }
 
+    /// Onboarding map: from the whole-world zoom, one slightly-off tap on each of Europe's
+    /// tightly packed spots opens that place's list (spots 11pt apart used to send it to a
+    /// neighbour, so the right one took a second tap). Taps by coordinate, like a finger.
+    func testLeagueMapOneTapOpensEuropeanSpots() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-shouldShowOnboarding", "1", "-OnboardingStartAtMap", "YES",
+                                "-whatsNewLastSeenVersion", "9.9"]
+        app.launch()
+        let map = app.otherElements["League map"].firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 15))
+        sleep(2)
+        capture("map_world", app: app)
+        // A fingertip lands a few points off the spot: 8pt, in turn below, right, above, left.
+        let nudges = [CGVector(dx: 0, dy: 8), CGVector(dx: 8, dy: 0), CGVector(dx: 0, dy: -8), CGVector(dx: -8, dy: 0)]
+        for (i, name) in ["England", "Netherlands", "France", "Spain", "Germany", "Italy", "Across Europe"].enumerated() {
+            let spot = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name),")).firstMatch
+            XCTAssertTrue(spot.waitForExistence(timeout: 5), "\(name) spot")
+            spot.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(nudges[i % nudges.count]).tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", name)).firstMatch
+                            .waitForExistence(timeout: 3), "one tap should open \(name)")
+            sleep(1)
+            capture("map_open_\(name)", app: app)
+            app.buttons["Done"].firstMatch.tap()
+            let whole = app.buttons["Show whole map"].firstMatch
+            if whole.waitForExistence(timeout: 2) { whole.tap() }
+            sleep(1)
+        }
+    }
+
     /// iPhone Duo audit tour. Fold the device in DeviceHub first, then run with
     /// `TEST_RUNNER_DUO_TAG=outer|inner` so attachments are named per posture.
     /// On the inner display the tour runs twice: portrait, then landscape.
