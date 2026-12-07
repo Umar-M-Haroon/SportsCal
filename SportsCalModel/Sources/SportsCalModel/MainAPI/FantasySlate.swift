@@ -13,8 +13,10 @@ import Foundation
 public struct FantasySlate: Codable, Equatable, Sendable {
     public var sport: SportType
     public var season: Int
-    /// NFL week (regular season); nil for day slates.
+    /// NFL week (regular season, or postseason round with `seasonType` 3); nil for day slates.
     public var week: Int?
+    /// ESPN season type: 2 regular season, 3 postseason. Nil from servers before 3.6.
+    public var seasonType: Int?
     /// "Week 13", "Thu, Nov 26".
     public var label: String
     public var generatedAt: Date
@@ -48,16 +50,34 @@ public struct FantasySlate: Codable, Equatable, Sendable {
         }
     }
 
-    public init(sport: SportType, season: Int, week: Int?, label: String, generatedAt: Date,
+    public init(sport: SportType, season: Int, week: Int?, seasonType: Int? = nil, label: String, generatedAt: Date,
                 players: [FantasyPlayerLine], games: [Game]? = nil, availableWeeks: [Int]? = nil) {
         self.sport = sport
         self.season = season
         self.week = week
+        self.seasonType = seasonType
         self.label = label
         self.generatedAt = generatedAt
         self.players = players
         self.games = games
         self.availableWeeks = availableWeeks
+    }
+}
+
+public extension FantasySlate {
+    var isPostseason: Bool { seasonType == 3 }
+
+    /// "Week 14"; postseason rounds by name ("Wild Card", "Super Bowl").
+    static func weekLabel(week: Int, seasonType: Int?) -> String {
+        guard seasonType == 3 else { return "Week \(week)" }
+        switch week {
+        case 1: return "Wild Card"
+        case 2: return "Divisional"
+        case 3: return "Conference"
+        case 4: return "Pro Bowl"
+        case 5: return "Super Bowl"
+        default: return "Postseason week \(week)"
+        }
     }
 }
 
@@ -198,13 +218,14 @@ public extension FantasyPlayerLine {
 }
 
 extension FantasySlate {
-    enum CodingKeys: String, CodingKey { case sport, season, week, label, generatedAt, players, games, availableWeeks }
+    enum CodingKeys: String, CodingKey { case sport, season, week, seasonType, label, generatedAt, players, games, availableWeeks }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         sport = try FantasySportCoding.decode(c, forKey: .sport)
         season = try c.decode(Int.self, forKey: .season)
         week = try c.decodeIfPresent(Int.self, forKey: .week)
+        seasonType = try? c.decodeIfPresent(Int.self, forKey: .seasonType)
         label = try c.decode(String.self, forKey: .label)
         generatedAt = try c.decode(Date.self, forKey: .generatedAt)
         players = try c.decode([FantasyPlayerLine].self, forKey: .players)
@@ -217,6 +238,7 @@ extension FantasySlate {
         try c.encode(sport.rawValue, forKey: .sport)
         try c.encode(season, forKey: .season)
         try c.encodeIfPresent(week, forKey: .week)
+        try c.encodeIfPresent(seasonType, forKey: .seasonType)
         try c.encode(label, forKey: .label)
         try c.encode(generatedAt, forKey: .generatedAt)
         try c.encode(players, forKey: .players)

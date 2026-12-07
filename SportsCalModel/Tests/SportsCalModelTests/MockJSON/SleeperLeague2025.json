@@ -1,0 +1,32 @@
+{
+ "league_id": "1237551365144715264",
+ "name": "Cal Fantasy Football",
+ "season": "2025",
+ "status": "complete",
+ "total_rosters": 12,
+ "roster_positions": [
+  "QB",
+  "RB",
+  "RB",
+  "WR",
+  "WR",
+  "TE",
+  "FLEX",
+  "FLEX",
+  "K",
+  "DEF",
+  "BN",
+  "BN",
+  "BN",
+  "BN"
+ ],
+ "settings": {
+  "playoff_week_start": 15,
+  "playoff_teams": 6,
+  "playoff_round_type": 0,
+  "type": 0,
+  "start_week": 1,
+  "leg": 17,
+  "last_scored_leg": 17
+ }
+}

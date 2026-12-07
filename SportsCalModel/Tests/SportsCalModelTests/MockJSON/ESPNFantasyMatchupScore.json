@@ -1,0 +1,408 @@
+{
+ "id": 336358,
+ "seasonId": 2026,
+ "scoringPeriodId": 17,
+ "status": {
+  "currentMatchupPeriod": 16,
+  "latestScoringPeriod": 17,
+  "finalScoringPeriod": 18
+ },
+ "settings": {
+  "name": "Office League",
+  "scheduleSettings": {
+   "matchupPeriodCount": 14,
+   "matchupPeriodLength": 1,
+   "playoffMatchupPeriodLength": 2,
+   "playoffTeamCount": 4,
+   "matchupPeriods": {
+    "1": [
+     1
+    ],
+    "2": [
+     2
+    ],
+    "3": [
+     3
+    ],
+    "4": [
+     4
+    ],
+    "5": [
+     5
+    ],
+    "6": [
+     6
+    ],
+    "7": [
+     7
+    ],
+    "8": [
+     8
+    ],
+    "9": [
+     9
+    ],
+    "10": [
+     10
+    ],
+    "11": [
+     11
+    ],
+    "12": [
+     12
+    ],
+    "13": [
+     13
+    ],
+    "14": [
+     14
+    ],
+    "15": [
+     15
+    ],
+    "16": [
+     16,
+     17
+    ]
+   }
+  }
+ },
+ "teams": [
+  {
+   "id": 1,
+   "abbrev": "T1",
+   "location": "Team",
+   "nickname": "1",
+   "name": "Gibbs Me A Break"
+  },
+  {
+   "id": 2,
+   "abbrev": "T2",
+   "location": "Team",
+   "nickname": "2",
+   "name": "Second Team"
+  },
+  {
+   "id": 3,
+   "abbrev": "T3",
+   "location": "Team",
+   "nickname": "3",
+   "name": "Chase the Bag"
+  },
+  {
+   "id": 4,
+   "abbrev": "T4",
+   "location": "Team",
+   "nickname": "4",
+   "name": "Fourth"
+  },
+  {
+   "id": 5,
+   "abbrev": "T5",
+   "location": "Team",
+   "nickname": "5",
+   "name": "Fifth"
+  },
+  {
+   "id": 8,
+   "abbrev": "T8",
+   "location": "Team",
+   "nickname": "8",
+   "name": "Eighth"
+  }
+ ],
+ "schedule": [
+  {
+   "id": 50,
+   "matchupPeriodId": 14,
+   "home": {
+    "teamId": 1,
+    "totalPoints": 101.2,
+    "pointsByScoringPeriod": {
+     "14": 101.2
+    }
+   },
+   "away": {
+    "teamId": 5,
+    "totalPoints": 88.0,
+    "pointsByScoringPeriod": {
+     "14": 88.0
+    }
+   },
+   "winner": "HOME",
+   "playoffTierType": "NONE"
+  },
+  {
+   "id": 57,
+   "matchupPeriodId": 15,
+   "home": {
+    "teamId": 1,
+    "totalPoints": 131.0,
+    "pointsByScoringPeriod": {
+     "15": 131.0
+    }
+   },
+   "away": {
+    "teamId": 4,
+    "totalPoints": 99.5,
+    "pointsByScoringPeriod": {
+     "15": 99.5
+    }
+   },
+   "winner": "HOME",
+   "playoffTierType": "WINNERS_BRACKET"
+  },
+  {
+   "id": 58,
+   "matchupPeriodId": 15,
+   "home": {
+    "teamId": 2,
+    "totalPoints": 90.1,
+    "pointsByScoringPeriod": {
+     "15": 90.1
+    }
+   },
+   "away": {
+    "teamId": 3,
+    "totalPoints": 115.7,
+    "pointsByScoringPeriod": {
+     "15": 115.7
+    }
+   },
+   "winner": "AWAY",
+   "playoffTierType": "WINNERS_BRACKET"
+  },
+  {
+   "id": 59,
+   "matchupPeriodId": 15,
+   "home": {
+    "teamId": 5,
+    "totalPoints": 100.0,
+    "pointsByScoringPeriod": {
+     "15": 100.0
+    }
+   },
+   "away": {
+    "teamId": 8,
+    "totalPoints": 80.0,
+    "pointsByScoringPeriod": {
+     "15": 80.0
+    }
+   },
+   "winner": "HOME",
+   "playoffTierType": "LOSERS_CONSOLATION_LADDER"
+  },
+  {
+   "id": 60,
+   "matchupPeriodId": 16,
+   "home": {
+    "teamId": 1,
+    "totalPoints": 143.9,
+    "pointsByScoringPeriod": {
+     "16": 120.5,
+     "17": 23.4
+    },
+    "rosterForCurrentScoringPeriod": {
+     "appliedStatTotal": 23.4,
+     "entries": [
+      {
+       "playerId": 3918298,
+       "lineupSlotId": 0,
+       "status": "ACTIVE",
+       "playerPoolEntry": {
+        "id": 3918298,
+        "appliedStatTotal": 18.4,
+        "player": {
+         "id": 3918298,
+         "fullName": "Josh Allen",
+         "proTeamId": 2,
+         "defaultPositionId": 1,
+         "stats": [
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 0,
+           "statSplitTypeId": 1,
+           "appliedTotal": 18.4
+          },
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 1,
+           "statSplitTypeId": 1,
+           "appliedTotal": 21.0
+          }
+         ]
+        }
+       }
+      },
+      {
+       "playerId": 4430737,
+       "lineupSlotId": 2,
+       "status": "ACTIVE",
+       "playerPoolEntry": {
+        "id": 4430737,
+        "appliedStatTotal": 0.0,
+        "player": {
+         "id": 4430737,
+         "fullName": "Jahmyr Gibbs",
+         "proTeamId": 8,
+         "defaultPositionId": 2,
+         "stats": [
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 0,
+           "statSplitTypeId": 1,
+           "appliedTotal": 0.0
+          },
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 1,
+           "statSplitTypeId": 1,
+           "appliedTotal": 17.5
+          }
+         ]
+        }
+       }
+      },
+      {
+       "playerId": -16008,
+       "lineupSlotId": 16,
+       "status": "ACTIVE",
+       "playerPoolEntry": {
+        "id": -16008,
+        "appliedStatTotal": 5.0,
+        "player": {
+         "id": -16008,
+         "fullName": "Lions D/ST",
+         "proTeamId": 8,
+         "defaultPositionId": 16,
+         "stats": [
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 0,
+           "statSplitTypeId": 1,
+           "appliedTotal": 5.0
+          }
+         ]
+        }
+       }
+      },
+      {
+       "playerId": 4241479,
+       "lineupSlotId": 20,
+       "status": "ACTIVE",
+       "playerPoolEntry": {
+        "id": 4241479,
+        "appliedStatTotal": 9.8,
+        "player": {
+         "id": 4241479,
+         "fullName": "Amon-Ra St. Brown",
+         "proTeamId": 8,
+         "defaultPositionId": 3,
+         "stats": [
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 0,
+           "statSplitTypeId": 1,
+           "appliedTotal": 9.8
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "away": {
+    "teamId": 3,
+    "totalPoints": 143.2,
+    "pointsByScoringPeriod": {
+     "16": 110.0,
+     "17": 33.2
+    },
+    "rosterForCurrentScoringPeriod": {
+     "appliedStatTotal": 33.2,
+     "entries": [
+      {
+       "playerId": 4361741,
+       "lineupSlotId": 0,
+       "status": "ACTIVE",
+       "playerPoolEntry": {
+        "id": 4361741,
+        "appliedStatTotal": 9.8,
+        "player": {
+         "id": 4361741,
+         "fullName": "Tua Tagovailoa",
+         "proTeamId": 15,
+         "defaultPositionId": 1,
+         "stats": [
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 0,
+           "statSplitTypeId": 1,
+           "appliedTotal": 9.8
+          }
+         ]
+        }
+       }
+      },
+      {
+       "playerId": 4362628,
+       "lineupSlotId": 4,
+       "status": "ACTIVE",
+       "playerPoolEntry": {
+        "id": 4362628,
+        "appliedStatTotal": 23.4,
+        "player": {
+         "id": 4362628,
+         "fullName": "Ja'Marr Chase",
+         "proTeamId": 4,
+         "defaultPositionId": 3,
+         "stats": [
+          {
+           "scoringPeriodId": 17,
+           "seasonId": 2026,
+           "statSourceId": 0,
+           "statSplitTypeId": 1,
+           "appliedTotal": 23.4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "winner": "UNDECIDED",
+   "playoffTierType": "WINNERS_BRACKET"
+  },
+  {
+   "id": 61,
+   "matchupPeriodId": 16,
+   "home": {
+    "teamId": 4,
+    "totalPoints": 105.0,
+    "pointsByScoringPeriod": {
+     "16": 95.0,
+     "17": 10.0
+    }
+   },
+   "away": {
+    "teamId": 2,
+    "totalPoints": 109.0,
+    "pointsByScoringPeriod": {
+     "16": 97.0,
+     "17": 12.0
+    }
+   },
+   "winner": "UNDECIDED",
+   "playoffTierType": "WINNERS_CONSOLATION_LADDER"
+  }
+ ]
+}
