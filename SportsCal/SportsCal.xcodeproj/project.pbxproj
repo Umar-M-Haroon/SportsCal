@@ -300,6 +300,8 @@
 		709737E4914EFF287998F42F /* AppAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5829EF105F50959C754A4299 /* AppAccent.swift */; };
 		749B2DE4CC92A70C7540595E /* PlayerAlertSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D17FEC7646B44F15E5C29E /* PlayerAlertSheet.swift */; };
 		79F9785EAC05D33FA972CD8F /* ScheduleSliceSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 366406A2FC1D27B33F19E89D /* ScheduleSliceSync.swift */; };
+		B7AC0E1000000000000000A2 /* PlayoffBracketView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7AC0E1000000000000000A1 /* PlayoffBracketView.swift */; };
+		B7AC0E1000000000000000B2 /* BracketTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7AC0E1000000000000000B1 /* BracketTreeView.swift */; };
 		7ACB19C0F09778365893E1A7 /* PollRankingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACAED57C6B5A6A51A5CD718B /* PollRankingsView.swift */; };
 		86012D750F0E12D700310E0F /* SnapshotFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D73C0CC2F934A1100C98966 /* SnapshotFixtures.swift */; };
 		893140AEDEBD16E42F35513D /* SoccerPitchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC9E3C91C482A0D4F291DA00 /* SoccerPitchView.swift */; };
@@ -736,6 +738,8 @@
 		AB12CD3400000012000000AA /* OfflineTransitionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTransitionTests.swift; sourceTree = "<group>"; };
 		AB12CD3400000014000000AA /* PushToStartRegistrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushToStartRegistrationTests.swift; sourceTree = "<group>"; };
 		AB12CD3400000016000000AA /* EngagementTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngagementTrackerTests.swift; sourceTree = "<group>"; };
+		B7AC0E1000000000000000A1 /* PlayoffBracketView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayoffBracketView.swift; sourceTree = "<group>"; };
+		B7AC0E1000000000000000B1 /* BracketTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BracketTreeView.swift; sourceTree = "<group>"; };
 		ACAED57C6B5A6A51A5CD718B /* PollRankingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollRankingsView.swift; sourceTree = "<group>"; };
 		B67636A201F0B5B6FE3BA315 /* __Snapshots__ */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = __Snapshots__; sourceTree = "<group>"; };
 		B8C4B2C775B2BE3FF36DB149 /* LiveSituationSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveSituationSnapshotTests.swift; sourceTree = "<group>"; };
@@ -1016,6 +1020,8 @@
 				1DE4EBBC2F3C7EBD00CAC2E8 /* BrowsePage.swift */,
 				E514235289FB20CABC7710D8 /* LeagueHubView.swift */,
 				ACAED57C6B5A6A51A5CD718B /* PollRankingsView.swift */,
+				B7AC0E1000000000000000B1 /* BracketTreeView.swift */,
+				B7AC0E1000000000000000A1 /* PlayoffBracketView.swift */,
 				3B839117E0EA41EA254D29D9 /* BrowseComponents.swift */,
 				1DE4EBB42F3ACECB00CAC2E8 /* RaceDetailView.swift */,
 				17048B99499D52C53BCE56D5 /* NASCARViews.swift */,
@@ -2008,6 +2014,8 @@
 				1DE4EBBD2F3C7EBD00CAC2E8 /* BrowsePage.swift in Sources */,
 				5B76D2653DF4947711B6A7A3 /* LeagueHubView.swift in Sources */,
 				7ACB19C0F09778365893E1A7 /* PollRankingsView.swift in Sources */,
+				B7AC0E1000000000000000B2 /* BracketTreeView.swift in Sources */,
+				B7AC0E1000000000000000A2 /* PlayoffBracketView.swift in Sources */,
 				3261DED59A9FD1F05E8D5387 /* BrowseComponents.swift in Sources */,
 				1D22FFB830B0BF2100EC9C49 /* CricketMatchScoreView.swift in Sources */,
 				1D8352D52905532D00E60D7F /* DateFormatters.swift in Sources */,

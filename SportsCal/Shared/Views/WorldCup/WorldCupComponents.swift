@@ -20,6 +20,8 @@ import NukeUI
 struct WCBadge: View {
     let url: String?
     var size: CGFloat = 28
+    /// Shown while there's no image: a soccer ball for nations, a helmet for NFL teams.
+    var fallbackSymbol: String = "soccerball"
 
     var body: some View {
         if let imageURL = Self.resolvedURL(url) {
@@ -53,7 +55,7 @@ struct WCBadge: View {
     }
 
     private var placeholder: some View {
-        Image(systemName: "soccerball")
+        Image(systemName: fallbackSymbol)
             .resizable()
             .scaledToFit()
             .foregroundStyle(Color.appInkFaint)

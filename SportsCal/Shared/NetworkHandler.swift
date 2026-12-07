@@ -1367,6 +1367,19 @@ struct NetworkHandler {
         return try Self.sharedDecoder.decode(PollRankings.self, from: data)
     }
 
+    /// The NFL / College Football Playoff bracket for the current season (a projection
+    /// until the field is set), or an earlier `season`.
+    static func getPlayoffBracket(league: Leagues, season: Int? = nil) async throws -> PlayoffBracket {
+        var urlString = "\(baseURL())/bracket/\(league.rawValue)"
+        if let season { urlString += "?season=\(season)" }
+        let (data, response) = try await performAuthorized(url: URL(string: urlString)!)
+        if let httpResponse = response as? HTTPURLResponse {
+            APIVersionChecker.shared.checkVersion(from: httpResponse)
+            guard (200..<300).contains(httpResponse.statusCode) else { throw URLError(.badServerResponse) }
+        }
+        return try Self.sharedDecoder.decode(PlayoffBracket.self, from: data)
+    }
+
     struct StandingsHistoryDay: Codable, Identifiable {
         var id: String { date }
         let date: String

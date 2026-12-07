@@ -61,23 +61,22 @@ struct WorldCupBracketView: View {
                 if usesProjections { legend }
 
                 HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(rounds.enumerated()), id: \.offset) { index, round in
-                        roundColumn(round, roundIndex: index, displayOrder: layout.orders[index])
-                        if index < rounds.count - 1 {
-                            Color.clear.frame(width: connectorWidth,
-                                              height: headerHeight + headerGap + totalHeight)
-                        }
+                    BracketTreeView(
+                        columns: rounds.map { BracketColumn(title: $0.roundName, count: $0.matches.count) },
+                        links: layout.links.map { $0.map { BracketLink(from: $0.from, to: $0.to) } },
+                        cardWidth: cardWidth,
+                        unitSlot: unitSlot,
+                        connectorWidth: connectorWidth,
+                        accent: accent
+                    ) { column, row in
+                        let chronoIndex = layout.orders[column][row]
+                        cell(for: rounds[column].matches[chronoIndex], roundIndex: column, number: chronoIndex + 1)
                     }
 
                     if let third = bracket.thirdPlacePlayoff {
                         Color.clear.frame(width: connectorWidth, height: totalHeight)
                         thirdPlaceColumn(third)
                     }
-                }
-                // Connectors render behind the cards (background), so elbows never
-                // draw over card chrome even where they touch the card edges.
-                .background(alignment: .topLeading) {
-                    connectorCanvas(links: layout.links)
                 }
             }
             .padding(.appSpace3)
@@ -95,36 +94,6 @@ struct WorldCupBracketView: View {
     }
 
     // MARK: - Columns
-
-    /// `displayOrder` maps top→bottom display slots to chronological match indices,
-    /// so each match sits beside the next-round slot its winner actually feeds.
-    private func roundColumn(_ round: WorldCupBracketRound, roundIndex: Int, displayOrder: [Int]) -> some View {
-        let slot = totalHeight / CGFloat(max(round.matches.count, 1))
-        return VStack(spacing: headerGap) {
-            Text(round.roundName.uppercased())
-                .font(.appFootnote)
-                .foregroundStyle(accent)
-                .lineLimit(1)
-                // `lineLimit(1)` alone does not stop the header from widening the
-                // column — it only stops it wrapping. Truncation plus the explicit
-                // column width below is what keeps the geometry fixed.
-                .truncationMode(.tail)
-                .frame(width: cardWidth)
-                .frame(height: headerHeight, alignment: .bottom)
-            VStack(spacing: 0) {
-                ForEach(displayOrder, id: \.self) { chronoIndex in
-                    cell(for: round.matches[chronoIndex], roundIndex: roundIndex, number: chronoIndex + 1)
-                        .frame(width: cardWidth, height: slot)   // centers the card in its slot
-                }
-            }
-            .frame(height: totalHeight)
-        }
-        // The connector layer computes every elbow from `cardWidth` and
-        // `connectorWidth` alone, so each column MUST be exactly cardWidth. Let a
-        // long round name or a large Dynamic Type size widen it and every
-        // subsequent column shifts right, detaching the lines from their cards.
-        .frame(width: cardWidth)
-    }
 
     private func thirdPlaceColumn(_ match: WorldCupBracketMatch) -> some View {
         VStack(spacing: headerGap) {
@@ -227,32 +196,6 @@ struct WorldCupBracketView: View {
             return out
         }
         return (orders, links)
-    }
-
-    /// All bracket elbows in one layer, drawn in the HStack's coordinate space so the
-    /// lines sit behind every card. `links[r]` joins display slots of rounds r and r+1.
-    private func connectorCanvas(links: [[(from: Int, to: Int)]]) -> some View {
-        let rounds = self.rounds
-        let yOffset = headerHeight + headerGap
-        return Canvas { ctx, _ in
-            for r in links.indices {
-                let slotL = totalHeight / CGFloat(max(rounds[r].matches.count, 1))
-                let slotR = totalHeight / CGFloat(max(rounds[r + 1].matches.count, 1))
-                let cardRight = CGFloat(r) * (cardWidth + connectorWidth) + cardWidth
-                let nextCardLeft = cardRight + connectorWidth
-                let midX = cardRight + connectorWidth / 2
-                for link in links[r] {
-                    let fromY = yOffset + slotL * (CGFloat(link.from) + 0.5)
-                    let toY = yOffset + slotR * (CGFloat(link.to) + 0.5)
-                    var path = Path()
-                    path.move(to: CGPoint(x: cardRight, y: fromY))
-                    path.addLine(to: CGPoint(x: midX, y: fromY))
-                    path.addLine(to: CGPoint(x: midX, y: toY))
-                    path.addLine(to: CGPoint(x: nextCardLeft, y: toY))
-                    ctx.stroke(path, with: .color(accent.opacity(0.4)), lineWidth: 1.5)
-                }
-            }
-        }
     }
 
     // MARK: - Cells
@@ -471,115 +414,8 @@ struct WorldCupBracketScreen: View {
     }
 }
 
-struct WorldCupBracketMatchCell: View {
-    struct Side {
-        var name: String
-        var badge: String?
-        var score: String?
-        var isWinner: Bool
-        var isResolved: Bool
-        var isProjected: Bool
-    }
-
-    enum Status {
-        case live(String)
-        case final(String?)   // optional aggregate / penalties text
-        case upcoming(Date)
-        case tbd
-    }
-
-    struct Model {
-        var home: Side
-        var away: Side
-        var status: Status
-        var venue: String?
-        /// Chronological match number within its round ("Game 11") — the same number
-        /// later rounds use to reference this match, so progression is traceable.
-        var number: Int?
-    }
-
-    let model: Model
-    var width: CGFloat = 196
-    var accent: Color = .app(.soccer)
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                statusRow
-                if let number = model.number {
-                    Spacer(minLength: 4)
-                    Text("Game \(number)")
-                        .font(.appCaption)
-                        .foregroundStyle(Color.appInkFaint)
-                }
-            }
-            sideRow(model.home)
-            sideRow(model.away)
-            if let venue = model.venue, !venue.isEmpty {
-                HStack(spacing: 4) {
-                    Image(systemName: "mappin.and.ellipse").font(.system(size: 9))
-                    Text(venue).lineLimit(1)
-                }
-                .font(.appCaption)
-                .foregroundStyle(Color.appInkFaint)
-            }
-        }
-        .frame(width: width, alignment: .leading)
-        .appCard(fill: Color.appAlt)
-    }
-
-    @ViewBuilder
-    private var statusRow: some View {
-        switch model.status {
-        case .live(let period):
-            LiveTag(period: period)
-        case .final(let aggregate):
-            HStack(spacing: 6) {
-                Text("FULL TIME").font(.appFootnote).foregroundStyle(Color.appInkFaint)
-                if let aggregate, !aggregate.isEmpty {
-                    Text(aggregate).font(.appCaption).foregroundStyle(accent)
-                }
-            }
-        case .upcoming(let date):
-            Text(Self.dateFormatter.string(from: date))
-                .font(.appCaption)
-                .foregroundStyle(Color.appInkFaint)
-        case .tbd:
-            Text("TBD").font(.appCaption).foregroundStyle(Color.appInkFaint)
-        }
-    }
-
-    private func sideRow(_ side: Side) -> some View {
-        HStack(spacing: .appSpace2) {
-            WCBadge(url: side.badge, size: 22)
-            Text(side.name)
-                .font(.appCallout)
-                .fontWeight(side.isWinner ? .bold : .regular)
-                .italic(side.isProjected)
-                .foregroundStyle(color(for: side))
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if let score = side.score, !score.isEmpty {
-                Text(score)
-                    .font(.appCallout)
-                    .fontWeight(side.isWinner ? .bold : .regular)
-                    .foregroundStyle(side.isWinner ? accent : Color.appInk)
-            }
-        }
-    }
-
-    private func color(for side: Side) -> Color {
-        if side.isProjected { return Color.appInkSoft }
-        if !side.isResolved { return Color.appInkFaint }
-        return side.isWinner ? accent : Color.appInk
-    }
-
-    private static let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MMM d · h:mm a"
-        return f
-    }()
-}
+/// The bracket's cell, shared with the playoff brackets.
+typealias WorldCupBracketMatchCell = BracketMatchCell
 
 #if DEBUG
 private enum WCBracketMock {

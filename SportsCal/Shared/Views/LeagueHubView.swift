@@ -54,7 +54,8 @@ struct LeagueHubLink: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(league.leagueName).font(.headline)
                     Text(league.isSoccer ? "Table · Matches · Top Scorers"
-                         : league.hasPollRankings ? "Rankings · Standings · Schedule" : "Standings · Schedule")
+                         : league.hasPollRankings ? "Rankings · Bracket · Standings · Schedule"
+                         : league.hasPlayoffBracket ? "Standings · Bracket · Schedule" : "Standings · Schedule")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -89,18 +90,25 @@ private struct TeamLeagueHub: View {
     init(league: Leagues, games: [Game]) {
         self.league = league
         self.games = games
-        _tab = State(initialValue: league.hasPollRankings ? .rankings : .standings)
+        _tab = State(initialValue: league.isPlayoffSeason() ? .bracket
+                     : league.hasPollRankings ? .rankings : .standings)
     }
+
 
     private enum Tab: String, CaseIterable, Identifiable {
         case rankings = "Rankings"
+        case bracket = "Bracket"
         case standings = "Standings"
         case schedule = "Schedule"
         var id: String { rawValue }
     }
 
     private var tabs: [Tab] {
-        league.hasPollRankings ? Tab.allCases : [.standings, .schedule]
+        var out: [Tab] = []
+        if league.hasPollRankings { out.append(.rankings) }
+        if league.hasPlayoffBracket { out.append(.bracket) }
+        out.append(contentsOf: [.standings, .schedule])
+        return out
     }
 
     private var sport: SportType { SportType(league: league) }
@@ -131,6 +139,10 @@ private struct TeamLeagueHub: View {
                 switch tab {
                 case .rankings:
                     PollRankingsView(league: league)
+                        .environment(favorites)
+                case .bracket:
+                    PlayoffBracketSection(league: league)
+                        .environment(viewModel)
                         .environment(favorites)
                 case .standings, .schedule:
                     if isWide {

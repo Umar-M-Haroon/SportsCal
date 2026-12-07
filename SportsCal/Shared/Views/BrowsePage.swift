@@ -824,6 +824,9 @@ struct BrowseSportView: View {
             if let hubLeague {
                 Section {
                     LeagueHubLink(league: hubLeague, sport: sport, games: browseVM.games(in: hubLeague))
+                    if hubLeague.isPlayoffSeason() {
+                        PlayoffPictureLink(league: hubLeague, sport: sport)
+                    }
                 }
             }
 
