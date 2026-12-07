@@ -9,7 +9,12 @@
 //    (soccer: new key events in the cached match centre, by athlete ID);
 //  - player milestones: each subscribed player's live number against the one seen
 //    last minute, so "reaches 30 points" fires on the way up, once;
-//  - game situations: `ClutchMoment`, without needing a Live Activity.
+//  - game situations: `ClutchMoment`, without needing a Live Activity;
+//  - followed games (`game` rules): `GameAlertDetector`'s starting soon, close late,
+//    overtime and final. These games are looked at from just before the start until
+//    they're final, not only while live, and stand aside where another alert already
+//    says the same thing: close-late and hockey overtime for a running Live Activity
+//    (whose clutch alerts cover them), full time for a soccer team alert with it on.
 //  The first look at a game only records what's there.
 //
 //  Each push is claimed per install (`CustomAlertSent-{install}-{rule}-{event}-{key}`,
@@ -37,6 +42,8 @@ struct CustomAlertGameState: Codable, Equatable, Sendable {
     /// "athleteID|stat" → the value last seen, for the milestones someone follows.
     var stats: [String: Double]
     var homeWinProbability: Double?
+    /// Followed games: the phase and overtime state seen last time.
+    var follow: GameAlertDetector.Memory?
 
     static let ttl: TimeInterval = 12 * 60 * 60
 
@@ -54,6 +61,11 @@ struct CustomAlert: Equatable, Sendable {
     var body: String
     var type: String
     var athleteID: String?
+    /// Skipped for an install with an alerting Live Activity on the game.
+    var standsAsideForLiveActivity: Bool = false
+    /// A soccer final: skipped for an install whose soccer alerts already send full
+    /// time for either of these teams.
+    var soccerFullTimeTeams: [String]? = nil
 }
 
 struct CustomAlertJob: AsyncScheduledJob {
@@ -96,27 +108,75 @@ struct CustomAlertJob: AsyncScheduledJob {
     static let sports: [SportType] = [.basketball, .mlb, .hockey, .soccer, .nfl]
 
     static func liveGames(_ liveScore: LiveScore?) -> [Game] {
+        boardGames(liveScore).filter { $0.strStatus == "in" }
+    }
+
+    private static func boardGames(_ liveScore: LiveScore?) -> [Game] {
         guard let liveScore else { return [] }
         let buckets: [[Game]?] = [
             liveScore.nba?.events, liveScore.mlb?.events, liveScore.nhl?.events,
             liveScore.soccer?.events, liveScore.nfl?.events,
         ]
-        return buckets.compactMap { $0 }.joined().filter { $0.strStatus == "in" && $0.idEvent != nil }
+        var games: [Game] = []
+        for bucket in buckets {
+            for game in bucket ?? [] where game.idEvent != nil {
+                games.append(game)
+            }
+        }
+        return games
     }
 
-    /// The index scopes a game sits in.
+    /// The games worth a look this minute: live ones, plus, for followed games, those
+    /// about to start and those that are final (the final alert goes on the way there).
+    static func watchedGames(_ liveScore: LiveScore?, now: Date) -> [Game] {
+        var out: [Game] = []
+        for game in boardGames(liveScore) {
+            if game.strStatus == "in" {
+                out.append(game)
+                continue
+            }
+            guard let sport = game.sportType, AlertRule.gameSports.contains(sport),
+                  let phase = GameAlertPhase(game: game) else { continue }
+            switch phase {
+            case .final:
+                out.append(game)
+            case .scheduled:
+                // The board's own start; a few minutes' margin over the detector's lead.
+                guard let start = game.isoDate ?? game.strTimestamp.flatMap(DateParsers.parse) else { continue }
+                let untilStart = start.timeIntervalSince(now)
+                if untilStart <= GameAlertDetector.startLead + 5 * 60, untilStart >= -60 * 60 {
+                    out.append(game)
+                }
+            case .live:
+                out.append(game)
+            }
+        }
+        return out
+    }
+
+    /// The index scopes a game sits in. Only followed games look past live ones.
     static func scopes(of game: Game) -> [String] {
         guard let sport = game.sportType, sports.contains(sport) else { return [] }
-        var scopes = [game.idHomeTeam, game.idAwayTeam].compactMap { $0 }.filter { !$0.isEmpty }
-            .map { CustomAlertIndex.teamScope(sport: sport, teamID: $0) }
+        var scopes: [String] = []
+        if AlertRule.gameSports.contains(sport) { scopes.append(CustomAlertIndex.followScope(sport)) }
+        guard game.strStatus == "in" else { return scopes }
+        for teamID in [game.idHomeTeam, game.idAwayTeam] {
+            guard let teamID, !teamID.isEmpty else { continue }
+            scopes.append(CustomAlertIndex.teamScope(sport: sport, teamID: teamID))
+        }
         let league = game.idLeague.flatMap(Int.init).flatMap(Leagues.init(rawValue:))
         if let league, league == AlertRule.mainLeague(for: sport) { scopes.append(CustomAlertIndex.sportScope(sport)) }
         return scopes
     }
 
-    /// Whether `rule` is about `game`.
+    /// Whether `rule` is about `game`. Only followed games match one that isn't live.
     static func rule(_ rule: AlertRule, matches game: Game) -> Bool {
         guard let sport = game.sportType, rule.sport == sport else { return false }
+        if rule.kind == .game {
+            guard let followed = rule.game else { return false }
+            return followed.matches(game)
+        }
+        guard game.strStatus == "in" else { return false }
         let league = game.idLeague.flatMap(Int.init).flatMap(Leagues.init(rawValue:))
         let onTeam = rule.teamID.map { $0 == game.idHomeTeam || $0 == game.idAwayTeam } ?? false
         switch rule.kind {
@@ -124,6 +184,8 @@ struct CustomAlertJob: AsyncScheduledJob {
             return onTeam && AlertRule.isPlayerAlertLeague(league, sport: sport)
         case .gameSituation:
             return rule.teamID == nil ? league == AlertRule.mainLeague(for: sport) : onTeam
+        case .game:
+            return false
         }
     }
 
@@ -147,7 +209,7 @@ struct CustomAlertJob: AsyncScheduledJob {
         guard !scopesByEnvironment.isEmpty else { return }
 
         let liveKey = RedisEndpoint.ESPN.latestLiveInfo.getValue(isDebug: isDebug).rawValue
-        let games = liveGames(try? await kv.getJSON(liveKey, as: LiveScore.self))
+        let games = watchedGames(try? await kv.getJSON(liveKey, as: LiveScore.self), now: now)
         guard !games.isEmpty else { return }
 
         // Device keys per game, both environments; each scope set read once.
@@ -178,14 +240,19 @@ struct CustomAlertJob: AsyncScheduledJob {
 
         for game in games {
             guard let eventID = game.idEvent, let keys = deviceKeysByGame[eventID] else { continue }
-            let subscribers: [Entry] = keys.compactMap { entries[$0.key] }.compactMap { entry in
-                var entry = entry
-                entry.rules = entry.rules.filter { rule($0, matches: game) }
-                return entry.rules.isEmpty ? nil : entry
+            var subscribers: [Entry] = []
+            for key in keys {
+                guard var entry = entries[key.key] else { continue }
+                var matching: [AlertRule] = []
+                for candidate in entry.rules where !candidate.isExpired(now: now) && rule(candidate, matches: game) {
+                    matching.append(candidate)
+                }
+                entry.rules = matching
+                if !matching.isEmpty { subscribers.append(entry) }
             }
             guard !subscribers.isEmpty else { continue }
             await process(game: game, eventID: eventID, subscribers: subscribers, kv: kv, apns: apns,
-                          isDebug: isDebug, logger: logger, soccerMatch: soccerMatch)
+                          now: now, isDebug: isDebug, logger: logger, soccerMatch: soccerMatch)
         }
     }
 
@@ -233,7 +300,7 @@ struct CustomAlertJob: AsyncScheduledJob {
 
     private static func process(
         game: Game, eventID: String, subscribers: [Entry],
-        kv: KeyValueStore, apns: APNSSending, isDebug: Bool, logger: Logger,
+        kv: KeyValueStore, apns: APNSSending, now: Date, isDebug: Bool, logger: Logger,
         soccerMatch: (Game) async -> SoccerMatchDetail?
     ) async {
         let rules = subscribers.flatMap(\.rules)
@@ -253,7 +320,7 @@ struct CustomAlertJob: AsyncScheduledJob {
         }
 
         let (alertsByDevice, state) = evaluate(
-            game: game, subscribers: subscribers, previous: previous, feed: feed, soccer: soccer
+            game: game, subscribers: subscribers, previous: previous, feed: feed, soccer: soccer, now: now
         )
         if state != previous {
             try? await kv.setJSON(stateKey, value: state, ttl: CustomAlertGameState.ttl)
@@ -283,7 +350,8 @@ struct CustomAlertJob: AsyncScheduledJob {
         subscribers: [Entry],
         previous: CustomAlertGameState?,
         feed: LivePlayerFeed?,
-        soccer: SoccerMatchDetail?
+        soccer: SoccerMatchDetail?,
+        now: Date = Date()
     ) -> (alerts: [String: [CustomAlert]], state: CustomAlertGameState) {
         guard let sport = game.sportType else {
             return ([:], previous ?? CustomAlertGameState(stats: [:]))
@@ -337,10 +405,17 @@ struct CustomAlertJob: AsyncScheduledJob {
         let lines = Dictionary((feed?.statLines ?? []).map { ($0.athleteID, $0) }, uniquingKeysWith: { first, _ in first })
         var nextStats = state.stats
 
-        // Situation: at most one clutch moment a tick.
-        let wantsSituations = subscribers.contains { $0.rules.contains { $0.kind == .gameSituation } }
+        // Situation: at most one clutch moment a tick (situation rules and followed games' "close late").
+        var wantsSituations = false
+        var wantsGames = false
+        for entry in subscribers {
+            for rule in entry.rules {
+                if rule.kind == .gameSituation { wantsSituations = true }
+                if rule.kind == .game { wantsGames = true }
+            }
+        }
         var moment: ClutchMoment?
-        if wantsSituations, let situation = game.situation, !firstLook {
+        if wantsSituations || wantsGames, let situation = game.situation, !firstLook {
             let before = state.homeWinProbability.map { GameSituation(homeWinProbability: $0) }
             moment = ClutchMoment.detect(
                 sport: sport, league: league, phase: game.resolvedSeasonPhase, situation: situation, previous: before,
@@ -348,6 +423,15 @@ struct CustomAlertJob: AsyncScheduledJob {
             )
         }
         if let probability = game.situation?.homeWinProbability { state.homeWinProbability = probability }
+
+        // Followed games: what's new since the last look. A state written before
+        // followed games existed has no memory yet, which counts as a first look.
+        var gameAlerts: [GameAlertDetector.Alert] = []
+        if wantsGames {
+            gameAlerts = GameAlertDetector.alerts(game: game, previous: state.follow, clutch: moment, now: now)
+            state.follow = GameAlertDetector.memory(of: game)
+        }
+        let isLive = game.strStatus == "in"
 
         for entry in subscribers {
             var mine: [CustomAlert] = []
@@ -393,6 +477,35 @@ struct CustomAlertJob: AsyncScheduledJob {
                         ruleID: rule.id, key: "situation-\(moment.key)",
                         title: moment.title, body: moment.body, type: CustomAlertNotification.situationType, athleteID: nil
                     ))
+                case .game:
+                    // Below, once every other rule has had its say.
+                    continue
+                }
+            }
+            for rule in entry.rules where rule.kind == .game {
+                let wanted = Set(rule.moments ?? [])
+                for alert in gameAlerts where wanted.contains(alert.moment) {
+                    let key = "game-\(alert.key)"
+                    // Two follows of one game, or a situation rule that already said it.
+                    if mine.contains(where: { $0.key == key }) { continue }
+                    if alert.moment == .close, let moment, mine.contains(where: { $0.key == "situation-\(moment.key)" }) { continue }
+                    var custom = CustomAlert(
+                        ruleID: rule.id, key: key, title: alert.title, body: alert.body,
+                        type: CustomAlertNotification.gameType, athleteID: nil
+                    )
+                    switch alert.moment {
+                    case .close:
+                        custom.standsAsideForLiveActivity = true
+                    case .overtime:
+                        // Hockey's sudden-death overtime and shootout are clutch alerts too.
+                        custom.standsAsideForLiveActivity = sport == .hockey
+                    case .start:
+                        // "Under way": a Live Activity's start already said so.
+                        custom.standsAsideForLiveActivity = isLive
+                    case .final:
+                        if sport == .soccer { custom.soccerFullTimeTeams = [game.strHomeTeam, game.strAwayTeam] }
+                    }
+                    mine.append(custom)
                 }
             }
             if !mine.isEmpty { alerts[entry.key] = mine }
@@ -424,8 +537,15 @@ struct CustomAlertJob: AsyncScheduledJob {
             if let athleteID = alert.athleteID {
                 muteKeys.append(CustomAlertMute.athleteKey(installID: device.installID, eventID: eventID, athleteID: athleteID, sandbox: sandbox))
             }
+            if alert.standsAsideForLiveActivity {
+                muteKeys.append(LiveActivityInstallMarker.key(installID: device.installID, eventID: eventID, sandbox: sandbox))
+            }
             let mutes = (try? await kv.mget(muteKeys)) ?? []
             if mutes.contains(where: { $0 != nil }) { continue }
+            if let teams = alert.soccerFullTimeTeams,
+               await soccerAlertsSayFullTime(installID: device.installID, teams: teams, sandbox: sandbox, kv: kv) {
+                continue
+            }
 
             let claim = sentKey(installID: device.installID, ruleID: alert.ruleID, eventID: eventID, key: alert.key, sandbox: sandbox)
             guard (try? await kv.setIfAbsent(claim, value: "1", ttl: sentTTL)) == true else { continue }
@@ -434,8 +554,10 @@ struct CustomAlertJob: AsyncScheduledJob {
                 logger.debug("Custom alerts: install \(device.installID.prefix(8))... at its cap for \(eventID)")
                 return
             }
+            let category = alert.type == CustomAlertNotification.gameType
+                ? CustomAlertNotification.gameCategory : CustomAlertNotification.category
             let options = AlertOptions(
-                category: CustomAlertNotification.category, ruleID: alert.ruleID, athleteID: alert.athleteID,
+                category: category, ruleID: alert.ruleID, athleteID: alert.athleteID,
                 collapseID: collapseID(for: claim)
             )
             switch await send(alert, eventID: eventID, options: options, to: entry, apns: apns, logger: logger) {
@@ -448,6 +570,17 @@ struct CustomAlertJob: AsyncScheduledJob {
                 return
             }
         }
+    }
+
+    /// Whether the install's soccer match alerts send full time for either team.
+    static func soccerAlertsSayFullTime(installID: String, teams: [String], sandbox: Bool, kv: KeyValueStore) async -> Bool {
+        let key = SoccerAlertDevice.key(installID: installID, sandbox: sandbox)
+        guard let device = try? await kv.getJSON(key, as: SoccerAlertDevice.self),
+              device.kinds.contains(.fullTime) else { return false }
+        for team in teams where device.teams.contains(team) {
+            return true
+        }
+        return false
     }
 
     /// 32 hex characters, within APNS's 64-byte collapse ID limit.

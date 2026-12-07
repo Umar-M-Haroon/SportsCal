@@ -441,6 +441,129 @@ final class CustomAlertJobTests: XCTestCase {
         XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Erling Haaland scores a goal"])
     }
 
+    // MARK: - Followed games
+
+    private let kickoff = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// The job re-checks Pro once the registration is 6h old; these runs are dated
+    /// around a kickoff weeks away, so RevenueCat has to keep saying Pro.
+    private func runPro(_ game: Game, now: Date) async throws {
+        try await run(game, now: now, entitlements: StubEntitlements(proUsers: ["p"]))
+    }
+
+    /// The schedule's copy (TheSportsDB ID) of the game the live board carries as `eventID`.
+    private func followRule(_ moments: [GameAlertMoment] = GameAlertMoment.allCases, id: String = "follow") -> AlertRule {
+        let scheduled = TestGameFactory.make(
+            idEvent: "tsdb-2201", idLeague: "4387", idHomeTeam: lakers, idAwayTeam: warriors,
+            strHomeTeam: "Lakers", strAwayTeam: "Warriors", isoDate: kickoff
+        )
+        return AlertRule.following(scheduled, moments: moments, id: id)!
+    }
+
+    private func boardGame(status: String, home: Int = 0, away: Int = 0, period: Int? = nil, clock: Double = 300,
+                           progress: String? = nil, league: String = "4387", homeName: String = "Lakers",
+                           awayName: String = "Warriors") -> Game {
+        var game = TestGameFactory.make(
+            idEvent: eventID, idLeague: league, idHomeTeam: lakers, idAwayTeam: warriors,
+            strHomeTeam: homeName, strAwayTeam: awayName, intHomeScore: "\(home)", intAwayScore: "\(away)",
+            strStatus: status, strProgress: progress, isoDate: kickoff
+        )
+        if let period { game.situation = GameSituation(period: period, clock: clock) }
+        return game
+    }
+
+    func testFollowedGamesNeedProAndExpire() async throws {
+        let free = try await register("free", token: "tokF", rules: [followRule()])
+        XCTAssertEqual(free.droppedRuleIDs, ["follow"])
+        let pro = try await register("pro", token: "tokP", rules: [followRule()], appUser: "p", pro: ["p"])
+        XCTAssertEqual(pro.rules.map(\.id), ["follow"])
+        let scopes = await CustomAlertIndex.scopesInUse(sandbox: false, kv: kv)
+        XCTAssertEqual(scopes, [CustomAlertIndex.followScope(.basketball)])
+
+        var old = followRule(id: "old")
+        old.game?.startTime = Date().addingTimeInterval(-2 * AlertRule.followedGameLifetime).timeIntervalSince1970
+        let expired = try await register("pro", token: "tokP", rules: [old], appUser: "p", pro: ["p"])
+        XCTAssertEqual(expired.droppedRuleIDs, ["old"])
+    }
+
+    /// Start, close, overtime and final for a game followed by its schedule ID while the
+    /// board carries ESPN's.
+    func testFollowedGameFromStartToFinal() async throws {
+        try await register("pro", token: "tokP", rules: [followRule()], appUser: "p", pro: ["p"])
+
+        try await runPro(boardGame(status: "pre"), now: kickoff.addingTimeInterval(-30 * 60))
+        XCTAssertTrue(apns.recorded.isEmpty, "too early")
+        try await runPro(boardGame(status: "pre"), now: kickoff.addingTimeInterval(-8 * 60))
+        XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Starting soon: Warriors at Lakers"])
+        XCTAssertEqual(apns.recorded.first?.alertType, CustomAlertNotification.gameType)
+        XCTAssertEqual(apns.recorded.first?.alertOptions?.category, CustomAlertNotification.gameCategory)
+        apns.reset()
+
+        try await runPro(boardGame(status: "in", period: 1), now: kickoff.addingTimeInterval(60))
+        XCTAssertTrue(apns.recorded.isEmpty, "under way, but starting soon already went")
+
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 100), now: kickoff.addingTimeInterval(9000))
+        XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Warriors at Lakers: One-possession game, under 2 minutes"])
+        apns.reset()
+
+        try await runPro(boardGame(status: "in", home: 104, away: 104, period: 5), now: kickoff.addingTimeInterval(9600))
+        XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Overtime: Warriors at Lakers"])
+        apns.reset()
+
+        try await runPro(boardGame(status: "post", home: 110, away: 108, progress: "Final/OT"), now: kickoff.addingTimeInterval(10_200))
+        XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Final"])
+        XCTAssertEqual(apns.recorded.first?.alertBody, "Warriors 108, Lakers 110 · OT")
+        apns.reset()
+        try await runPro(boardGame(status: "post", home: 110, away: 108, progress: "Final/OT"), now: kickoff.addingTimeInterval(10_260))
+        XCTAssertTrue(apns.recorded.isEmpty, "one final")
+    }
+
+    func testOnlyTheChosenMomentsAndOtherGamesAreUntouched() async throws {
+        try await register("pro", token: "tokP", rules: [followRule([.final])], appUser: "p", pro: ["p"])
+        try await runPro(boardGame(status: "pre"), now: kickoff.addingTimeInterval(-5 * 60))
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 200), now: kickoff.addingTimeInterval(9000))
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 100), now: kickoff.addingTimeInterval(9060))
+        XCTAssertTrue(apns.recorded.isEmpty)
+
+        let other = TestGameFactory.make(idEvent: "999", idLeague: "4387", idHomeTeam: "1", idAwayTeam: "2",
+                                         strHomeTeam: "Knicks", strAwayTeam: "Nets", strStatus: "in", isoDate: kickoff)
+        XCTAssertFalse(CustomAlertJob.rule(followRule(), matches: other))
+    }
+
+    func testCloseLateStandsAsideForALiveActivity() async throws {
+        try await register("pro", token: "tokP", rules: [followRule()], appUser: "p", pro: ["p"])
+        try await kv.setString(LiveActivityInstallMarker.key(installID: "pro", eventID: eventID, sandbox: false), value: "1", ttl: nil)
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 200), now: kickoff.addingTimeInterval(9000))
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 100), now: kickoff.addingTimeInterval(9060))
+        XCTAssertTrue(apns.recorded.isEmpty, "the Live Activity's clutch alert says it")
+        try await runPro(boardGame(status: "post", home: 102, away: 99, progress: "Final"), now: kickoff.addingTimeInterval(9600))
+        XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Final"], "an activity's end is silent, so the final still goes")
+    }
+
+    func testSoccerFullTimeStandsAsideForSoccerTeamAlerts() async throws {
+        let city = TestGameFactory.make(idEvent: "740002", idLeague: "4328", idHomeTeam: "133613", idAwayTeam: "133604",
+                                        strHomeTeam: "Manchester City", strAwayTeam: "Arsenal", isoDate: kickoff)
+        let rule = try XCTUnwrap(AlertRule.following(city, moments: [.final], id: "city"))
+        try await register("pro", token: "tokP", rules: [rule], appUser: "p", pro: ["p"])
+        func board(_ status: String, _ progress: String?) -> Game {
+            TestGameFactory.make(idEvent: "740002", idLeague: "4328", idHomeTeam: "133613", idAwayTeam: "133604",
+                                 strHomeTeam: "Manchester City", strAwayTeam: "Arsenal", intHomeScore: "2", intAwayScore: "1",
+                                 strStatus: status, strProgress: progress, isoDate: kickoff)
+        }
+        let device = SoccerAlertDevice(installID: "pro", token: "tokP", teams: ["Arsenal"], kinds: [.fullTime])
+        try await kv.setJSON(SoccerAlertDevice.key(installID: "pro", sandbox: false), value: device, ttl: nil)
+        try await runPro(board("in", "88'"), now: kickoff.addingTimeInterval(6000))
+        try await runPro(board("post", "FT"), now: kickoff.addingTimeInterval(7000))
+        XCTAssertTrue(apns.recorded.isEmpty, "Arsenal's full-time alert covers it")
+
+        _ = try await kv.delete([SoccerAlertDevice.key(installID: "pro", sandbox: false)])
+        _ = try await kv.delete([CustomAlertGameState.key(eventID: "740002", isDebug: false)])
+        try await runPro(board("in", "88'"), now: kickoff.addingTimeInterval(6000))
+        try await runPro(board("post", "FT"), now: kickoff.addingTimeInterval(7000))
+        XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Full-time"])
+        XCTAssertEqual(apns.recorded.first?.alertBody, "Manchester City 2–1 Arsenal")
+    }
+
     // MARK: - Payload
 
     func testAlertPayloadKeys() throws {

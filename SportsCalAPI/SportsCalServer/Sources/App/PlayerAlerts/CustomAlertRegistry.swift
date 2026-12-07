@@ -9,8 +9,11 @@
 //  - `CustomAlertDevice-{install}`: the install's `CustomAlertDevice` (token, accepted
 //    rules, verified Pro state). 30-day TTL, refreshed by each registration.
 //  - `CustomAlertScope-{scope}`: SET of device keys with a rule in that scope. A scope
-//    is `team:{sport}:{teamID}` (player rules, and situations for one team) or
-//    `sport:{sport}` (situations for every game of the sport's main league).
+//    is `team:{sport}:{teamID}` (player rules, and situations for one team),
+//    `sport:{sport}` (situations for every game of the sport's main league) or
+//    `follow:{sport}` (followed games of that sport: the live board and the
+//    schedule can carry different IDs for one game, so they're matched per game by
+//    `AlertGame.matches`, not indexed by ID; the scope count stays fixed).
 //  - `CustomAlertScopes`: SET of the scopes in use, so the job only touches the scope
 //    sets of teams that are actually playing.
 //  Expired devices are pruned from scope sets when the job finds them gone.
@@ -47,12 +50,14 @@ struct CustomAlertDevice: Codable, Equatable, Sendable {
 
 enum CustomAlertIndex {
     static func scope(for rule: AlertRule) -> String? {
+        if rule.kind == .game { return followScope(rule.sport) }
         if let teamID = rule.teamID { return teamScope(sport: rule.sport, teamID: teamID) }
         return rule.kind == .gameSituation ? sportScope(rule.sport) : nil
     }
 
     static func teamScope(sport: SportType, teamID: String) -> String { "team:\(sport.rawValue):\(teamID)" }
     static func sportScope(_ sport: SportType) -> String { "sport:\(sport.rawValue)" }
+    static func followScope(_ sport: SportType) -> String { "follow:\(sport.rawValue)" }
 
     static func scopesKey(sandbox: Bool) -> String { (sandbox ? "debug-" : "") + "CustomAlertScopes" }
     static func scopeKey(_ scope: String, sandbox: Bool) -> String { (sandbox ? "debug-" : "") + "CustomAlertScope-\(scope)" }
@@ -117,7 +122,18 @@ enum CustomAlertRegistry {
               registration.rules.count <= maxRequestRules else { throw InvalidRegistration() }
         let check = await entitlements.check(appUserID: registration.revenueCatAppUserID)
         let limits = CustomAlertLimits.limits(isPro: check.isPro)
-        let (accepted, dropped) = limits.apply(to: registration.rules.map(trimmed))
+        // A followed game that's long over is dropped (and said so), never stored.
+        var current: [AlertRule] = []
+        var expired: [String] = []
+        for rule in registration.rules {
+            if rule.isExpired(now: now) {
+                expired.append(rule.id)
+            } else {
+                current.append(trimmed(rule))
+            }
+        }
+        let (accepted, capped) = limits.apply(to: current)
+        let dropped = capped + expired
         let response = CustomAlertRegistrationResponse(rules: accepted, droppedRuleIDs: dropped, isPro: check.isPro, limits: limits)
 
         let key = CustomAlertDevice.key(installID: installID, sandbox: sandbox)
@@ -177,6 +193,17 @@ enum CustomAlertRegistry {
                 scoring.rules = scoring.rules.filter { $0.stat.count <= 64 && $0.points.isFinite && $0.min.isFinite }
                 rule.fantasyScoring = scoring
             }
+        }
+        if var game = rule.game {
+            game.homeTeam = String(game.homeTeam.prefix(80))
+            game.awayTeam = String(game.awayTeam.prefix(80))
+            rule.game = game
+        }
+        if let moments = rule.moments {
+            var seen = Set<GameAlertMoment>()
+            var unique: [GameAlertMoment] = []
+            for moment in moments where seen.insert(moment).inserted { unique.append(moment) }
+            rule.moments = unique
         }
         if let types = rule.playTypes {
             var seen = Set<AlertPlayType>()
