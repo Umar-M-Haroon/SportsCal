@@ -14,7 +14,8 @@
 //
 //  v1 sports: player plays for NBA, MLB, NHL and soccer; milestones for NBA, MLB and
 //  NHL; game situations (`ClutchMoment`) for NBA, MLB, NHL and NFL. NFL and college
-//  player alerts are off.
+//  player alerts are off. Followed games (`game` rules, 3.6) cover every team sport
+//  on the live board, college and soccer included; see `GameAlerts.swift`.
 //
 
 import Foundation
@@ -335,6 +336,11 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
         case playerMilestone
         /// "Any NBA game in crunch time" (a `ClutchMoment`), without a Live Activity.
         case gameSituation
+        /// "Follow this game": one specific game's start, close finish, overtime and
+        /// final (`game` + `moments`). Added in 3.6; an older server can't decode the
+        /// kind, so the registration's lossy rule list drops it (it appears in neither
+        /// `rules` nor `droppedRuleIDs` of the answer).
+        case game
     }
 
     /// Client-made, stable across syncs (a UUID string). At most 64 characters.
@@ -360,6 +366,10 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
     public var fantasyScoringID: String?
     /// …or, for a custom or imported league scoring, the whole thing.
     public var fantasyScoring: FantasyScoring?
+    /// `game`: the followed game.
+    public var game: AlertGame?
+    /// `game`: what to be told about. Unknown values are dropped.
+    public var moments: [GameAlertMoment]?
     /// Only in the final period (4th quarter, 3rd period, 9th inning, second half) or later.
     public var finalPeriodOnly: Bool
     /// Only when the game is close (see `AlertRule.isClose`).
@@ -377,6 +387,8 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
         situation: ClutchMoment.Kind? = nil,
         fantasyScoringID: String? = nil,
         fantasyScoring: FantasyScoring? = nil,
+        game: AlertGame? = nil,
+        moments: [GameAlertMoment]? = nil,
         finalPeriodOnly: Bool = false,
         closeGameOnly: Bool = false
     ) {
@@ -391,6 +403,8 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
         self.situation = situation
         self.fantasyScoringID = fantasyScoringID
         self.fantasyScoring = fantasyScoring
+        self.game = game
+        self.moments = moments
         self.finalPeriodOnly = finalPeriodOnly
         self.closeGameOnly = closeGameOnly
     }
@@ -398,6 +412,7 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, sport, athleteID, athleteName, teamID, playTypes, milestone, situation, finalPeriodOnly, closeGameOnly
         case fantasyScoringID, fantasyScoring
+        case game, moments
     }
 
     /// Strict on what the rule can't work without (id, kind, sport); lenient on the rest.
@@ -419,6 +434,9 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
         situation = (try? c.decodeIfPresent(String.self, forKey: .situation))?.flatMap(ClutchMoment.Kind.init(rawValue:))
         fantasyScoringID = (try? c.decodeIfPresent(String.self, forKey: .fantasyScoringID)) ?? nil
         fantasyScoring = (try? c.decodeIfPresent(FantasyScoring.self, forKey: .fantasyScoring)) ?? nil
+        game = (try? c.decodeIfPresent(AlertGame.self, forKey: .game)) ?? nil
+        let rawMoments = (try? c.decodeIfPresent([String].self, forKey: .moments)) ?? nil
+        moments = rawMoments.map { $0.compactMap(GameAlertMoment.init(rawValue:)) }
         finalPeriodOnly = (try? c.decodeIfPresent(Bool.self, forKey: .finalPeriodOnly)) ?? false
         closeGameOnly = (try? c.decodeIfPresent(Bool.self, forKey: .closeGameOnly)) ?? false
     }
@@ -436,11 +454,13 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
         try c.encodeIfPresent(situation, forKey: .situation)
         try c.encodeIfPresent(fantasyScoringID, forKey: .fantasyScoringID)
         try c.encodeIfPresent(fantasyScoring, forKey: .fantasyScoring)
+        try c.encodeIfPresent(game, forKey: .game)
+        try c.encodeIfPresent(moments, forKey: .moments)
         try c.encode(finalPeriodOnly, forKey: .finalPeriodOnly)
         try c.encode(closeGameOnly, forKey: .closeGameOnly)
     }
 
-    public var isPlayerRule: Bool { kind != .gameSituation }
+    public var isPlayerRule: Bool { kind == .playerPlay || kind == .playerMilestone }
 
     /// Sports with player-play rules in v1.
     public static let playerPlaySports: Set<SportType> = [.basketball, .mlb, .hockey, .soccer]
@@ -513,6 +533,10 @@ public struct AlertRule: Codable, Equatable, Hashable, Sendable, Identifiable {
             return true
         case .gameSituation:
             return Self.situationSports.contains(sport)
+        case .game:
+            guard Self.gameSports.contains(sport), let game, game.isValid,
+                  let moments, !moments.isEmpty else { return false }
+            return true
         }
     }
 
@@ -583,14 +607,20 @@ public struct CustomAlertLimits: Codable, Equatable, Hashable, Sendable {
         var accepted: [AlertRule] = []
         var dropped: [String] = []
         var players: [String] = []
+        var games = 0
         var ids = Set<String>()
         for rule in rules {
             guard rule.isValid, !ids.contains(rule.id), accepted.count < maxRules else {
                 dropped.append(rule.id)
                 continue
             }
-            if rule.kind == .gameSituation {
+            if rule.kind == .gameSituation || rule.kind == .game {
+                // Game situations and followed games are Pro.
                 guard allowsSituations else { dropped.append(rule.id); continue }
+                if rule.kind == .game {
+                    guard games < AlertRule.maxFollowedGames else { dropped.append(rule.id); continue }
+                    games += 1
+                }
             } else if let athlete = rule.athleteID, !players.contains(athlete) {
                 guard players.count < maxPlayers else { dropped.append(rule.id); continue }
                 players.append(athlete)
@@ -693,8 +723,11 @@ public struct CustomAlertMuteRequest: Codable, Equatable, Sendable {
 ///   (`custom_play`, `custom_milestone`, `custom_situation`), `ruleID`, and
 ///   `athleteID` for player alerts.
 /// - `thread-id` is the event ID, so a run of alerts from one game stacks.
+/// - Followed-game alerts (`type` `custom_game`) use `gameCategory`, whose one action
+///   is `turnOffActionID` ("Stop following": remove the rule and re-sync).
 public enum CustomAlertNotification {
     public static let category = "CUSTOM_ALERT"
+    public static let gameCategory = "CUSTOM_ALERT_GAME"
     public static let muteActionID = "CUSTOM_ALERT_MUTE_PLAYER_GAME"
     public static let turnOffActionID = "CUSTOM_ALERT_TURN_OFF"
 
@@ -706,6 +739,7 @@ public enum CustomAlertNotification {
     public static let playType = "custom_play"
     public static let milestoneType = "custom_milestone"
     public static let situationType = "custom_situation"
+    public static let gameType = "custom_game"
 
     /// Most custom alerts one install gets for one game.
     public static let maxPerDevicePerGame = 15
