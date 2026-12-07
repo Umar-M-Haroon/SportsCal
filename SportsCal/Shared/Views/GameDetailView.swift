@@ -182,6 +182,7 @@ struct GameDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+            GameFollowToolbarButton(game: game)
             ShareCardButton(game: game, homeTeam: homeTeam, awayTeam: awayTeam)
         }
         .refreshable { await refreshSections() }

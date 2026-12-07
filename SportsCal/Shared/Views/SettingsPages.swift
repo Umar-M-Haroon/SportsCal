@@ -458,6 +458,10 @@ struct ServerAlertSettingsSections: View {
     var body: some View {
         if CustomAlertSupport.isAvailable {
             CustomAlertsSettingsSection()
+        }
+        // Followed games sync on the Mac too, so they show there as well.
+        FollowedGamesSettingsSection()
+        if CustomAlertSupport.isAvailable {
             SoccerAlertSettingsSection()
             GolfAlertSettingsSection()
         }

@@ -92,7 +92,7 @@ enum CustomAlertCatalog {
                 parts += (rule.playTypes ?? []).map { $0.phrase(sport: sport) }
             case .playerMilestone:
                 if let milestone = rule.milestone { parts.append("reaches \(milestone.description(sport: sport))") }
-            case .gameSituation:
+            case .gameSituation, .game:
                 break
             }
         }
@@ -327,9 +327,78 @@ enum CustomAlertPolicy {
     }
 
     /// The order rules go up in: player rules first, so on the free tier the one
-    /// player rule isn't crowded out by situations (which free can't have anyway).
-    static func registrationRules(playerRules: [AlertRule], situationRules: [AlertRule]) -> [AlertRule] {
+    /// player rule isn't crowded out by situations or followed games (which free
+    /// can't have anyway).
+    static func registrationRules(playerRules: [AlertRule], situationRules: [AlertRule],
+                                  gameRules: [AlertRule] = []) -> [AlertRule] {
         var seen = Set<String>()
-        return (playerRules + situationRules).filter { seen.insert($0.id).inserted }
+        return (playerRules + situationRules + gameRules).filter { seen.insert($0.id).inserted }
+    }
+}
+
+// MARK: - Followed games
+
+/// "Follow this game" (Pro): one game's start, close finish, overtime and final,
+/// pushed by the server (`AlertRule` kind `game`). Pure helpers; the rules live in
+/// `CustomAlertStore.gameRules`.
+enum GameFollowRules {
+    /// Whether `game` can be followed now: a team sport the server covers, with an ID
+    /// and a start time, not over, called off or long past.
+    static func canFollow(_ game: Game, now: Date = Date()) -> Bool {
+        guard let sport = game.sportType, AlertRule.gameSports.contains(sport),
+              let target = AlertGame(game: game),
+              let phase = GameAlertPhase(game: game), phase != .final else { return false }
+        return now.timeIntervalSince(target.startDate) < AlertRule.followedGameLifetime
+    }
+
+    /// The rule following `game`, by ID or (the live copy of a schedule row) by
+    /// league, teams and start.
+    static func rule(for game: Game, in rules: [AlertRule]) -> AlertRule? {
+        rules.first { $0.kind == .game && ($0.game?.matches(game) ?? false) }
+    }
+
+    /// `rules` with `game`'s follow set to `moments`: added, edited in place (same rule
+    /// ID, so the server sees an edit) or, with no moments, removed.
+    static func setting(_ moments: Set<GameAlertMoment>, for game: Game, in rules: [AlertRule],
+                        makeID: () -> String = { UUID().uuidString }) -> [AlertRule] {
+        let existing = rule(for: game, in: rules)
+        var out = rules.filter { $0.id != existing?.id }
+        guard !moments.isEmpty,
+              let rule = AlertRule.following(game, moments: Array(moments), id: existing?.id ?? makeID()) else { return out }
+        if let existing, let index = rules.firstIndex(where: { $0.id == existing.id }) {
+            out.insert(rule, at: min(index, out.count))
+        } else {
+            out.append(rule)
+        }
+        return out
+    }
+
+    /// Followed games the server neither kept nor dropped: an older server that can't
+    /// decode the `game` kind skips the rule without a word.
+    static func unsupportedIDs(sent: [AlertRule], response: CustomAlertRegistrationResponse) -> [String] {
+        let known = Set(response.rules.map(\.id)).union(response.droppedRuleIDs)
+        return sent.filter { $0.kind == .game && !known.contains($0.id) }.map(\.id)
+    }
+
+    /// "Start, close late and final" for a settings row.
+    static func summary(_ rule: AlertRule) -> String {
+        let moments = GameAlertMoment.allCases.filter { (rule.moments ?? []).contains($0) }
+        guard !moments.isEmpty else { return "No alerts" }
+        if moments.count == GameAlertMoment.allCases.count { return "Start, close finish, overtime and final" }
+        let names = moments.map { moment -> String in
+            switch moment {
+            case .start: return "start"
+            case .close: return "close finish"
+            case .overtime: return rule.sport == .mlb ? "extra innings" : (rule.sport == .soccer ? "extra time" : "overtime")
+            case .final: return "final"
+            }
+        }
+        let joined = names.count == 1 ? names[0] : names.dropLast().joined(separator: ", ") + " and " + names.last!
+        return joined.prefix(1).uppercased() + joined.dropFirst()
+    }
+
+    /// "Warriors at Lakers"; soccer lists the home side first.
+    static func matchup(_ game: AlertGame, sport: SportType) -> String {
+        sport == .soccer ? "\(game.homeTeam) v \(game.awayTeam)" : "\(game.awayTeam) at \(game.homeTeam)"
     }
 }

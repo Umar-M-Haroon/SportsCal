@@ -276,3 +276,255 @@ struct CustomAlertPreviewCard: View {
         .accessibilityLabel("Example alert: \(title). \(detail)")
     }
 }
+
+// MARK: - Followed games
+
+/// Settings → Notifications: the games this install follows ("Follow this game"),
+/// each with its moments, swipe to unfollow. Hidden when there are none.
+struct FollowedGamesSettingsSection: View {
+    private var store: CustomAlertStore { .shared }
+
+    var body: some View {
+        let rules = store.gameRules.sorted { ($0.game?.startTime ?? 0) < ($1.game?.startTime ?? 0) }
+        if !rules.isEmpty {
+            Section {
+                ForEach(rules) { rule in
+                    FollowedGameRow(rule: rule, isPaused: store.isPaused(rule))
+                }
+                .onDelete { offsets in
+                    for index in offsets { store.unfollowGame(ruleID: rules[index].id) }
+                }
+            } header: {
+                Text("Followed Games")
+            } footer: {
+                Text("Follow a game from its bell button or by pressing and holding it. Games drop off this list once they're over.")
+            }
+        }
+    }
+}
+
+private struct FollowedGameRow: View {
+    let rule: AlertRule
+    let isPaused: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: rule.sport.systemImage)
+                .foregroundStyle(rule.sport.color)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                if let game = rule.game {
+                    Text(GameFollowRules.matchup(game, sport: rule.sport))
+                    Text(game.startDate, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text(GameFollowRules.summary(rule))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if isPaused {
+                Label("Paused", systemImage: "pause.circle")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.orange)
+                    .accessibilityLabel("Paused: needs Scoreline Pro")
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The game detail toolbar's bell: opens the follow sheet for Pro, the paywall for
+/// free. Hidden for games that can't be followed (individual sports, finals) and
+/// while the server doesn't support following.
+struct GameFollowToolbarButton: View {
+    let game: Game
+
+    @State private var showSheet = false
+    @State private var showPaywall = false
+
+    private var store: CustomAlertStore { .shared }
+
+    var body: some View {
+        let rule = store.gameRule(for: game)
+        if store.canFollowGames, rule != nil || GameFollowRules.canFollow(game) {
+            Button {
+                if SubscriptionManager.shared.canUse(.customAlerts) {
+                    showSheet = true
+                } else {
+                    GameFollowPaywall.request { showPaywall = true }
+                }
+            } label: {
+                Label(rule == nil ? "Follow Game" : "Following Game",
+                      systemImage: rule == nil ? "bell" : "bell.fill")
+            }
+            .help(rule == nil ? "Get alerts for this game" : "Change this game's alerts")
+            .sheet(isPresented: $showSheet) {
+                GameFollowSheet(game: game)
+            }
+            .sheet(isPresented: $showPaywall) {
+                SubscriptionSheet(subscriptionPresented: $showPaywall)
+            }
+        }
+    }
+}
+
+/// For a game's context menu: "Follow Game" (every moment), then a toggle per
+/// moment and "Stop Following". Free users get the paywall.
+struct GameFollowMenu: View {
+    let game: Game
+
+    @Environment(\.requestPaywall) private var requestPaywall
+
+    private var store: CustomAlertStore { .shared }
+
+    var body: some View {
+        let rule = store.gameRule(for: game)
+        if store.canFollowGames, rule != nil || GameFollowRules.canFollow(game) {
+            if !SubscriptionManager.shared.canUse(.customAlerts) {
+                Button {
+                    GameFollowPaywall.request { requestPaywall() }
+                } label: {
+                    Label("Follow Game (Pro)", systemImage: "bell")
+                }
+            } else if let rule {
+                Menu {
+                    let moments = Set(rule.moments ?? [])
+                    ForEach(GameAlertMoment.allCases, id: \.self) { moment in
+                        Toggle(moment.title(sport: rule.sport), isOn: Binding(
+                            get: { moments.contains(moment) },
+                            set: { on in
+                                var updated = moments
+                                if on { updated.insert(moment) } else { updated.remove(moment) }
+                                store.setGameFollow(game, moments: updated)
+                            }
+                        ))
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        store.unfollowGame(ruleID: rule.id)
+                    } label: {
+                        Label("Stop Following", systemImage: "bell.slash")
+                    }
+                } label: {
+                    Label("Following Game", systemImage: "bell.fill")
+                }
+            } else {
+                Button {
+                    store.setGameFollow(game, moments: Set(GameAlertMoment.allCases))
+                    GameFollowPaywall.followed(game)
+                } label: {
+                    Label("Follow Game", systemImage: "bell")
+                }
+            }
+        }
+    }
+}
+
+/// The follow sheet: a toggle per moment, Follow / Save, Stop Following.
+struct GameFollowSheet: View {
+    let game: Game
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var moments: Set<GameAlertMoment>
+
+    private var store: CustomAlertStore { .shared }
+    private var sport: SportType { game.sportType ?? .basketball }
+
+    init(game: Game) {
+        self.game = game
+        let existing = CustomAlertStore.shared.gameRule(for: game)?.moments
+        _moments = State(initialValue: Set(existing ?? GameAlertMoment.allCases))
+    }
+
+    private var isFollowing: Bool { store.gameRule(for: game) != nil }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(game.matchupTitle)
+                            .font(.headline)
+                        if let date = game.standardDate {
+                            Text(date, format: .dateTime.weekday(.wide).month().day().hour().minute())
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Section {
+                    ForEach(GameAlertMoment.allCases, id: \.self) { moment in
+                        Toggle(isOn: Binding(
+                            get: { moments.contains(moment) },
+                            set: { on in
+                                if on { moments.insert(moment) } else { moments.remove(moment) }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(moment.title(sport: sport))
+                                Text(moment.detail(sport: sport))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Notify me when")
+                } footer: {
+                    Text("Alerts come from Scoreline's servers, so you don't need a Live Activity running. If one is, it covers the close finish itself.")
+                }
+
+                if isFollowing {
+                    Section {
+                        Button("Stop Following This Game", role: .destructive) {
+                            store.setGameFollow(game, moments: [])
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Game Alerts")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isFollowing ? "Save" : "Follow") {
+                        let wasFollowing = isFollowing
+                        store.setGameFollow(game, moments: moments)
+                        if !wasFollowing, !moments.isEmpty { GameFollowPaywall.followed(game) }
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(!isFollowing && moments.isEmpty)
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 360, minHeight: 380)
+        #endif
+    }
+}
+
+/// Telemetry and permission plumbing shared by the follow entry points.
+enum GameFollowPaywall {
+    static func request(present: () -> Void) {
+        MonetizationTelemetry.customAlertCapHit(kind: .game)
+        MonetizationTelemetry.gateHit(.customAlerts)
+        UpsellCoordinator.shared.requestExplicit(.customAlertCap, present: present)
+    }
+
+    static func followed(_ game: Game) {
+        if let sport = game.sportType {
+            MonetizationTelemetry.customAlertRuleCreated(kind: .game, sport: sport)
+        }
+        NotificationManager.requestNotificationAccessIfNeeded()
+    }
+}

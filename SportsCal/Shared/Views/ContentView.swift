@@ -1030,8 +1030,8 @@ struct ContentView: View {
         // Followed golfers' alerts are pushed too; following is the opt-in.
         let players = favorites.players
         Task { await GolfAlertRegistrar.sync(players: players, storage: storage) }
-        syncCustomAlerts()
         #endif
+        syncCustomAlerts()
         let teamIDs = storage.teamAlertTeamIDs
         guard let games = viewModel.totalGames, !games.isEmpty else { return }
         #if os(iOS)
@@ -1044,14 +1044,13 @@ struct ContentView: View {
                                      isPro: SubscriptionManager.shared.isPro)
     }
 
-    /// Player and Game Alerts: re-sent when they change, weekly, on a new push token,
-    /// and when Pro status changes (all of which land here).
+    /// Player and Game Alerts and followed games: re-sent when they change, weekly, on
+    /// a new push token, and when Pro status changes (all of which land here). The Mac
+    /// syncs too, so a game followed from its toolbar alerts there.
     private func syncCustomAlerts() {
-        #if os(iOS)
         let games = viewModel.totalGames
         let teamIDs = favorites.teamIDs
         Task { await CustomAlertRegistrar.sync(games: games, favoriteTeamIDs: teamIDs) }
-        #endif
     }
 
     // MARK: - Deep Link Handling

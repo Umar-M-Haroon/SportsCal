@@ -180,4 +180,39 @@ final class CustomAlertRulesTests: XCTestCase {
         let data = try JSONEncoder().encode([curry])
         XCTAssertEqual(try JSONDecoder().decode([PlayerRef].self, from: data), [curry])
     }
+
+    // MARK: Followed games
+
+    private func followable(id: String = "2201", status: String = "pre", start: Date = Date().addingTimeInterval(3600)) -> Game {
+        Game(idEvent: id, idLeague: "\(Leagues.nba.rawValue)", idHomeTeam: "134867", idAwayTeam: "134865",
+             strHomeTeam: "Lakers", strAwayTeam: "Warriors", strStatus: status, isoDate: start)
+    }
+
+    func testFollowingAGameAddsEditsAndRemovesOneRule() {
+        let game = followable()
+        var rules = GameFollowRules.setting([.start, .final], for: game, in: [], makeID: ids("g"))
+        XCTAssertEqual(rules.map(\.id), ["g1"])
+        XCTAssertEqual(rules.first?.moments, [.start, .final])
+        // The live board's copy (another ID, same teams and start) is the same follow.
+        let live = followable(id: "401810001", status: "in", start: game.isoDate!)
+        rules = GameFollowRules.setting([.close], for: live, in: rules, makeID: ids("x"))
+        XCTAssertEqual(rules.map(\.id), ["g1"], "an edit keeps the rule ID")
+        XCTAssertEqual(rules.first?.moments, [.close])
+        XCTAssertTrue(GameFollowRules.setting([], for: game, in: rules).isEmpty)
+    }
+
+    func testWhichGamesCanBeFollowed() {
+        XCTAssertTrue(GameFollowRules.canFollow(followable()))
+        XCTAssertTrue(GameFollowRules.canFollow(followable(status: "in")))
+        XCTAssertFalse(GameFollowRules.canFollow(followable(status: "post")))
+        XCTAssertFalse(GameFollowRules.canFollow(followable(start: Date().addingTimeInterval(-2 * AlertRule.followedGameLifetime))))
+    }
+
+    func testAnOldServerIgnoringFollowsIsSpotted() {
+        let follow = GameFollowRules.setting([.final], for: followable(), in: [], makeID: ids("g"))
+        let ignored = CustomAlertRegistrationResponse(rules: [], droppedRuleIDs: [], isPro: true, limits: .pro)
+        XCTAssertEqual(GameFollowRules.unsupportedIDs(sent: follow, response: ignored), ["g1"])
+        let capped = CustomAlertRegistrationResponse(rules: [], droppedRuleIDs: ["g1"], isPro: false, limits: .free)
+        XCTAssertTrue(GameFollowRules.unsupportedIDs(sent: follow, response: capped).isEmpty, "dropped is an answer")
+    }
 }

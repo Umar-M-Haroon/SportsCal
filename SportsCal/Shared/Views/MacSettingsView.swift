@@ -117,7 +117,7 @@ private struct NotificationsSettingsTab: View {
                     }
                 } footer: {
                     if !CustomAlertSupport.isAvailable {
-                        Text("Player, game, soccer and golf alerts are set up in Scoreline on iPhone.")
+                        Text("Player, game-situation, soccer and golf alerts are set up in Scoreline on iPhone. Follow a single game here with the bell in its toolbar.")
                     }
                 }
             }

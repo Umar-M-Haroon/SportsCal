@@ -186,12 +186,14 @@ enum TeamAlertScheduler {
 
     static func reconcile(games: [Game], teamIDs: Set<String>, isPro: Bool, now: Date = Date()) {
         let allowed = NotificationGate.activeTeamAlertIDs(teamIDs, isPro: isPro)
+        // A followed game's "starting soon" push says it already.
+        let followedStarts = CustomAlertStore.shared.gameIDsFollowingStart
 
         var seen = Set<String>()
         let wanted: [(identifier: String, game: Game, date: Date)] = games
             .compactMap { game -> (identifier: String, game: Game, date: Date)? in
                 guard !allowed.isEmpty,
-                      let eventID = game.idEvent, !eventID.isEmpty,
+                      let eventID = game.idEvent, !eventID.isEmpty, !followedStarts.contains(eventID),
                       // A race weekend's own date is its first practice; time to the Race.
                       let date = game.headlineSession?.startDate ?? game.standardDate,
                       date > now.addingTimeInterval(2 * 60),

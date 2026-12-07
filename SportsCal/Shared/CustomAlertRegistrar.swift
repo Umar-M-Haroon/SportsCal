@@ -3,8 +3,8 @@
 //  SportsCal
 //
 //  Custom live alerts on the device: `CustomAlertStore` keeps the install's player
-//  rules and Game Alerts choices plus the server's last answer (limits, Pro verdict,
-//  dropped rules), and `CustomAlertRegistrar` keeps `POST /notifications/custom` in
+//  rules, Game Alerts choices and followed games plus the server's last answer
+//  (limits, Pro verdict, dropped rules), and `CustomAlertRegistrar` keeps `POST /notifications/custom` in
 //  step with them, the way `SoccerAlertRegistrar` does for soccer match alerts: on
 //  every change, on launch and foreground (re-sent weekly even when unchanged, since
 //  the server forgets after 30 days), and when the push token changes.
@@ -40,6 +40,13 @@ final class CustomAlertStore {
     /// here, shown as paused, so subscribing brings them back.
     private(set) var droppedRuleIDs: Set<String>
 
+    /// Followed games ("Follow this game", Pro), oldest first. Expired ones are pruned
+    /// on load and before each sync.
+    private(set) var gameRules: [AlertRule]
+    /// Set when the server ignored followed games (an older server that doesn't know
+    /// the kind): the feature hides until then, and the follows it ignored are removed.
+    private(set) var gameFollowUnavailableUntil: Date?
+
     /// The situation rules last derived from games and favorites, for re-syncs that
     /// run without them (a notification action in the background).
     @ObservationIgnored private(set) var cachedSituationRules: [AlertRule]
@@ -53,6 +60,16 @@ final class CustomAlertStore {
         static let serverIsPro = "customAlerts.serverIsPro"
         static let dropped = "customAlerts.droppedRuleIDs"
         static let situationCache = "customAlerts.situationRulesCache"
+        // Apart from `playerRules`: an app that predates the `game` kind can't decode
+        // these, and one bad element fails a whole `[AlertRule]`.
+        static let gameRules = "customAlerts.gameRules"
+        static let gameFollowUnavailableUntil = "customAlerts.gameFollowUnavailableUntil"
+    }
+
+    /// Decodes rules one by one, skipping any this build can't read.
+    private struct LossyRule: Decodable {
+        let value: AlertRule?
+        init(from decoder: Decoder) throws { value = try? AlertRule(from: decoder) }
     }
 
     init(defaults: UserDefaults? = UserDefaults(suiteName: "group.Komodo.SportsCal")) {
@@ -67,6 +84,11 @@ final class CustomAlertStore {
         serverIsPro = defaults?.object(forKey: Keys.serverIsPro) as? Bool
         droppedRuleIDs = Set(defaults?.stringArray(forKey: Keys.dropped) ?? [])
         cachedSituationRules = decode([AlertRule].self, Keys.situationCache) ?? []
+        let now = Date()
+        gameRules = (decode([LossyRule].self, Keys.gameRules) ?? []).compactMap(\.value)
+            .filter { $0.kind == .game && !$0.isExpired(now: now) }
+        gameFollowUnavailableUntil = (defaults?.object(forKey: Keys.gameFollowUnavailableUntil) as? Date)
+            .flatMap { $0 > now ? $0 : nil }
     }
 
     private func write<T: Encodable>(_ value: T, _ key: String) {
@@ -105,9 +127,13 @@ final class CustomAlertStore {
     }
 
     /// "Turn off this alert": a player rule goes; a situation rule turns that situation
-    /// off for its sport. Returns whether anything changed.
+    /// off for its sport; a followed game is unfollowed. Returns whether anything changed.
     @discardableResult
     func turnOff(ruleID: String) -> Bool {
+        if gameRules.contains(where: { $0.id == ruleID }) {
+            unfollowGame(ruleID: ruleID)
+            return true
+        }
         if playerRules.contains(where: { $0.id == ruleID }) {
             playerRules.removeAll { $0.id == ruleID }
             write(playerRules, Keys.playerRules)
@@ -119,6 +145,76 @@ final class CustomAlertStore {
             return true
         }
         return false
+    }
+
+    // MARK: Followed games
+
+    /// Whether this install can follow games: hidden for a while after the server
+    /// turned the kind away.
+    var canFollowGames: Bool {
+        guard let until = gameFollowUnavailableUntil else { return true }
+        return until <= Date()
+    }
+
+    func gameRule(for game: Game) -> AlertRule? {
+        GameFollowRules.rule(for: game, in: gameRules)
+    }
+
+    /// Follows `game` for `moments`, edits the follow, or (no moments) unfollows it.
+    func setGameFollow(_ game: Game, moments: Set<GameAlertMoment>) {
+        let wasFollowingStart = gameRule(for: game)?.moments?.contains(.start) ?? false
+        let updated = GameFollowRules.setting(moments, for: game, in: gameRules)
+        guard updated != gameRules else { return }
+        gameRules = updated
+        write(gameRules, Keys.gameRules)
+        // The server's "starting soon" replaces this game's local start reminders.
+        if moments.contains(.start), !wasFollowingStart, let eventID = game.idEvent {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [
+                "\(eventID)_\(NotificationDuration.gameStarting.rawValue)",
+                TeamAlertScheduler.identifierPrefix + eventID,
+            ])
+        }
+        changed()
+    }
+
+    func unfollowGame(ruleID: String) {
+        guard gameRules.contains(where: { $0.id == ruleID }) else { return }
+        gameRules.removeAll { $0.id == ruleID }
+        write(gameRules, Keys.gameRules)
+        changed()
+    }
+
+    /// Event IDs of followed games that want "starting soon", so local start reminders
+    /// for them stand aside.
+    var gameIDsFollowingStart: Set<String> {
+        var ids = Set<String>()
+        for rule in gameRules where rule.moments?.contains(.start) == true {
+            if let eventID = rule.game?.eventID { ids.insert(eventID) }
+        }
+        return ids
+    }
+
+    /// Drops followed games that are long over. Returns whether any went.
+    @discardableResult
+    func pruneExpiredGames(now: Date = Date()) -> Bool {
+        let kept = gameRules.filter { !$0.isExpired(now: now) }
+        guard kept.count != gameRules.count else { return false }
+        gameRules = kept
+        write(gameRules, Keys.gameRules)
+        return true
+    }
+
+    /// The server didn't act on these follows (it predates them): drop them and hide
+    /// the feature for a day, then let a later try find an updated server.
+    func markGameFollowsUnsupported(_ ruleIDs: [String], now: Date = Date()) {
+        guard !ruleIDs.isEmpty else { return }
+        let ids = Set(ruleIDs)
+        gameRules.removeAll { ids.contains($0.id) }
+        write(gameRules, Keys.gameRules)
+        let until = now.addingTimeInterval(24 * 60 * 60)
+        gameFollowUnavailableUntil = until
+        defaults?.set(until, forKey: Keys.gameFollowUnavailableUntil)
+        changed()
     }
 
     // MARK: Situations
@@ -217,7 +313,10 @@ enum CustomAlertRegistrar {
         } else {
             situationRules = store.cachedSituationRules
         }
-        let rules = CustomAlertPolicy.registrationRules(playerRules: store.playerRules, situationRules: situationRules)
+        store.pruneExpiredGames()
+        let gameRules = store.canFollowGames ? store.gameRules : []
+        let rules = CustomAlertPolicy.registrationRules(playerRules: store.playerRules, situationRules: situationRules,
+                                                        gameRules: gameRules)
 
         let registration = CustomAlertRegistration(
             token: token,
@@ -253,6 +352,12 @@ enum CustomAlertRegistrar {
             store.apply(response)
             defaults.set(fingerprint, forKey: lastSentKey)
             defaults.set(Date(), forKey: lastSentDateKey)
+            let unsupported = GameFollowRules.unsupportedIDs(sent: gameRules, response: response)
+            if !unsupported.isEmpty {
+                AppLogger.notifications.notice("Server ignored \(unsupported.count) followed games; hiding Follow for a day")
+                // Posts a change, which re-syncs without them.
+                store.markGameFollowsUnsupported(unsupported)
+            }
             AppLogger.notifications.info("Custom alerts registered: \(response.rules.count) kept, \(response.droppedRuleIDs.count) dropped, pro=\(response.isPro)")
         } catch {
             AppLogger.notifications.error("Custom alert registration failed: \(error.localizedDescription)")
@@ -279,11 +384,19 @@ enum CustomAlertActions {
             title: "Turn Off This Alert",
             options: [.destructive]
         )
+        // Followed games: the same action, worded for a game.
+        let stopFollowing = UNNotificationAction(
+            identifier: CustomAlertNotification.turnOffActionID,
+            title: "Stop Following This Game",
+            options: [.destructive]
+        )
         return [
             UNNotificationCategory(identifier: CustomAlertNotification.category,
                                    actions: [mute, turnOff], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: situationCategory,
                                    actions: [turnOff], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: CustomAlertNotification.gameCategory,
+                                   actions: [stopFollowing], intentIdentifiers: [], options: []),
         ]
     }
 

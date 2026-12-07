@@ -70,6 +70,7 @@ struct CompactGameRowView: View {
                 .environment(favorites)
             CalendarButton(shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, game: game)
             NotifyButton(shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, game: game)
+            GameFollowMenu(game: game)
         }
     }
 
