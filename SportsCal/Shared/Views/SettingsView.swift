@@ -161,7 +161,7 @@ struct DeveloperSettingsSection: View {
 // MARK: - iOS Settings View
 
 /// Settings home: the Pro card, then one row per page (Sports & Leagues,
-/// Notifications, Appearance, Schedule & Display, Personalization), then
+/// Notifications, Fantasy, Appearance, Schedule & Display, Personalization), then
 /// subscription and support. Developer tools sit in their own page at the bottom
 /// on TestFlight and debug builds.
 struct SettingsView: View {
@@ -209,10 +209,27 @@ struct SettingsView: View {
                         NotificationsSettingsPage()
                     } label: {
                         SettingsRowLabel(title: "Notifications", systemImage: "bell.badge.fill", color: .red) {
-                            Text(notificationsSummary)
+                            if NotificationPermission.shared.isDenied {
+                                Label("Off", systemImage: "exclamationmark.triangle.fill")
+                                    .labelStyle(.titleAndIcon)
+                                    .foregroundStyle(.orange)
+                                    .accessibilityLabel("Notifications off")
+                            } else {
+                                Text(notificationsSummary)
+                            }
                         }
                     }
                     #endif
+                    if showsFantasyRow {
+                        NavigationLink {
+                            FantasySettingsPage()
+                                .environment(FantasySettings.shared)
+                        } label: {
+                            SettingsRowLabel(title: "Fantasy", systemImage: "football.fill", color: Color.app(.nfl)) {
+                                Text(FantasySettingsPage.summary(FantasySettings.shared))
+                            }
+                        }
+                    }
                     NavigationLink {
                         ThemeSettingsView()
                     } label: {
@@ -310,6 +327,7 @@ struct SettingsView: View {
                 showCustomerCenter = false
             })
             #endif
+            .refreshesNotificationPermission()
             .onAppear {
                 if DeveloperSettingsSection.isTestFlight {
                     appStorage.debugMode = true
@@ -399,6 +417,11 @@ struct SettingsView: View {
         if enabled.isEmpty { return "None" }
         if enabled.count <= 2 { return enabled.map(\.displayName).joined(separator: ", ") }
         return "\(enabled.count) sports"
+    }
+
+    /// Fantasy is football-only: shown while the NFL is on, or once a league is imported.
+    private var showsFantasyRow: Bool {
+        appStorage.enabledSports.contains(.nfl) || !FantasySettings.shared.leagues.isEmpty
     }
 
     private var notificationsSummary: String {

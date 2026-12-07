@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import UserNotifications
 import SportsCalModel
 
 // MARK: - Building blocks
@@ -325,6 +326,144 @@ struct PersonalizationSettingsPage: View {
 
 // MARK: - Notifications
 
+/// The system's notification authorization for Scoreline, kept for the Settings
+/// hub row and the Notifications page. Re-read whenever the app comes forward,
+/// since the user changes it in the system's Settings.
+@MainActor @Observable
+final class NotificationPermission {
+    static let shared = NotificationPermission()
+
+    /// Nil until first read.
+    private(set) var status: UNAuthorizationStatus?
+
+    var isDenied: Bool { status == .denied }
+    var isNotDetermined: Bool { status == .notDetermined }
+
+    func refresh() async {
+        let current = await Self.currentStatus()
+        if current != status { status = current }
+    }
+
+    nonisolated private static func currentStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Scoreline's page in the system's notification settings.
+    static var systemSettingsURL: URL? {
+        #if os(iOS)
+        URL(string: UIApplication.openNotificationSettingsURLString)
+        #else
+        URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")")
+        #endif
+    }
+}
+
+/// Reads the notification authorization on appear and each time the app becomes active.
+struct RefreshesNotificationPermission: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task { await NotificationPermission.shared.refresh() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await NotificationPermission.shared.refresh() } }
+            }
+            #if os(macOS)
+            // The Settings window's scene phase doesn't always move when the app
+            // comes back from System Settings.
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { await NotificationPermission.shared.refresh() }
+            }
+            #endif
+    }
+}
+
+extension View {
+    func refreshesNotificationPermission() -> some View {
+        modifier(RefreshesNotificationPermission())
+    }
+}
+
+/// Top of the Notifications page: when notifications are off for the app, a way to
+/// the system settings; when the user hasn't been asked yet, the notification primer.
+/// Nothing once they're on.
+struct NotificationPermissionSection: View {
+    @Environment(\.openURL) private var openURL
+    @State private var showPrimer = false
+
+    private var permission: NotificationPermission { .shared }
+
+    var body: some View {
+        Group {
+            if permission.isDenied {
+                Section {
+                    banner(systemImage: "bell.slash.fill",
+                           title: "Notifications are off",
+                           detail: "Scoreline can't alert you about your games until notifications are on in \(settingsName).")
+                    Button("Open \(settingsName)") {
+                        if let url = NotificationPermission.systemSettingsURL { openURL(url) }
+                    }
+                }
+            } else if permission.isNotDetermined {
+                Section {
+                    banner(systemImage: "bell.badge.fill",
+                           title: "Notifications aren't on yet",
+                           detail: "Turn them on to hear when your teams play and when games get close.")
+                    Button("Allow Notifications") {
+                        NotificationPrimer.markShown()
+                        showPrimer = true
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showPrimer, onDismiss: {
+            Task { await NotificationPermission.shared.refresh() }
+        }) {
+            NotificationPrimerSheet()
+        }
+    }
+
+    private var settingsName: String {
+        #if os(iOS)
+        "Settings"
+        #else
+        "System Settings"
+        #endif
+    }
+
+    private func banner(systemImage: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.title3)
+                .foregroundStyle(.orange)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The server-pushed alert settings: player and game alerts, soccer match alerts and
+/// golf player alerts. Only where those pushes are wired up (iOS today; on the Mac
+/// the registrations never re-sync, so the toggles would do nothing).
+struct ServerAlertSettingsSections: View {
+    var body: some View {
+        if CustomAlertSupport.isAvailable {
+            CustomAlertsSettingsSection()
+            SoccerAlertSettingsSection()
+            GolfAlertSettingsSection()
+        }
+    }
+}
+
 #if os(iOS)
 /// Every alert setting in one place: Live Activities, player and game alerts,
 /// and the soccer and golf alert kinds.
@@ -336,6 +475,7 @@ struct NotificationsSettingsPage: View {
         @Bindable var bindableAppStorage = appStorage
 
         Form {
+            NotificationPermissionSection()
             Section {
                 Toggle("Auto-follow favorite games", isOn: $bindableAppStorage.autoFollowFavorites)
             } header: {
@@ -343,12 +483,10 @@ struct NotificationsSettingsPage: View {
             } footer: {
                 Text("Starts a Live Activity automatically when your favorite teams play.")
             }
-            CustomAlertsSettingsSection()
-            SoccerAlertSettingsSection()
-            GolfAlertSettingsSection()
+            ServerAlertSettingsSections()
             Section {
                 Button("Open iOS Notification Settings") {
-                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    if let url = NotificationPermission.systemSettingsURL {
                         openURL(url)
                     }
                 }
@@ -357,6 +495,7 @@ struct NotificationsSettingsPage: View {
             }
         }
         .navigationTitle("Notifications")
+        .refreshesNotificationPermission()
     }
 }
 #endif
@@ -429,9 +568,187 @@ struct GolfAlertSettingsSection: View {
     }
 }
 
+// MARK: - Fantasy
+
+/// Fantasy setup in one place: imported Sleeper and ESPN leagues (each opens the
+/// league page with re-sync, my team and remove), the scoring each sport uses, and
+/// fantasy-points player alerts. Everything here opens the same views the Fantasy
+/// hub uses.
+struct FantasySettingsPage: View {
+    @Environment(FantasySettings.self) private var settings
+    @Environment(Favorites.self) private var favorites
+    @State private var showPaywall = false
+    @State private var showImport = false
+    @State private var scoringSport: SportType?
+    @State private var editingAlert: PlayerRef?
+
+    private static let scoringSports = SportType.allCases.filter(FantasyScoring.supports)
+
+    var body: some View {
+        Form {
+            leaguesSection
+            scoringSection
+            if CustomAlertSupport.isAvailable {
+                alertsSection
+            }
+        }
+        .navigationTitle("Fantasy")
+        .navigationDestination(isPresented: $showImport) {
+            // Saving the league pops back here (past the setup page too).
+            FantasyLeagueImportView(sport: .nfl) { showImport = false }
+        }
+        .sheet(item: $scoringSport) { sport in
+            FantasyScoringPicker(sport: sport)
+                .environment(settings)
+        }
+        .sheet(item: $editingAlert) { player in
+            PlayerAlertSheet(player: player)
+                .environment(favorites)
+        }
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionSheet(subscriptionPresented: $showPaywall)
+        }
+    }
+
+    // MARK: Leagues
+
+    private var leaguesSection: some View {
+        Section {
+            ForEach(settings.leagues) { league in
+                NavigationLink {
+                    FantasyLeagueDetailView(leagueID: league.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(league.name)
+                        Text(leagueSubtitle(league))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .onDelete { offsets in
+                let ids = offsets.map { settings.leagues[$0].id }
+                ids.forEach(settings.removeLeague(id:))
+            }
+            ProGatedRow(title: "Import League", value: "", feature: .fantasyLeagues, showPaywall: $showPaywall) {
+                Button {
+                    showImport = true
+                } label: {
+                    Label("Import League…", systemImage: "square.and.arrow.down")
+                }
+            }
+        } header: {
+            Text("Leagues")
+        } footer: {
+            Text(settings.leagues.contains { $0.provider == .espn }
+                 ? "Import from Sleeper or ESPN to score your league live and see your roster under My Team. Removing an ESPN league also signs it out on this device."
+                 : "Import from Sleeper or ESPN to score your league live and see your roster under My Team.")
+        }
+    }
+
+    private func leagueSubtitle(_ league: FantasyLeague) -> String {
+        if league.isDemo { return "Demo league" }
+        return [league.provider.displayName, league.myTeam?.name].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    // MARK: Scoring
+
+    private var scoringSection: some View {
+        Section {
+            ForEach(Self.scoringSports) { sport in
+                Button {
+                    scoringSport = sport
+                } label: {
+                    HStack {
+                        Text(Self.scoringSports.count > 1 ? "\(sport.displayName) scoring" : "Scoring")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(settings.scoring(for: sport)?.name ?? "Default")
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        } header: {
+            Text("Scoring")
+        } footer: {
+            Text("How fantasy points are counted across the app: a preset, your own custom scoring, or one of your leagues'.")
+        }
+    }
+
+    // MARK: Alerts
+
+    /// Followed players with a fantasy-points milestone alert.
+    private var fantasyAlertPlayers: [PlayerRef] {
+        favorites.followedPlayers.filter { !fantasyRules(for: $0).isEmpty }
+    }
+
+    private func fantasyRules(for player: PlayerRef) -> [AlertRule] {
+        CustomAlertStore.shared.rules(forAthlete: player.athleteID)
+            .filter { $0.milestone?.stat == AlertMilestone.fantasyPoints }
+    }
+
+    private var alertsSection: some View {
+        Section {
+            let players = fantasyAlertPlayers
+            if players.isEmpty {
+                Text("Open a player in the Fantasy hub and tap Alert Me to hear when they reach a points total.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(players) { player in
+                Button {
+                    editingAlert = player
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(player.name).foregroundStyle(.primary)
+                            Text(CustomAlertCatalog.summary(of: fantasyRules(for: player), sport: player.sport))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            NavigationLink("All Player & Game Alerts") {
+                CustomAlertSettingsView()
+            }
+        } header: {
+            Text("Fantasy Alerts")
+        }
+    }
+
+    /// The hub row's summary: "2 leagues" or "Not connected".
+    static func summary(_ settings: FantasySettings) -> String {
+        switch settings.leagues.count {
+        case 0: return "Not connected"
+        case 1: return "1 league"
+        case let n: return "\(n) leagues"
+        }
+    }
+}
+
 #Preview("Schedule & Display") {
     NavigationStack { ScheduleDisplaySettingsPage() }
         .environment(UserDefaultStorage())
+        .environment(SubscriptionManager.shared)
+}
+
+#Preview("Fantasy") {
+    NavigationStack { FantasySettingsPage() }
+        .environment(FantasySettings(defaults: UserDefaults(suiteName: "fantasy.preview")!, observesCloud: false))
+        .environment(Favorites())
         .environment(SubscriptionManager.shared)
 }
 

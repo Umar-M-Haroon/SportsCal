@@ -19,6 +19,14 @@ struct MacSettingsView: View {
                 .tabItem { Label("Themes", systemImage: "paintpalette") }
             SportsSettingsTab()
                 .tabItem { Label("Sports", systemImage: "sportscourt") }
+            NotificationsSettingsTab()
+                .tabItem { Label("Notifications", systemImage: "bell.badge") }
+            NavigationStack {
+                FantasySettingsPage()
+                    .formStyle(.grouped)
+            }
+            .environment(FantasySettings.shared)
+            .tabItem { Label("Fantasy", systemImage: "football") }
             AdvancedSettingsTab()
                 .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
             AboutSettingsTab()
@@ -85,6 +93,46 @@ private struct LeagueVisibilitySection: View {
                     CompetitionView(league: league, isShown: !appStorage.hiddenCompetitions.contains(league.leagueName))
                 }
             }
+        }
+    }
+}
+
+/// The system permission, plus the server-pushed alert sections where the Mac
+/// keeps them registered (`CustomAlertSupport.isAvailable`). Live Activities stay
+/// on the iOS page.
+private struct NotificationsSettingsTab: View {
+    @Environment(\.openURL) private var openURL
+
+    private var permission: NotificationPermission { .shared }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                NotificationPermissionSection()
+                ServerAlertSettingsSections()
+                Section {
+                    LabeledContent("Notifications", value: statusText)
+                    Button("Open System Notification Settings") {
+                        if let url = NotificationPermission.systemSettingsURL { openURL(url) }
+                    }
+                } footer: {
+                    if !CustomAlertSupport.isAvailable {
+                        Text("Player, game, soccer and golf alerts are set up in Scoreline on iPhone.")
+                    }
+                }
+            }
+            .formStyle(.grouped)
+        }
+        .refreshesNotificationPermission()
+    }
+
+    private var statusText: String {
+        switch permission.status {
+        case .authorized, .provisional, .ephemeral: return "On"
+        case .denied: return "Off"
+        case .notDetermined: return "Not set up"
+        case .none: return ""
+        @unknown default: return ""
         }
     }
 }
