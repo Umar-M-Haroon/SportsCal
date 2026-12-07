@@ -27,6 +27,10 @@ public struct ContentState: Codable, Hashable {
     var soccer: LiveActivitySoccer? = nil
     /// Tennis: games per set, tiebreaks, serve. `homeScore`/`awayScore` carry sets won.
     var tennis: LiveActivityTennis? = nil
+    /// Team sports: the game so far (margin, win probability) for the Pro Momentum
+    /// style's sparkline, advanced from this device's last pushed state. Optional for
+    /// the same reason; older builds ignore the key. About 200 bytes at its largest.
+    var momentum: LiveActivityMomentum? = nil
 
     /// Deterministic content hash, safe to share across processes. Swift's
     /// `Hashable.hashValue` uses a per-process random seed and cannot be used

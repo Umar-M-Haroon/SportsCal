@@ -89,6 +89,35 @@ final class APNSJobLiveSituationTests: XCTestCase {
         XCTAssertEqual(apns.recorded.count, 1)
     }
 
+    // MARK: - Momentum
+
+    func test_momentumBuildsFromEachDevicesLastPushAndNeverPushesAlone() async throws {
+        try await register(token: "tok", eventID: "m1")
+        var situation = tyingRunUp
+        try await seed(TestGameFactory.liveScore(mlb: [mlbGame(home: 3, away: 5, situation: situation)]))
+        try await runJob()
+        XCTAssertEqual(apns.recorded.last?.contentState?.momentum?.margin, [-2])
+        XCTAssertEqual(apns.recorded.last?.contentState?.momentum?.homeWinPct, [18])
+
+        // A run scores: a second point.
+        situation.homeWinProbability = 0.41
+        try await seed(TestGameFactory.liveScore(mlb: [mlbGame(home: 4, away: 5, situation: situation)]))
+        try await runJob()
+        XCTAssertEqual(apns.recorded.count, 2)
+        XCTAssertEqual(apns.recorded.last?.contentState?.momentum?.margin, [-2, -1])
+        XCTAssertEqual(apns.recorded.last?.contentState?.momentum?.homeWinPct, [18, 41])
+
+        // Nothing changed: no push, and the history doesn't grow.
+        try await runJob()
+        XCTAssertEqual(apns.recorded.count, 2)
+    }
+
+    func test_racesCarryNoMomentum() {
+        let race = TestGameFactory.make(idEvent: "f1", idLeague: "4370", strHomeTeam: "Singapore Grand Prix", strAwayTeam: "Formula 1",
+                                        strStatus: "in", strProgress: "Lap 3")
+        XCTAssertNil(APNSJob.momentum(for: race, homeScore: 0, awayScore: 0, homeWinPct: nil, previous: nil))
+    }
+
     // MARK: - Clutch alerts
 
     func test_clutchMomentAlertsOnce() async throws {

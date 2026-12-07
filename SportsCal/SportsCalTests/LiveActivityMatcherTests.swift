@@ -164,7 +164,23 @@ final class LiveActivityMatcherTests: XCTestCase {
             eventID: "e1", homeTeam: "Lakers", awayTeam: "Warriors",
             currentState: current, in: lookup
         )
-        XCTAssertEqual(result, updated)
+        var expected = updated
+        expected.momentum = LiveActivityMomentum(margin: [7])
+        XCTAssertEqual(result, expected)
+    }
+
+    func test_resolveUpdate_carriesTheMomentumHistoryOver() {
+        var current = LiveSportActivityAttributes.ContentState(homeScore: 7, awayScore: 3, status: "in", progress: "1Q", lastPlay: nil)
+        current.momentum = LiveActivityMomentum(margin: [0, 4])
+        let updated = LiveSportActivityAttributes.ContentState(homeScore: 7, awayScore: 6, status: "in", progress: "1Q", lastPlay: nil)
+        let lookup = LiveActivityMatcher.StateLookup(byEventID: ["e1": updated], byTeams: [:])
+        let result = LiveActivityMatcher.resolveUpdate(eventID: "e1", homeTeam: "Lakers", awayTeam: "Warriors",
+                                                       currentState: current, in: lookup)
+        XCTAssertEqual(result?.momentum?.margin, [0, 4, 1], "a foreground update extends the pushed line, never wipes it")
+
+        // Same score, same history: still no redundant update.
+        XCTAssertNil(LiveActivityMatcher.resolveUpdate(eventID: "e1", homeTeam: "Lakers", awayTeam: "Warriors",
+                                                       currentState: result!, in: lookup))
     }
 
     func test_resolveUpdate_returnsNil_whenNoMatch() {

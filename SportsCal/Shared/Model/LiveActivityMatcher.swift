@@ -70,10 +70,27 @@ enum LiveActivityMatcher {
         currentState: LiveSportActivityAttributes.ContentState,
         in lookup: StateLookup
     ) -> LiveSportActivityAttributes.ContentState? {
-        guard let newState = matchedState(eventID: eventID, homeTeam: homeTeam, awayTeam: awayTeam, in: lookup) else {
+        guard var newState = matchedState(eventID: eventID, homeTeam: homeTeam, awayTeam: awayTeam, in: lookup) else {
             return nil
         }
-        return newState != currentState ? newState : nil
+        // Compare without the history first: it only ever moves with the score or win
+        // probability, and an activity started before it existed shouldn't take an
+        // update just to seed it.
+        var currentWithoutHistory = currentState
+        currentWithoutHistory.momentum = nil
+        guard newState != currentWithoutHistory else { return nil }
+        newState.momentum = carriedMomentum(from: currentState, to: newState)
+        return newState
+    }
+
+    /// The running activity's Momentum history advanced to `state`, as the server does
+    /// it, so a foreground update doesn't wipe the sparkline the last push drew. Team
+    /// sports only; unchanged scores leave it as it was, so it never forces an update.
+    static func carriedMomentum(from current: LiveSportActivityAttributes.ContentState,
+                                to state: LiveSportActivityAttributes.ContentState) -> LiveActivityMomentum? {
+        guard state.race == nil, state.tennis == nil else { return nil }
+        return .advancing(current.momentum, homeScore: state.homeScore, awayScore: state.awayScore,
+                          homeWinPct: state.situation?.homeWinPct)
     }
 
     static func teamKey(home: String, away: String) -> String {

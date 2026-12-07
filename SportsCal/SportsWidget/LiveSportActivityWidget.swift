@@ -1086,6 +1086,18 @@ private struct ExpandedIslandSide: View {
 
 // MARK: - Content: Lock Screen / StandBy (medium) and CarPlay / Watch (small)
 
+/// The Pro Live Activity style the app published after its Pro gate; standard for
+/// everyone else.
+private func publishedLiveActivityStyle() -> LiveActivityStyle {
+    #if DEBUG
+    // Screenshot hook: `debug.liveActivityStyleOverride` in the app group shows a
+    // style without a Pro entitlement (Xcode can't preview this extension).
+    if let raw = AppAccentReader.sharedDefaults?.string(forKey: "debug.liveActivityStyleOverride"),
+       let style = LiveActivityStyle(rawValue: raw) { return style }
+    #endif
+    return AppAccentReader.liveActivityStyle()
+}
+
 /// Picks the layout for the presentation: the full card on the Lock Screen and
 /// banners; big scores in StandBy; the compact `.small` card on CarPlay and the Watch.
 private struct ActivityContentView: View {
@@ -1096,22 +1108,14 @@ private struct ActivityContentView: View {
     @Environment(\.isActivityFullscreen) private var isFullscreen
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     /// The Pro Lock Screen style, published by the app; standard for everyone else.
-    var style: LiveActivityStyle = {
-        #if DEBUG
-        // Screenshot hook: `debug.liveActivityStyleOverride` in the app group shows a
-        // style without a Pro entitlement (Xcode can't preview this extension).
-        if let raw = AppAccentReader.sharedDefaults?.string(forKey: "debug.liveActivityStyleOverride"),
-           let style = LiveActivityStyle(rawValue: raw) { return style }
-        #endif
-        return AppAccentReader.liveActivityStyle()
-    }()
+    var style: LiveActivityStyle = publishedLiveActivityStyle()
 
     var body: some View {
         if family == .small {
             SmallActivityView(attributes: attributes, state: state)
         } else if isFullscreen, state.race == nil, state.tennis == nil {
             let sides = activitySides(attributes, state)
-            StandByTeamView(attributes: attributes, state: state)
+            StandByTeamView(attributes: attributes, state: state, showsMomentum: style == .momentum)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .background {
@@ -1136,6 +1140,13 @@ private struct ActivityContentView: View {
                     MinimalLockScreenView(attributes: attributes, state: state)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 14)
+                case .momentum:
+                    MomentumLockScreenView(attributes: attributes, state: state)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                case .teamColours:
+                    // Full bleed: the halves are the card.
+                    TeamColoursLockScreenView(attributes: attributes, state: state)
                 case .standard:
                     TeamLockScreenView(attributes: attributes, state: state)
                         .padding(16)
@@ -1313,6 +1324,519 @@ private struct MinimalLockScreenView: View {
     }
 }
 
+// MARK: - Pro style: Momentum
+
+/// The Momentum line for a team-sport activity, in display order: positive values mean
+/// the first (left) side is ahead. Win probability where the feed sends it (NBA, NFL,
+/// MLB, college), the score margin otherwise (soccer, hockey). Nil for races, tennis,
+/// cricket, and until the history has two points (a fresh activity, or one started
+/// before the server sent `momentum`): every Momentum view then falls back to the
+/// plain layout.
+private struct MomentumSeries {
+    enum Kind { case winProbability, margin }
+
+    let kind: Kind
+    /// -1...1, oldest first.
+    let values: [Double]
+    /// The latest reading for the label beside the line: "KC 58%", "BUF +3", "LEVEL".
+    let label: String
+    /// The side the latest reading favours; nil when level.
+    let favoured: ActivitySide?
+    let spoken: String
+
+    init?(_ attributes: LiveSportActivityAttributes, _ state: LiveSportActivityAttributes.ContentState) {
+        guard state.race == nil, state.tennis == nil, attributes.sportType != .cricket,
+              let momentum = state.momentum else { return nil }
+        let sides = activitySides(attributes, state)
+        let firstIsHome = sides.first.side == .home
+        let margins = momentum.marginSeries
+        // Win probability that only started late would cover a sliver of the game:
+        // prefer it once it spans at least half the history.
+        if let pct = momentum.winProbabilitySeries, pct.count * 2 >= (margins?.count ?? 0) {
+            let firstPct = pct.map { firstIsHome ? $0 : 100 - $0 }
+            kind = .winProbability
+            values = firstPct.map { Double($0 - 50) / 50 }
+            let latest = firstPct.last ?? 50
+            if latest == 50 {
+                favoured = nil
+                label = "50%"
+                spoken = "Win probability even"
+            } else {
+                let side = latest > 50 ? sides.first : sides.second
+                let value = max(latest, 100 - latest)
+                favoured = side
+                label = "\(side.short) \(value)%"
+                spoken = "Win probability, \(side.name) \(value) percent"
+            }
+        } else if let margins {
+            let firstMargins = margins.map { firstIsHome ? $0 : -$0 }
+            // A floor on the scale, so a one-point basketball lead doesn't fill the chart.
+            let floor: Int
+            switch attributes.sportType {
+            case .basketball: floor = 10
+            case .nfl: floor = 8
+            default: floor = 2
+            }
+            let scale = Double(max(firstMargins.map(abs).max() ?? 0, floor))
+            kind = .margin
+            values = firstMargins.map { Double($0) / scale }
+            let latest = firstMargins.last ?? 0
+            if latest == 0 {
+                favoured = nil
+                label = "LEVEL"
+                spoken = "Scores level"
+            } else {
+                let side = latest > 0 ? sides.first : sides.second
+                favoured = side
+                label = "\(side.short) +\(abs(latest))"
+                spoken = "\(side.name) by \(abs(latest))"
+            }
+        } else {
+            return nil
+        }
+    }
+}
+
+/// The state's colouring for the line: amber tail while close and late, grey on a
+/// break, no live end dot once the game stops or ends.
+private struct MomentumTone {
+    let isClutch: Bool
+    let isBreak: Bool
+    let isLive: Bool
+
+    init(_ attributes: LiveSportActivityAttributes, _ state: LiveSportActivityAttributes.ContentState) {
+        let variant = variantFor(progress: state.progress, status: state.status)
+        isClutch = activityClutch(state, sport: attributes.sportType) != nil
+        isBreak = variant.isBreak
+        isLive = variant == .live
+    }
+}
+
+/// Top or bottom half of a rect, for splitting the area fill at the midline.
+private struct HalfPlane: Shape {
+    let top: Bool
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: top ? rect.minY : rect.midY, width: rect.width, height: rect.height / 2))
+    }
+}
+
+/// The sparkline: a dashed even line, the area above it in the first side's colour and
+/// below in the second's, the line in ink (grey on a break) with its last stretch amber
+/// while close and late, and a dot on the latest point while play is live.
+/// `inkOnly` drops the colour fills (StandBy at night, where the red tint muddies them).
+private struct MomentumSparkline: View {
+    let values: [Double]
+    let firstColor: Color?
+    let secondColor: Color?
+    let tone: MomentumTone
+    var lineWidth: CGFloat = 2
+    var fillOpacity: Double = 0.3
+    var inkOnly = false
+    /// The island is always dark.
+    var onDark = false
+    /// One colour for the whole line and its dot (the island's micro line).
+    var lineColor: Color? = nil
+    var showsMidline = true
+
+    var body: some View {
+        GeometryReader { proxy in
+            let points = plotted(in: proxy.size)
+            let mid = proxy.size.height / 2
+            let ink = lineColor ?? (tone.isBreak ? (onDark ? Color.white.opacity(0.45) : WidgetTokens.inkSoft)
+                                                 : (onDark ? Color.white : WidgetTokens.ink))
+            let amber = lineColor ?? (onDark ? WidgetTokens.clutchOnDark : WidgetTokens.clutch)
+            ZStack {
+                if showsMidline {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: mid))
+                        path.addLine(to: CGPoint(x: proxy.size.width, y: mid))
+                    }
+                    .stroke(ink.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                }
+                if !inkOnly {
+                    let area = areaPath(points, mid: mid)
+                    area.fill((firstColor ?? ink).opacity(fillOpacity)).clipShape(HalfPlane(top: true))
+                    area.fill((secondColor ?? ink).opacity(fillOpacity)).clipShape(HalfPlane(top: false))
+                }
+                linePath(points).stroke(ink, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+                if tone.isClutch {
+                    // The last quarter of the game so far, amber.
+                    let tail = Array(points.suffix(max(2, points.count / 4)))
+                    linePath(tail).stroke(amber, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+                }
+                if tone.isLive, let last = points.last {
+                    Circle()
+                        .fill(tone.isClutch ? amber : ink)
+                        .frame(width: lineWidth * 2.5, height: lineWidth * 2.5)
+                        .position(last)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func plotted(in size: CGSize) -> [CGPoint] {
+        guard values.count > 1 else { return [] }
+        // Inset so the line and its end dot never clip at the edges.
+        let inset = lineWidth * 1.5
+        let width = max(size.width - inset * 2, 1)
+        let half = max(size.height / 2 - inset, 1)
+        return values.enumerated().map { index, value in
+            CGPoint(x: inset + width * CGFloat(index) / CGFloat(values.count - 1),
+                    y: size.height / 2 - half * CGFloat(min(max(value, -1), 1)))
+        }
+    }
+
+    private func linePath(_ points: [CGPoint]) -> Path {
+        Path { path in
+            guard let first = points.first else { return }
+            path.move(to: first)
+            for point in points.dropFirst() { path.addLine(to: point) }
+        }
+    }
+
+    private func areaPath(_ points: [CGPoint], mid: CGFloat) -> Path {
+        Path { path in
+            guard let first = points.first, let last = points.last else { return }
+            path.move(to: CGPoint(x: first.x, y: mid))
+            for point in points { path.addLine(to: point) }
+            path.addLine(to: CGPoint(x: last.x, y: mid))
+            path.closeSubpath()
+        }
+    }
+}
+
+/// Pro "Momentum": the standard card's score row (logos, codes, scores, clock), then
+/// the game so far as a sparkline with the latest reading beside it, then one ticker
+/// line (the situation, else the last goal or play). Without a history yet it shows
+/// the win-probability bar where there is one, so it never draws an empty chart.
+private struct MomentumLockScreenView: View {
+    let attributes: LiveSportActivityAttributes
+    let state: LiveSportActivityAttributes.ContentState
+    @Environment(\.colorScheme) private var scheme
+
+    private var isFinal: Bool { variantFor(progress: state.progress, status: state.status) == .final }
+
+    var body: some View {
+        let sides = activitySides(attributes, state)
+        VStack(spacing: 8) {
+            HStack(spacing: 6) {
+                side(sides.first, leading: true)
+                progressLabel(for: state, sport: attributes.sportType, style: .caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: 92)
+                side(sides.second, leading: false)
+            }
+            if let series = MomentumSeries(attributes, state) {
+                chart(series, sides)
+            } else if let percent = state.situation?.homeWinPct, !isFinal {
+                ActivityWinBar(first: sides.first, second: sides.second, homePercent: percent)
+            }
+            ticker(sides)
+        }
+        .contentTransition(.numericText())
+        .animation(.spring(duration: 0.4), value: state.homeScore)
+        .animation(.spring(duration: 0.4), value: state.awayScore)
+    }
+
+    private func side(_ side: ActivitySide, leading: Bool) -> some View {
+        let faded = isFinal && side.score < side.opponentScore
+        let wide = max(side.score, side.opponentScore) >= 100
+        let badge = badgeImage(for: side.name, code: side.short, size: 26)
+        let code = HStack(spacing: 3) {
+            Text(side.short)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(WidgetTokens.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if side.redCards > 0 { SoccerRedCardMark(count: side.redCards) }
+        }
+        let score = Text("\(side.score)")
+            .font(.system(size: wide ? 26 : 30, weight: side.isWinning ? .heavy : .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(WidgetTokens.ink)
+            .lineLimit(1)
+            .fixedSize()
+            .layoutPriority(1)
+            .contentTransition(.numericText(value: Double(side.score)))
+        return HStack(spacing: 6) {
+            if leading { badge; code; Spacer(minLength: 2); score } else { score; Spacer(minLength: 2); code; badge }
+        }
+        .opacity(faded ? 0.5 : 1)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(side.spoken)
+    }
+
+    private func chart(_ series: MomentumSeries, _ sides: (first: ActivitySide, second: ActivitySide)) -> some View {
+        let firstColor = activityTeamColor(sides.first.colorHex, on: scheme)
+        let secondColor = activityTeamColor(sides.second.colorHex, on: scheme)
+        return HStack(spacing: 8) {
+            // Which side is which: the first side's code on top, the second's below.
+            VStack(alignment: .leading) {
+                Text(sides.first.short).foregroundStyle(firstColor ?? WidgetTokens.inkSoft)
+                Spacer(minLength: 0)
+                Text(sides.second.short).foregroundStyle(secondColor ?? WidgetTokens.inkSoft)
+            }
+            .font(.system(size: 9, weight: .heavy, design: .rounded))
+            .lineLimit(1)
+            .fixedSize()
+            MomentumSparkline(values: series.values, firstColor: firstColor, secondColor: secondColor,
+                              tone: MomentumTone(attributes, state))
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(series.label)
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(series.favoured.flatMap { activityTeamColor($0.colorHex, on: scheme) } ?? WidgetTokens.ink)
+                Text(series.kind == .winProbability ? "WIN PROB" : "LEAD")
+                    .font(.system(size: 8, weight: .heavy, design: .rounded))
+                    .tracking(0.5)
+                    .foregroundStyle(WidgetTokens.inkFaint)
+            }
+            .lineLimit(1)
+            .fixedSize()
+        }
+        .frame(height: 40)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(series.spoken)
+    }
+
+    @ViewBuilder
+    private func ticker(_ sides: (first: ActivitySide, second: ActivitySide)) -> some View {
+        if let situation = state.situation, situation.hasStripContent {
+            LiveActivitySituationStrip(
+                situation: situation,
+                homeName: shortAbbreviation(short: attributes.homeTeamShort, full: attributes.homeTeam),
+                awayName: shortAbbreviation(short: attributes.awayTeamShort, full: attributes.awayTeam),
+                tint: WidgetTokens.inkSoft,
+                showsWinProbability: false
+            )
+            .frame(maxWidth: .infinity, alignment: .center)
+        } else if let soccer = state.soccer, let lastGoal = soccer.lastGoal {
+            LastGoalLine(goal: lastGoal, alignment: alignment(for: soccer.lastGoalSide, first: sides.first.side),
+                         tint: WidgetTokens.inkSoft)
+        } else if let lastPlay = state.lastPlay, !lastPlay.isEmpty {
+            Text(lastPlay)
+                .font(.system(.caption2, design: .rounded).weight(.medium))
+                .foregroundStyle(WidgetTokens.inkSoft)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+}
+
+private extension LiveActivitySituation {
+    /// Whether the strip has anything to draw once win probability (drawn by the
+    /// chart) is left out, so the ticker can fall through to the last play.
+    var hasStripContent: Bool {
+        outs != nil || bases != nil || possession != nil || downDistance != nil || redZone == true
+            || powerPlay != nil || emptyNet != nil
+    }
+}
+
+/// Momentum in the expanded island's bottom region: the clock, the line with its latest
+/// reading, and one ticker line. Always on dark.
+private struct MomentumIslandBottom: View {
+    let attributes: LiveSportActivityAttributes
+    let state: LiveSportActivityAttributes.ContentState
+    let series: MomentumSeries
+
+    var body: some View {
+        let sides = activitySides(attributes, state)
+        VStack(spacing: 3) {
+            progressLabel(for: state, sport: attributes.sportType)
+                .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 8) {
+                MomentumSparkline(values: series.values,
+                                  firstColor: activityTeamColor(sides.first.colorHex, on: .dark),
+                                  secondColor: activityTeamColor(sides.second.colorHex, on: .dark),
+                                  tone: MomentumTone(attributes, state), lineWidth: 1.75, fillOpacity: 0.4, onDark: true)
+                    .frame(height: 26)
+                Text(series.label)
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(series.favoured.flatMap { activityTeamColor($0.colorHex, on: .dark) } ?? WidgetTokens.ink)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(series.spoken)
+            if let situation = state.situation, situation.hasStripContent {
+                LiveActivitySituationStrip(
+                    situation: situation,
+                    homeName: shortAbbreviation(short: attributes.homeTeamShort, full: attributes.homeTeam),
+                    awayName: shortAbbreviation(short: attributes.awayTeamShort, full: attributes.awayTeam),
+                    tint: WidgetTokens.ink,
+                    showsWinProbability: false
+                )
+                .frame(maxWidth: .infinity, alignment: .center)
+            } else if let soccer = state.soccer, let lastGoal = soccer.lastGoal {
+                LastGoalLine(goal: lastGoal, alignment: alignment(for: soccer.lastGoalSide, first: sides.first.side),
+                             tint: WidgetTokens.ink)
+            } else if let lastPlay = state.lastPlay, !lastPlay.isEmpty {
+                Text(lastPlay)
+                    .font(.system(.caption2, design: .rounded).weight(.medium))
+                    .foregroundStyle(WidgetTokens.ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+        }
+    }
+}
+
+/// A tiny line for the compact and minimal island slots: the last stretch of the game,
+/// no fills or labels, in the favoured side's colour (amber while close and late, grey
+/// on a break).
+private struct MomentumMicroSpark: View {
+    let series: MomentumSeries
+    let tone: MomentumTone
+
+    var body: some View {
+        let tint = tone.isClutch ? WidgetTokens.clutchOnDark
+            : tone.isBreak ? Color.white.opacity(0.45)
+            : (series.favoured.flatMap { activityTeamColor($0.colorHex, on: .dark) } ?? Color.white)
+        MomentumSparkline(values: Array(series.values.suffix(12)), firstColor: nil, secondColor: nil,
+                          tone: tone, lineWidth: 1.5, inkOnly: true, onDark: true,
+                          lineColor: tint, showsMidline: false)
+    }
+}
+
+// MARK: - Pro style: Team Colours
+
+/// A team's hex colour as 0...1 RGB; nil when unknown or malformed.
+private func teamRGB(_ hex: String?) -> (red: Double, green: Double, blue: Double)? {
+    guard var hex = hex?.trimmingCharacters(in: .whitespaces) else { return nil }
+    if hex.hasPrefix("#") { hex.removeFirst() }
+    guard hex.count == 6, let value = UInt64(hex, radix: 16) else { return nil }
+    return (Double((value >> 16) & 0xFF) / 255, Double((value >> 8) & 0xFF) / 255, Double(value & 0xFF) / 255)
+}
+
+/// The two halves' fills and inks. When the colours are close (red against red, navy
+/// against navy) the second side darkens so the seam still reads; unknown colours fall
+/// back to two greys.
+private func teamColourFills(_ first: ActivitySide, _ second: ActivitySide)
+    -> (first: (fill: Color, ink: Color), second: (fill: Color, ink: Color)) {
+    let a = slabColors(first.colorHex)
+    var b = slabColors(second.colorHex)
+    let firstRGB = teamRGB(first.colorHex) ?? (0.24, 0.24, 0.24)
+    let secondRGB = teamRGB(second.colorHex) ?? (0.24, 0.24, 0.24)
+    let distance = abs(firstRGB.red - secondRGB.red) + abs(firstRGB.green - secondRGB.green) + abs(firstRGB.blue - secondRGB.blue)
+    if distance < 0.35 {
+        b = (b.fill.mix(with: .black, by: 0.45), .white)
+    }
+    return (a, b)
+}
+
+/// Pro "Team Colours": the whole card split between the two teams' colours, each half
+/// with its logo, code and score in the ink that reads on it, the clock in a dark pill
+/// over the seam and one ticker line in a dark band along the bottom. A soft shade over
+/// both halves keeps light colours (VGK gold) from glaring. StandBy keeps its own big
+/// scores, as with Scorebug and Minimal.
+private struct TeamColoursLockScreenView: View {
+    let attributes: LiveSportActivityAttributes
+    let state: LiveSportActivityAttributes.ContentState
+
+    private var isFinal: Bool { variantFor(progress: state.progress, status: state.status) == .final }
+
+    var body: some View {
+        let sides = activitySides(attributes, state)
+        let fills = teamColourFills(sides.first, sides.second)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                half(sides.first, colors: fills.first, leading: true)
+                half(sides.second, colors: fills.second, leading: false)
+            }
+            .overlay {
+                progressLabel(for: state, sport: attributes.sportType, style: .caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.black.opacity(0.6)))
+                    .frame(maxWidth: 104)
+                    .environment(\.colorScheme, .dark)
+            }
+            ticker(sides)
+        }
+        .contentTransition(.numericText())
+        .animation(.spring(duration: 0.4), value: state.homeScore)
+        .animation(.spring(duration: 0.4), value: state.awayScore)
+    }
+
+    private func half(_ side: ActivitySide, colors: (fill: Color, ink: Color), leading: Bool) -> some View {
+        let faded = isFinal && side.score < side.opponentScore
+        let wide = max(side.score, side.opponentScore) >= 100
+        return VStack(alignment: leading ? .leading : .trailing, spacing: 2) {
+            HStack(spacing: 6) {
+                if leading { badgeImage(for: side.name, code: side.short, size: 28) }
+                Text(side.short)
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if side.redCards > 0 { SoccerRedCardMark(count: side.redCards) }
+                if !leading { badgeImage(for: side.name, code: side.short, size: 28) }
+            }
+            Text("\(side.score)")
+                .font(.system(size: wide ? 36 : 42, weight: .black, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .contentTransition(.numericText(value: Double(side.score)))
+        }
+        .foregroundStyle(colors.ink)
+        .frame(maxWidth: .infinity, alignment: leading ? .leading : .trailing)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background {
+            ZStack {
+                colors.fill
+                // A soft shade toward the seam and the bottom: tames light colours and
+                // lifts the clock pill.
+                LinearGradient(colors: [.black.opacity(0), .black.opacity(0.22)],
+                               startPoint: leading ? .leading : .trailing, endPoint: leading ? .trailing : .leading)
+            }
+        }
+        // A final drains the loser's colour.
+        .saturation(faded ? 0.25 : 1)
+        .opacity(faded ? 0.8 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(side.spoken)
+    }
+
+    @ViewBuilder
+    private func ticker(_ sides: (first: ActivitySide, second: ActivitySide)) -> some View {
+        if state.situation != nil || state.soccer?.lastGoal != nil || !(state.lastPlay ?? "").isEmpty {
+            tickerLine(sides)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(Color(white: 0.1))
+                .environment(\.colorScheme, .dark)
+        }
+    }
+
+    @ViewBuilder
+    private func tickerLine(_ sides: (first: ActivitySide, second: ActivitySide)) -> some View {
+        let tint = Color.white.opacity(0.85)
+        if let situation = state.situation {
+            LiveActivitySituationStrip(
+                situation: situation,
+                homeName: shortAbbreviation(short: attributes.homeTeamShort, full: attributes.homeTeam),
+                awayName: shortAbbreviation(short: attributes.awayTeamShort, full: attributes.awayTeam),
+                tint: tint
+            )
+        } else if let soccer = state.soccer, let lastGoal = soccer.lastGoal {
+            LastGoalLine(goal: lastGoal, alignment: alignment(for: soccer.lastGoalSide, first: sides.first.side), tint: tint)
+        } else if let lastPlay = state.lastPlay, !lastPlay.isEmpty {
+            Text(lastPlay)
+                .font(.system(.caption2, design: .rounded).weight(.medium))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+        }
+    }
+}
+
 /// The Lock Screen card's keyline while the game is close and late: an amber hairline
 /// along the top edge, fading out before the rounded corners.
 private struct ClutchKeyline: View {
@@ -1334,6 +1858,8 @@ private struct ClutchKeyline: View {
 private struct StandByTeamView: View {
     let attributes: LiveSportActivityAttributes
     let state: LiveSportActivityAttributes.ContentState
+    /// Pro Momentum: the game-so-far line under the clock (line only at night).
+    var showsMomentum = false
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @Environment(\.colorScheme) private var scheme
 
@@ -1342,10 +1868,22 @@ private struct StandByTeamView: View {
         let isFinal = variantFor(progress: state.progress, status: state.status) == .final
         HStack(alignment: .center, spacing: 8) {
             column(sides.first, isFinal: isFinal)
-            progressLabel(for: state, sport: attributes.sportType, style: .headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: 96)
+            VStack(spacing: 8) {
+                progressLabel(for: state, sport: attributes.sportType, style: .headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if showsMomentum, let series = MomentumSeries(attributes, state) {
+                    MomentumSparkline(values: series.values,
+                                      firstColor: activityTeamColor(sides.first.colorHex, on: scheme),
+                                      secondColor: activityTeamColor(sides.second.colorHex, on: scheme),
+                                      tone: MomentumTone(attributes, state), lineWidth: 2.5,
+                                      inkOnly: isLuminanceReduced)
+                        .frame(height: 36)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(series.spoken)
+                }
+            }
+            .frame(maxWidth: 96)
             column(sides.second, isFinal: isFinal)
         }
         .contentTransition(.numericText())
@@ -1493,296 +2031,330 @@ struct LiveSportActivityWidget: Widget {
                 // Themes accent.
                 .activitySystemActionForegroundColor(WidgetTokens.accent)
         } dynamicIsland: { context in
-            DynamicIsland {
-                // Every region is one line per text. Unlimited Text (team scores, golf
-                // and F1 gaps, the HALF pill) gets measured at narrow widths as wrapped,
-                // and the island reserved that height: a large empty band under the
-                // bottom region. Tennis, whose texts were already limited, never had it.
-                DynamicIslandExpandedRegion(.leading) {
-                    Group {
-                        if let race = context.state.race {
-                            Label(race.session, systemImage: race.isGolf ? "figure.golf" : "flag.checkered")
-                                .font(.system(.caption, design: .rounded).weight(.bold))
-                                .foregroundStyle(WidgetTokens.ink)
-                        } else if context.state.tennis != nil {
-                            Image(systemName: "tennisball.fill")
-                                .foregroundStyle(WidgetTokens.ink)
-                                .padding(.leading, 6)
-                        } else {
-                            ExpandedIslandSide(side: activitySides(context.attributes, context.state).first, leading: true)
-                        }
-                    }
-                    .lineLimit(1)
-                }
-
-                DynamicIslandExpandedRegion(.trailing) {
-                    Group {
-                        if context.state.race != nil || context.state.tennis != nil {
-                            progressLabel(for: context.state)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .padding(.trailing, 6)
-                        } else {
-                            ExpandedIslandSide(side: activitySides(context.attributes, context.state).second, leading: false)
-                        }
-                    }
-                    .lineLimit(1)
-                }
-                
-                DynamicIslandExpandedRegion(.center) {
-                    Group {
-                        // "LIVE" only while play is running: not over a FINAL or HALF pill.
-                        if context.state.race == nil && context.state.tennis == nil,
-                           variantFor(progress: context.state.progress, status: context.state.status) == .live {
-                            LiveAnimatedView()
-                                .transition(.scale(scale: 2.5))
-                        }
-                    }
-                    .lineLimit(1)
-                }
-                
-                DynamicIslandExpandedRegion(.bottom) {
-                    Group {
-                        if let race = context.state.race {
-                            VStack(spacing: 4) {
-                                ForEach(Array(race.leaders.enumerated()), id: \.offset) { _, driver in
-                                    RaceLeaderRow(driver: driver, ink: WidgetTokens.ink, isGolf: race.isGolf)
-                                }
-                                if let following = race.following {
-                                    RaceLeaderRow(driver: following, ink: WidgetTokens.ink, isGolf: true)
-                                }
-                            }
-                        } else if let tennis = context.state.tennis {
-                            VStack(spacing: 4) {
-                                TennisSideRow(name: context.attributes.homeTeam, side: .home, tennis: tennis, sets: context.state.homeScore, ink: WidgetTokens.ink)
-                                TennisSideRow(name: context.attributes.awayTeam, side: .away, tennis: tennis, sets: context.state.awayScore, ink: WidgetTokens.ink)
-                            }
-                        } else {
-                        VStack(spacing: 2) {
-                            progressLabel(for: context.state, sport: context.attributes.sportType)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                            if let situation = context.state.situation {
-                                LiveActivitySituationStrip(
-                                    situation: situation,
-                                    homeName: shortAbbreviation(short: context.attributes.homeTeamShort, full: context.attributes.homeTeam),
-                                    awayName: shortAbbreviation(short: context.attributes.awayTeamShort, full: context.attributes.awayTeam),
-                                    tint: WidgetTokens.ink
-                                )
-                                .frame(maxWidth: .infinity, alignment: .center)
-                            }
-                            if let soccer = context.state.soccer, let lastGoal = soccer.lastGoal {
-                                LastGoalLine(goal: lastGoal,
-                                             alignment: alignment(for: soccer.lastGoalSide, first: activitySides(context.attributes, context.state).first.side),
-                                             tint: WidgetTokens.ink)
-                            }
-                            if let lastPlay = context.state.lastPlay, !lastPlay.isEmpty {
-                                Text(lastPlay)
-                                    .font(.system(.caption2, design: .rounded).weight(.medium))
-                                    .foregroundStyle(WidgetTokens.ink)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                            }
-                        }
-                        }
-                    }
-                    .lineLimit(1)
-                }
-                
-            } compactLeading: {
-                // Apple's Dynamic Island compact slot tints raster images into
-                // silhouettes (Apple HIG: "use SF Symbols, avoid complex images").
-                // Use the team's short abbreviation instead — always legible,
-                // never tinted, identifies the team at a glance. Real logos still
-                // show in expanded and on the lock screen.
-                // Individual sports lead with a name the way team sports lead with
-                // the leader's code, each stepping down (icon + name → name → icon)
-                // so the narrow landscape slot never shows "icon …".
-                if let race = context.state.race {
-                    let icon = Image(systemName: race.isGolf ? "figure.golf" : "flag.checkered")
-                    Group {
-                        if race.isGolf, let focus = golfFocus(race, following: context.attributes.awayTeam) {
-                            // Golf: the followed player, else the leader ("Scheffler").
-                            let surname = golfSurname(focus.driver.code)
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 3) { icon; Text(surname).lineLimit(1) }
-                                Text(surname).lineLimit(1)
-                                Text(String(surname.prefix(3)).uppercased()).lineLimit(1)
-                                icon
-                            }
-                            .accessibilityLabel(focus.driver.code)
-                        } else if !race.isGolf, let lead = race.leaders.first {
-                            // Racing: the leader's code beside their team colour ("▌PIA").
-                            let bar = RoundedRectangle(cornerRadius: 1.5)
-                                .fill(raceTeamColor(lead.teamColor))
-                                .frame(width: 3, height: 12)
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 3) { icon; bar; Text(lead.code).lineLimit(1) }
-                                HStack(spacing: 3) { bar; Text(lead.code).lineLimit(1) }
-                                Text(lead.code).lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(lead.code) leads")
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 3) { icon; Text(race.session).lineLimit(1) }
-                                icon
-                            }
-                        }
-                    }
-                    .font(.system(.caption, design: .rounded).weight(.heavy))
-                    .foregroundColor(WidgetTokens.ink)
-                } else if let tennis = context.state.tennis {
-                    // The leader's name (else the server's), like team sports' leader code.
-                    let focus = tennisFocus(context.state, tennis)
-                    let name = TennisPlayerName(focus == .home ? context.attributes.homeTeam : context.attributes.awayTeam)
-                    let icon = Image(systemName: "tennisball.fill")
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 3) { icon; Text(name.surname).lineLimit(1) }
-                        Text(name.surname).lineLimit(1)
-                        Text(name.code).lineLimit(1)
-                        icon
-                    }
-                    .font(.system(.caption, design: .rounded).weight(.heavy))
-                    .foregroundColor(WidgetTokens.ink)
-                    .accessibilityLabel(focus == .home ? context.attributes.homeTeam : context.attributes.awayTeam)
-                } else {
-                    // The leader's code, with its score first on the trailing side:
-                    // "KC 20-17" reads as who's winning at a glance.
-                    let sides = activitySides(context.attributes, context.state)
-                    let lead = leaderFirst(sides)
-                    // The leader's colour; no dot when level. Amber when the game is
-                    // close and late, level or not.
-                    let dotColor = activityClutch(context.state, sport: context.attributes.sportType) != nil ? WidgetTokens.clutchOnDark
-                        : (leader(sides) != nil ? activityTeamColor(lead.first.colorHex, on: .dark) : nil)
-                    let code = Text(lead.first.short)
-                        .font(.system(.caption, design: .rounded).weight(.heavy))
-                        .foregroundColor(WidgetTokens.ink)
-                        .lineLimit(1)
-                    // The iPhone Duo's outer island is a narrow upright pill, where
-                    // dot + code truncated to "●…": stack the dot over the code there,
-                    // and shrink the code before ever truncating it.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 3) {
-                            if let dotColor { Circle().fill(dotColor).frame(width: 6, height: 6) }
-                            code
-                        }
-                        VStack(spacing: 2) {
-                            if let dotColor { Circle().fill(dotColor).frame(width: 5, height: 5) }
-                            code
-                        }
-                        code.minimumScaleFactor(0.5)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(lead.first.name)
-                }
-            } compactTrailing: {
-                if let race = context.state.race {
-                    Group {
-                        if race.isGolf, let focus = golfFocus(race, following: context.attributes.awayTeam) {
-                            // Leader: score to par ("-15"). Followed player: place and
-                            // score ("T24 -6"), the place alone when narrow.
-                            let score = Text(focus.driver.gap ?? "E")
-                                .foregroundColor(golfScoreColor(focus.driver.gap, ink: WidgetTokens.ink))
-                            if focus.isFollowed, let place = focus.driver.label {
-                                ViewThatFits(in: .horizontal) {
-                                    HStack(spacing: 3) { Text(place); score }
-                                    Text(place)
-                                }
-                            } else {
-                                score
-                            }
-                        } else if race.isGolf {
-                            Text(race.session)
-                        } else {
-                            // "L23/62", or "L23" when narrow.
-                            let laps = compactLapOptions(context.state.progress, session: race.session)
-                            ViewThatFits(in: .horizontal) {
-                                ForEach(laps, id: \.self) { Text($0) }
-                            }
-                        }
-                    }
-                    .font(.system(.caption, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .foregroundColor(WidgetTokens.ink)
-                } else if let tennis = context.state.tennis {
-                    TennisCompactScore(state: context.state, tennis: tennis, focus: tennisFocus(context.state, tennis))
-                } else {
-                let sides = leaderFirst(activitySides(context.attributes, context.state))
-                let score = LeadScoreText(first: sides.first.score, second: sides.second.score, size: 12)
-                    // "2-1" reads as "2 minus 1".
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(sides.first.short) \(sides.first.score), \(sides.second.short) \(sides.second.score)")
-                if let inning = compactInning(context.state.progress) {
-                    let inningText = Text(inning)
-                        .font(.system(.caption2, design: .rounded).weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundColor(WidgetTokens.inkSoft)
-                        .lineLimit(1)
-                        .accessibilityLabel(context.state.progress ?? inning)
-                    // Beside the score, under it in the Duo's narrow pill.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 3) { score; inningText }
-                        VStack(spacing: 1) { score; inningText }
-                        score
-                    }
-                } else {
-                    score
-                }
-                }
-            } minimal: {
-                if let tennis = context.state.tennis {
-                    // Like team sports: the leader's code over the sets, leader first
-                    // ("SIN" over "1-0"); the ball over "1-1" when level.
-                    let leader = tennisLeader(context.state, tennis)
-                    let sets = leader == .away ? (context.state.awayScore, context.state.homeScore)
-                                               : (context.state.homeScore, context.state.awayScore)
-                    VStack(spacing: 0) {
-                        if let leader {
-                            Text(TennisPlayerName(leader == .home ? context.attributes.homeTeam : context.attributes.awayTeam).code)
-                                .font(.system(size: 8, weight: .heavy, design: .rounded))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        } else {
-                            Image(systemName: "tennisball.fill")
-                                .font(.system(size: 7, weight: .heavy))
-                        }
-                        LeadScoreText(first: sets.0, second: sets.1, size: 11)
-                    }
-                    .foregroundColor(WidgetTokens.ink)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Sets \(context.attributes.homeTeam) \(context.state.homeScore), \(context.attributes.awayTeam) \(context.state.awayScore)")
-                } else if let race = context.state.race {
-                    // Golf: your player's place ("T24"), else the leader's score.
-                    // Racing: the leader's code ("PIA").
-                    let golf = race.isGolf ? golfFocus(race, following: context.attributes.awayTeam) : nil
-                    let focus = race.leaders.first
-                    VStack(spacing: 0) {
-                        Image(systemName: race.isGolf ? "figure.golf" : "flag.checkered")
-                            .font(.system(size: 7, weight: .heavy))
-                        Text((race.isGolf ? (golf.flatMap { $0.isFollowed ? $0.driver.label : $0.driver.gap }) : focus?.code) ?? race.session)
-                            .font(.system(size: 11, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                    }
-                    .foregroundColor(WidgetTokens.ink)
-                } else {
-                    // Leader first, like compact: "KC" over "20-17".
-                    let sides = leaderFirst(activitySides(context.attributes, context.state))
-                    MinimalScoreView(first: sides.first, second: sides.second)
-                }
-            }
-            // The leading team's colour on the island's outline; the Themes accent
-            // when level or for races, tennis and activities without colours.
-            .keylineTint(keyline(context))
+            Self.island(context, style: publishedLiveActivityStyle())
         }
         // The small family: CarPlay (iOS 26) and the Apple Watch Smart Stack. Without
         // it both fell back to the island's compact views.
         .supplementalActivityFamilies([.small, .medium])
     }
 
-    private func keyline(_ context: ActivityViewContext<LiveSportActivityAttributes>) -> Color {
+    /// The Dynamic Island, shared with the style preview widgets. Every style keeps the
+    /// standard island except Momentum, which adds its sparkline (`MomentumIslandSpark`).
+    static func island(_ context: ActivityViewContext<LiveSportActivityAttributes>, style: LiveActivityStyle) -> DynamicIsland {
+        DynamicIsland {
+            // Every region is one line per text. Unlimited Text (team scores, golf
+            // and F1 gaps, the HALF pill) gets measured at narrow widths as wrapped,
+            // and the island reserved that height: a large empty band under the
+            // bottom region. Tennis, whose texts were already limited, never had it.
+            DynamicIslandExpandedRegion(.leading) {
+                Group {
+                    if let race = context.state.race {
+                        Label(race.session, systemImage: race.isGolf ? "figure.golf" : "flag.checkered")
+                            .font(.system(.caption, design: .rounded).weight(.bold))
+                            .foregroundStyle(WidgetTokens.ink)
+                    } else if context.state.tennis != nil {
+                        Image(systemName: "tennisball.fill")
+                            .foregroundStyle(WidgetTokens.ink)
+                            .padding(.leading, 6)
+                    } else {
+                        ExpandedIslandSide(side: activitySides(context.attributes, context.state).first, leading: true)
+                    }
+                }
+                .lineLimit(1)
+            }
+
+            DynamicIslandExpandedRegion(.trailing) {
+                Group {
+                    if context.state.race != nil || context.state.tennis != nil {
+                        progressLabel(for: context.state)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.trailing, 6)
+                    } else {
+                        ExpandedIslandSide(side: activitySides(context.attributes, context.state).second, leading: false)
+                    }
+                }
+                .lineLimit(1)
+            }
+            
+            DynamicIslandExpandedRegion(.center) {
+                Group {
+                    // "LIVE" only while play is running: not over a FINAL or HALF pill.
+                    if context.state.race == nil && context.state.tennis == nil,
+                       variantFor(progress: context.state.progress, status: context.state.status) == .live {
+                        LiveAnimatedView()
+                            .transition(.scale(scale: 2.5))
+                    }
+                }
+                .lineLimit(1)
+            }
+            
+            DynamicIslandExpandedRegion(.bottom) {
+                Group {
+                    if let race = context.state.race {
+                        VStack(spacing: 4) {
+                            ForEach(Array(race.leaders.enumerated()), id: \.offset) { _, driver in
+                                RaceLeaderRow(driver: driver, ink: WidgetTokens.ink, isGolf: race.isGolf)
+                            }
+                            if let following = race.following {
+                                RaceLeaderRow(driver: following, ink: WidgetTokens.ink, isGolf: true)
+                            }
+                        }
+                    } else if let tennis = context.state.tennis {
+                        VStack(spacing: 4) {
+                            TennisSideRow(name: context.attributes.homeTeam, side: .home, tennis: tennis, sets: context.state.homeScore, ink: WidgetTokens.ink)
+                            TennisSideRow(name: context.attributes.awayTeam, side: .away, tennis: tennis, sets: context.state.awayScore, ink: WidgetTokens.ink)
+                        }
+                    } else if style == .momentum, let series = MomentumSeries(context.attributes, context.state) {
+                        MomentumIslandBottom(attributes: context.attributes, state: context.state, series: series)
+                    } else {
+                    VStack(spacing: 2) {
+                        progressLabel(for: context.state, sport: context.attributes.sportType)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                        if let situation = context.state.situation {
+                            LiveActivitySituationStrip(
+                                situation: situation,
+                                homeName: shortAbbreviation(short: context.attributes.homeTeamShort, full: context.attributes.homeTeam),
+                                awayName: shortAbbreviation(short: context.attributes.awayTeamShort, full: context.attributes.awayTeam),
+                                tint: WidgetTokens.ink
+                            )
+                            .frame(maxWidth: .infinity, alignment: .center)
+                        }
+                        if let soccer = context.state.soccer, let lastGoal = soccer.lastGoal {
+                            LastGoalLine(goal: lastGoal,
+                                         alignment: alignment(for: soccer.lastGoalSide, first: activitySides(context.attributes, context.state).first.side),
+                                         tint: WidgetTokens.ink)
+                        }
+                        if let lastPlay = context.state.lastPlay, !lastPlay.isEmpty {
+                            Text(lastPlay)
+                                .font(.system(.caption2, design: .rounded).weight(.medium))
+                                .foregroundStyle(WidgetTokens.ink)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
+                    }
+                    }
+                }
+                .lineLimit(1)
+            }
+            
+        } compactLeading: {
+            // Apple's Dynamic Island compact slot tints raster images into
+            // silhouettes (Apple HIG: "use SF Symbols, avoid complex images").
+            // Use the team's short abbreviation instead — always legible,
+            // never tinted, identifies the team at a glance. Real logos still
+            // show in expanded and on the lock screen.
+            // Individual sports lead with a name the way team sports lead with
+            // the leader's code, each stepping down (icon + name → name → icon)
+            // so the narrow landscape slot never shows "icon …".
+            if let race = context.state.race {
+                let icon = Image(systemName: race.isGolf ? "figure.golf" : "flag.checkered")
+                Group {
+                    if race.isGolf, let focus = golfFocus(race, following: context.attributes.awayTeam) {
+                        // Golf: the followed player, else the leader ("Scheffler").
+                        let surname = golfSurname(focus.driver.code)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 3) { icon; Text(surname).lineLimit(1) }
+                            Text(surname).lineLimit(1)
+                            Text(String(surname.prefix(3)).uppercased()).lineLimit(1)
+                            icon
+                        }
+                        .accessibilityLabel(focus.driver.code)
+                    } else if !race.isGolf, let lead = race.leaders.first {
+                        // Racing: the leader's code beside their team colour ("▌PIA").
+                        let bar = RoundedRectangle(cornerRadius: 1.5)
+                            .fill(raceTeamColor(lead.teamColor))
+                            .frame(width: 3, height: 12)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 3) { icon; bar; Text(lead.code).lineLimit(1) }
+                            HStack(spacing: 3) { bar; Text(lead.code).lineLimit(1) }
+                            Text(lead.code).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(lead.code) leads")
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 3) { icon; Text(race.session).lineLimit(1) }
+                            icon
+                        }
+                    }
+                }
+                .font(.system(.caption, design: .rounded).weight(.heavy))
+                .foregroundColor(WidgetTokens.ink)
+            } else if let tennis = context.state.tennis {
+                // The leader's name (else the server's), like team sports' leader code.
+                let focus = tennisFocus(context.state, tennis)
+                let name = TennisPlayerName(focus == .home ? context.attributes.homeTeam : context.attributes.awayTeam)
+                let icon = Image(systemName: "tennisball.fill")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) { icon; Text(name.surname).lineLimit(1) }
+                    Text(name.surname).lineLimit(1)
+                    Text(name.code).lineLimit(1)
+                    icon
+                }
+                .font(.system(.caption, design: .rounded).weight(.heavy))
+                .foregroundColor(WidgetTokens.ink)
+                .accessibilityLabel(focus == .home ? context.attributes.homeTeam : context.attributes.awayTeam)
+            } else if style == .momentum, let series = MomentumSeries(context.attributes, context.state) {
+                // Momentum: the recent line in the favoured side's colour, then the
+                // leader's code; the code alone when the slot is narrow.
+                let lead = leaderFirst(activitySides(context.attributes, context.state))
+                let code = Text(lead.first.short)
+                    .font(.system(.caption, design: .rounded).weight(.heavy))
+                    .foregroundColor(WidgetTokens.ink)
+                    .lineLimit(1)
+                let spark = MomentumMicroSpark(series: series, tone: MomentumTone(context.attributes, context.state))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) { spark.frame(width: 18, height: 12); code }
+                    VStack(spacing: 2) { spark.frame(width: 16, height: 6); code }
+                    code.minimumScaleFactor(0.5)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(lead.first.name), \(series.spoken)")
+            } else {
+                // The leader's code, with its score first on the trailing side:
+                // "KC 20-17" reads as who's winning at a glance.
+                let sides = activitySides(context.attributes, context.state)
+                let lead = leaderFirst(sides)
+                // The leader's colour; no dot when level. Amber when the game is
+                // close and late, level or not.
+                let dotColor = activityClutch(context.state, sport: context.attributes.sportType) != nil ? WidgetTokens.clutchOnDark
+                    : (leader(sides) != nil ? activityTeamColor(lead.first.colorHex, on: .dark) : nil)
+                let code = Text(lead.first.short)
+                    .font(.system(.caption, design: .rounded).weight(.heavy))
+                    .foregroundColor(WidgetTokens.ink)
+                    .lineLimit(1)
+                // The iPhone Duo's outer island is a narrow upright pill, where
+                // dot + code truncated to "●…": stack the dot over the code there,
+                // and shrink the code before ever truncating it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) {
+                        if let dotColor { Circle().fill(dotColor).frame(width: 6, height: 6) }
+                        code
+                    }
+                    VStack(spacing: 2) {
+                        if let dotColor { Circle().fill(dotColor).frame(width: 5, height: 5) }
+                        code
+                    }
+                    code.minimumScaleFactor(0.5)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(lead.first.name)
+            }
+        } compactTrailing: {
+            if let race = context.state.race {
+                Group {
+                    if race.isGolf, let focus = golfFocus(race, following: context.attributes.awayTeam) {
+                        // Leader: score to par ("-15"). Followed player: place and
+                        // score ("T24 -6"), the place alone when narrow.
+                        let score = Text(focus.driver.gap ?? "E")
+                            .foregroundColor(golfScoreColor(focus.driver.gap, ink: WidgetTokens.ink))
+                        if focus.isFollowed, let place = focus.driver.label {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 3) { Text(place); score }
+                                Text(place)
+                            }
+                        } else {
+                            score
+                        }
+                    } else if race.isGolf {
+                        Text(race.session)
+                    } else {
+                        // "L23/62", or "L23" when narrow.
+                        let laps = compactLapOptions(context.state.progress, session: race.session)
+                        ViewThatFits(in: .horizontal) {
+                            ForEach(laps, id: \.self) { Text($0) }
+                        }
+                    }
+                }
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .foregroundColor(WidgetTokens.ink)
+            } else if let tennis = context.state.tennis {
+                TennisCompactScore(state: context.state, tennis: tennis, focus: tennisFocus(context.state, tennis))
+            } else {
+            let sides = leaderFirst(activitySides(context.attributes, context.state))
+            let score = LeadScoreText(first: sides.first.score, second: sides.second.score, size: 12)
+                // "2-1" reads as "2 minus 1".
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(sides.first.short) \(sides.first.score), \(sides.second.short) \(sides.second.score)")
+            if let inning = compactInning(context.state.progress) {
+                let inningText = Text(inning)
+                    .font(.system(.caption2, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundColor(WidgetTokens.inkSoft)
+                    .lineLimit(1)
+                    .accessibilityLabel(context.state.progress ?? inning)
+                // Beside the score, under it in the Duo's narrow pill.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) { score; inningText }
+                    VStack(spacing: 1) { score; inningText }
+                    score
+                }
+            } else {
+                score
+            }
+            }
+        } minimal: {
+            if let tennis = context.state.tennis {
+                // Like team sports: the leader's code over the sets, leader first
+                // ("SIN" over "1-0"); the ball over "1-1" when level.
+                let leader = tennisLeader(context.state, tennis)
+                let sets = leader == .away ? (context.state.awayScore, context.state.homeScore)
+                                           : (context.state.homeScore, context.state.awayScore)
+                VStack(spacing: 0) {
+                    if let leader {
+                        Text(TennisPlayerName(leader == .home ? context.attributes.homeTeam : context.attributes.awayTeam).code)
+                            .font(.system(size: 8, weight: .heavy, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    } else {
+                        Image(systemName: "tennisball.fill")
+                            .font(.system(size: 7, weight: .heavy))
+                    }
+                    LeadScoreText(first: sets.0, second: sets.1, size: 11)
+                }
+                .foregroundColor(WidgetTokens.ink)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Sets \(context.attributes.homeTeam) \(context.state.homeScore), \(context.attributes.awayTeam) \(context.state.awayScore)")
+            } else if let race = context.state.race {
+                // Golf: your player's place ("T24"), else the leader's score.
+                // Racing: the leader's code ("PIA").
+                let golf = race.isGolf ? golfFocus(race, following: context.attributes.awayTeam) : nil
+                let focus = race.leaders.first
+                VStack(spacing: 0) {
+                    Image(systemName: race.isGolf ? "figure.golf" : "flag.checkered")
+                        .font(.system(size: 7, weight: .heavy))
+                    Text((race.isGolf ? (golf.flatMap { $0.isFollowed ? $0.driver.label : $0.driver.gap }) : focus?.code) ?? race.session)
+                        .font(.system(size: 11, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                .foregroundColor(WidgetTokens.ink)
+            } else if style == .momentum, let series = MomentumSeries(context.attributes, context.state) {
+                // Momentum: the recent line over the score, leader first.
+                let sides = leaderFirst(activitySides(context.attributes, context.state))
+                VStack(spacing: 1) {
+                    MomentumMicroSpark(series: series, tone: MomentumTone(context.attributes, context.state))
+                        .frame(width: 20, height: 7)
+                    LeadScoreText(first: sides.first.score, second: sides.second.score, size: 11)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(sides.first.spoken), \(sides.second.spoken). \(series.spoken)")
+            } else {
+                // Leader first, like compact: "KC" over "20-17".
+                let sides = leaderFirst(activitySides(context.attributes, context.state))
+                MinimalScoreView(first: sides.first, second: sides.second)
+            }
+        }
+        // The leading team's colour on the island's outline; the Themes accent
+        // when level or for races, tennis and activities without colours.
+        .keylineTint(keyline(context))
+    }
+
+    static func keyline(_ context: ActivityViewContext<LiveSportActivityAttributes>) -> Color {
         guard context.state.race == nil, context.state.tennis == nil else { return WidgetTokens.accent }
         // Close and late: amber. A break: grey, so a paused game doesn't glow as live.
         if activityClutch(context.state, sport: context.attributes.sportType) != nil { return WidgetTokens.clutchOnDark }
@@ -2055,15 +2627,15 @@ private protocol StylePreviewWidget: Widget {
 }
 private struct ScorebugPreviewWidget: StylePreviewWidget { static let style = LiveActivityStyle.scorebug }
 private struct MinimalPreviewWidget: StylePreviewWidget { static let style = LiveActivityStyle.minimal }
+private struct MomentumPreviewWidget: StylePreviewWidget { static let style = LiveActivityStyle.momentum }
+private struct TeamColoursPreviewWidget: StylePreviewWidget { static let style = LiveActivityStyle.teamColours }
 
 extension StylePreviewWidget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveSportActivityAttributes.self) { context in
             ActivityContentView(attributes: context.attributes, state: context.state, style: Self.style)
-        } dynamicIsland: { _ in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.center) { EmptyView() }
-            } compactLeading: { EmptyView() } compactTrailing: { EmptyView() } minimal: { EmptyView() }
+        } dynamicIsland: { context in
+            LiveSportActivityWidget.island(context, style: Self.style)
         }
     }
 }
@@ -2074,5 +2646,58 @@ extension StylePreviewWidget {
 #Preview("Style · Minimal · NFL", as: .content, using: galleryNFL) { MinimalPreviewWidget() } contentStates: { galleryNFLState }
 #Preview("Style · Minimal · NBA clutch", as: .content, using: galleryNBA) { MinimalPreviewWidget() } contentStates: { galleryNBAClutch }
 #Preview("Style · Minimal · NBA final", as: .content, using: galleryNBA) { MinimalPreviewWidget() } contentStates: { galleryNBAFinal }
+
+// Momentum: the game so far as `momentum` would carry it after a few dozen pushes.
+private func withMomentum(_ state: LiveSportActivityAttributes.ContentState, margin: [Int], homeWinPct: [Int]? = nil) -> LiveSportActivityAttributes.ContentState {
+    var copy = state
+    copy.momentum = LiveActivityMomentum(margin: margin, homeWinPct: homeWinPct)
+    return copy
+}
+private let momentumNFL = withMomentum(galleryNFLState, margin: [0, 7, 7, 0, -3, -10, -3, 3, 3, 3],
+                                       homeWinPct: [50, 55, 62, 48, 41, 35, 44, 52, 60, 58])
+private let momentumNBAClutch = withMomentum(galleryNBAClutch, margin: [0, -4, -8, -11, -6, -1, 4, 9, 3, -2, -4, -2],
+                                             homeWinPct: [50, 46, 40, 38, 45, 52, 58, 63, 55, 48, 44, 41])
+private let momentumSoccer = withMomentum(previewSoccerState, margin: [0, 0, 1, 1, 1, 0, 0, 1])
+private let momentumNHLBreak = withMomentum(galleryNHLEndOfPeriod, margin: [0, 1, 1, 0, 1])
+private let momentumNBAFinal = withMomentum(galleryNBAFinal, margin: [0, 5, 10, 6, -3, -8, -2, 4, 0, -3, 2, 4],
+                                            homeWinPct: [50, 58, 66, 60, 42, 30, 40, 55, 50, 40, 62, 100])
+
+#Preview("Style · Momentum · NFL", as: .content, using: galleryNFL) { MomentumPreviewWidget() } contentStates: { momentumNFL }
+#Preview("Style · Momentum · NBA clutch", as: .content, using: galleryNBA) { MomentumPreviewWidget() } contentStates: { momentumNBAClutch }
+#Preview("Style · Momentum · Soccer", as: .content, using: previewSoccerAttributes) { MomentumPreviewWidget() } contentStates: { momentumSoccer }
+#Preview("Style · Momentum · NHL break", as: .content, using: galleryNHL) { MomentumPreviewWidget() } contentStates: { momentumNHLBreak }
+#Preview("Style · Momentum · NBA final", as: .content, using: galleryNBA) { MomentumPreviewWidget() } contentStates: { momentumNBAFinal }
+// No history yet (a fresh activity, or an older server): the win bar, never an empty chart.
+#Preview("Style · Momentum · NFL no history", as: .content, using: galleryNFL) { MomentumPreviewWidget() } contentStates: { galleryNFLState }
+#Preview("Style · Momentum · Island expanded", as: .dynamicIsland(.expanded), using: galleryNBA) { MomentumPreviewWidget() } contentStates: { momentumNBAClutch }
+#Preview("Style · Momentum · Island expanded soccer", as: .dynamicIsland(.expanded), using: previewSoccerAttributes) { MomentumPreviewWidget() } contentStates: { momentumSoccer }
+#Preview("Style · Momentum · Island compact", as: .dynamicIsland(.compact), using: galleryNFL) { MomentumPreviewWidget() } contentStates: { momentumNFL }
+#Preview("Style · Momentum · Island minimal", as: .dynamicIsland(.minimal), using: galleryNBA) { MomentumPreviewWidget() } contentStates: { momentumNBAClutch }
+
+@ViewBuilder
+private func momentumStandByPreview(_ attributes: LiveSportActivityAttributes, _ state: LiveSportActivityAttributes.ContentState) -> some View {
+    StandByTeamView(attributes: attributes, state: state, showsMomentum: true)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(width: 370, height: 160)
+        .background(.black)
+        .environment(\.colorScheme, .dark)
+}
+#Preview("Style · Team Colours · NFL", as: .content, using: galleryNFL) { TeamColoursPreviewWidget() } contentStates: { galleryNFLState }
+#Preview("Style · Team Colours · NHL (gold vs navy)", as: .content, using: galleryNHL) { TeamColoursPreviewWidget() } contentStates: { galleryNHLClutch }
+#Preview("Style · Team Colours · Soccer", as: .content, using: previewSoccerAttributes) { TeamColoursPreviewWidget() } contentStates: { previewSoccerState }
+#Preview("Style · Team Colours · NBA final", as: .content, using: galleryNBA) { TeamColoursPreviewWidget() } contentStates: { galleryNBAFinal }
+#Preview("Style · Team Colours · close colours", as: .content, using: LiveSportActivityAttributes(
+    homeTeam: "Kansas City Chiefs", awayTeam: "Atlanta Falcons", eventID: "g-close", homeTeamShort: "KC", awayTeamShort: "ATL",
+    homeColorHex: "E31837", awayColorHex: "A71930", sport: "nfl")) { TeamColoursPreviewWidget() } contentStates: {
+    LiveSportActivityAttributes.ContentState(homeScore: 14, awayScore: 10, status: "in", progress: "Halftime")
+}
+
+#Preview("Style · Momentum · StandBy NBA clutch") { momentumStandByPreview(galleryNBA, momentumNBAClutch) }
+#Preview("Style · Momentum · StandBy night") {
+    momentumStandByPreview(galleryNFL, momentumNFL)
+        .environment(\.isLuminanceReduced, true)
+        .colorMultiply(.red)
+}
 
 #endif

@@ -29,6 +29,11 @@ struct LiveSportActivityAttributes: ActivityAttributes {
         var soccer: LiveActivitySoccer? = nil
         /// Tennis: games per set, tiebreaks, serve; the scores carry sets won.
         var tennis: LiveActivityTennis? = nil
+        /// Team sports: the game so far, for the Pro Momentum style's sparkline. The
+        /// server advances it from each device's last push; a foreground update carries
+        /// it over from the running activity (`LiveActivityMatcher.resolveUpdate`).
+        /// Optional for the same reasons.
+        var momentum: LiveActivityMomentum? = nil
 
         /// The state for `game` as the app sees it. Mirrors the server's APNS state so a
         /// foreground update and a push agree (and the state diff doesn't flap).

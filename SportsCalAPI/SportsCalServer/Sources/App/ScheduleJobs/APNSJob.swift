@@ -239,18 +239,21 @@ struct APNSJob: AsyncScheduledJob {
         let stateKey = RedisEndpoint.eventState(event.id + "-" + tokenString).getValue(isDebug: isDebug).rawValue
 
         if !event.hasDoneStatus {
+            let situation = LiveActivitySituation(event.situation)
+            let savedState = try? await kv.getJSON(stateKey, as: ContentState.self)
             let contentState = ContentState(
                 homeScore: homeScore,
                 awayScore: awayScore,
                 status: event.strStatus,
                 progress: event.strProgress,
                 lastPlay: lastPlay,
-                situation: LiveActivitySituation(event.situation),
+                situation: situation,
                 race: race,
                 soccer: LiveActivitySoccer(game: event),
-                tennis: tennis
+                tennis: tennis,
+                momentum: momentum(for: event, homeScore: homeScore, awayScore: awayScore,
+                                   homeWinPct: situation?.homeWinPct, previous: savedState)
             )
-            let savedState = try? await kv.getJSON(stateKey, as: ContentState.self)
             guard savedState != contentState else { return }
             // Atomic per-(token, eventID, contentState) claim: only one server
             // instance — across all replicas — wins permission to send this exact
@@ -329,6 +332,8 @@ struct APNSJob: AsyncScheduledJob {
             }
         } else {
             logger.info("Ending live activity for game \(key)")
+            // The final card keeps the Momentum line, ending on the final score.
+            let savedState = try? await kv.getJSON(stateKey, as: ContentState.self)
             let contentState = ContentState(
                 homeScore: homeScore,
                 awayScore: awayScore,
@@ -337,7 +342,9 @@ struct APNSJob: AsyncScheduledJob {
                 lastPlay: lastPlay,
                 race: race,
                 soccer: LiveActivitySoccer(game: event),
-                tennis: tennis
+                tennis: tennis,
+                momentum: momentum(for: event, homeScore: homeScore, awayScore: awayScore,
+                                   homeWinPct: nil, previous: savedState)
             )
             do {
                 let (_, delivered) = try await sendWithEnvironmentFallback(primary: environment) { env in
@@ -368,6 +375,16 @@ struct APNSJob: AsyncScheduledJob {
     }
 
     // MARK: - Helpers (internal for unit tests)
+
+    /// The Momentum history for a team-sport game, advanced from what this device was
+    /// last sent. Nil for races, golf, tennis and cricket (whose runs don't make a
+    /// margin line). Unchanged score and win probability leave it as it was, so it
+    /// never makes a state differ, and so never causes a push, on its own.
+    static func momentum(for event: Game, homeScore: Int, awayScore: Int, homeWinPct: Int?,
+                         previous: ContentState?) -> LiveActivityMomentum? {
+        guard !event.usesLeaderboardActivity, !event.isTennisMatch, event.sportType != .cricket else { return nil }
+        return .advancing(previous?.momentum, homeScore: homeScore, awayScore: awayScore, homeWinPct: homeWinPct)
+    }
 
     /// The leaderboard a race or golf activity shows. A golf activity's `awayTeam`
     /// attribute names the player it follows (or the tour, for the whole board).

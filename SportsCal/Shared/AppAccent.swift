@@ -139,8 +139,9 @@ extension Color {
 
 /// How the Lock Screen Live Activity card is drawn (Pro, alongside Themes). A per-device
 /// preference the widget reads from app-group defaults, never part of the activity's
-/// state, so server pushes and running activities don't change. The island, StandBy
-/// and the Watch/CarPlay card keep their own layouts in every style.
+/// state, so server pushes and running activities don't change. The Watch/CarPlay card
+/// keeps its own layout in every style; Momentum also restyles StandBy and the island.
+/// Races, golf and tennis keep their own cards in every style.
 enum LiveActivityStyle: String, CaseIterable, Identifiable, Sendable {
     /// The free card: logos, names, team-colour wash.
     case standard
@@ -148,6 +149,10 @@ enum LiveActivityStyle: String, CaseIterable, Identifiable, Sendable {
     case scorebug
     /// Codes and scores only, a hairline in the leader's colour.
     case minimal
+    /// The game so far as a sparkline: win probability, else the score margin.
+    case momentum
+    /// The whole card split between the two teams' colours.
+    case teamColours
 
     var id: String { rawValue }
 
@@ -156,6 +161,8 @@ enum LiveActivityStyle: String, CaseIterable, Identifiable, Sendable {
         case .standard: return "Standard"
         case .scorebug: return "Scorebug"
         case .minimal: return "Minimal"
+        case .momentum: return "Momentum"
+        case .teamColours: return "Team Colours"
         }
     }
 
@@ -164,6 +171,8 @@ enum LiveActivityStyle: String, CaseIterable, Identifiable, Sendable {
         case .standard: return "Logos, names and a team-colour wash."
         case .scorebug: return "A TV-style score strip in team colours."
         case .minimal: return "Just codes and scores, calm next to notifications."
+        case .momentum: return "How the game has swung, as win probability or the lead over time."
+        case .teamColours: return "The whole card in both teams' colours."
         }
     }
 }
