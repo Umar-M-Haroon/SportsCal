@@ -225,9 +225,11 @@ public enum GameAlertDetector {
     /// The alerts `game` has for its followers right now.
     ///
     /// - Parameters:
+    ///   - game: The followed game as the live board has it now.
     ///   - previous: What the last look saw; nil on the first look, when only "starting
     ///     soon" (which is about the clock, not a change) can fire.
     ///   - clutch: The `ClutchMoment` the caller detected this tick, if any.
+    ///   - now: The current time, for "starting soon".
     public static func alerts(game: Game, previous: Memory?, clutch: ClutchMoment?, now: Date) -> [Alert] {
         guard let sport = game.sportType, let phase = GameAlertPhase(game: game) else { return [] }
         let home = Int(game.intHomeScore ?? "") ?? 0
