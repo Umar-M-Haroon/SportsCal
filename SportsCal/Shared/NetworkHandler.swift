@@ -1047,10 +1047,65 @@ struct NetworkHandler {
 
     /// `GET /fantasy/nfl/slate[?week=N]`: every started game's player lines for a week
     /// (the current one when `week` is nil), with season averages.
-    static func fetchFantasySlate(week: Int? = nil) async throws -> FantasySlate {
+    /// `seasonType` 3 asks for a postseason round (week 1 = Wild Card); nil means the
+    /// regular season.
+    static func fetchFantasySlate(week: Int? = nil, seasonType: Int? = nil) async throws -> FantasySlate {
         var components = URLComponents(string: "\(baseURL())/fantasy/nfl/slate")!
-        if let week { components.queryItems = [URLQueryItem(name: "week", value: String(week))] }
+        if let week {
+            var items = [URLQueryItem(name: "week", value: String(week))]
+            if let seasonType { items.append(URLQueryItem(name: "seasontype", value: String(seasonType))) }
+            components.queryItems = items
+        }
         return try await fantasyGET(FantasySlate.self, url: components.url!)
+    }
+
+    /// `GET /fantasy/sleeper/:leagueID/matchup?roster=&week=`: a Sleeper roster's matchup
+    /// that week, lineups in ESPN athlete IDs, with Sleeper's points and playoff status.
+    static func fetchSleeperMatchup(leagueID: String, rosterID: String, week: Int) async throws -> FantasyMatchup {
+        var components = URLComponents(string: "\(baseURL())/fantasy/sleeper/\(fantasyPathComponent(leagueID))/matchup")!
+        components.queryItems = [URLQueryItem(name: "roster", value: rosterID), URLQueryItem(name: "week", value: String(week))]
+        return try await fantasyGET(FantasyMatchup.self, url: components.url!)
+    }
+
+    /// `GET /fantasy/nfl/averages?ids=`: season averages for players not on the slate yet.
+    static func fetchFantasyAverages(athleteIDs: [String]) async throws -> [String: FantasySeasonAverage] {
+        guard !athleteIDs.isEmpty else { return [:] }
+        var components = URLComponents(string: "\(baseURL())/fantasy/nfl/averages")!
+        components.queryItems = [URLQueryItem(name: "ids", value: athleteIDs.prefix(80).joined(separator: ","))]
+        return try await fantasyGET([String: FantasySeasonAverage].self, url: components.url!)
+    }
+
+    /// An ESPN league's matchup for `teamID` in `week`, read on device like the import
+    /// (cookies only go to ESPN, and only when both are given).
+    static func fetchESPNFantasyMatchup(
+        leagueID: String, season: Int, week: Int, teamID: String, espnS2: String?, swid: String?
+    ) async throws -> FantasyMatchup {
+        guard let url = ESPNFantasy.matchupURL(leagueID: leagueID, season: season, week: week) else {
+            throw FantasyError.invalidLeagueID
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpShouldHandleCookies = false
+        let s2 = espnS2?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let swidValue = swid?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !s2.isEmpty, !swidValue.isEmpty {
+            request.setValue("espn_s2=\(s2); SWID=\(swidValue)", forHTTPHeaderField: "Cookie")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if let http = response as? HTTPURLResponse {
+            switch http.statusCode {
+            case 200..<300: break
+            case 401, 403: throw FantasyError.privateLeague
+            case 404: throw FantasyError.notFound
+            default: throw FantasyError.server(http.statusCode)
+            }
+        }
+        let decoded = try JSONDecoder().decode(ESPNFantasy.MatchupResponse.self, from: data)
+        guard let matchup = ESPNFantasy.matchup(from: decoded, leagueID: leagueID, teamID: teamID, week: week) else {
+            throw FantasyError.notFound
+        }
+        return matchup
     }
 
     /// `GET /fantasy/event/:eventID` (TheSportsDB or ESPN ID): one game's player lines.

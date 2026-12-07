@@ -427,10 +427,14 @@ struct FantasyLeagueImportView: View {
     private func loadDemo() {
         run {
             var slate = try await NetworkHandler.fetchFantasySlate()
-            // Early in the week the new slate has no games yet: draft from last week's.
-            if slate.players.count < FantasyLeague.demoMinimumPlayers,
-               let week = slate.week, week > 1 {
-                slate = try await NetworkHandler.fetchFantasySlate(week: week - 1)
+            // Early in the week the new slate has no games yet: draft from last week's
+            // (the regular season's last week before the Wild Card round).
+            if slate.players.count < FantasyLeague.demoMinimumPlayers, let week = slate.week {
+                if week > 1 {
+                    slate = try await NetworkHandler.fetchFantasySlate(week: week - 1, seasonType: slate.seasonType)
+                } else if slate.isPostseason {
+                    slate = try await NetworkHandler.fetchFantasySlate(week: 18, seasonType: 2)
+                }
             }
             guard let league = FantasyLeague.demo(from: slate) else {
                 throw NetworkHandler.FantasyError.notFound

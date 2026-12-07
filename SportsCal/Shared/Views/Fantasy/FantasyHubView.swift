@@ -42,7 +42,8 @@ final class FantasyHubModel {
         isLoading = true
         defer { isLoading = false }
         do {
-            let fresh = try await NetworkHandler.fetchFantasySlate(week: requested ?? week)
+            // A postseason slate's weeks are postseason rounds: ask for the same season type.
+            let fresh = try await NetworkHandler.fetchFantasySlate(week: requested ?? week, seasonType: slate?.seasonType)
             slate = fresh
             week = fresh.week
             errorMessage = nil
@@ -59,9 +60,117 @@ final class FantasyHubModel {
 
     func select(week newWeek: Int) async {
         guard newWeek != week else { return }
+        let seasonType = slate?.seasonType
         week = newWeek
         slate = nil
-        await load(week: newWeek)
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let fresh = try await NetworkHandler.fetchFantasySlate(week: newWeek, seasonType: seasonType)
+            slate = fresh
+            week = fresh.week
+            errorMessage = nil
+            lastLoaded = Date()
+        } catch is CancellationError {
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? "Couldn't load fantasy stats."
+        }
+    }
+
+    // MARK: Matchup
+
+    /// This week's head-to-head in the matchup league; nil until loaded or when there's
+    /// no league with the user's team.
+    var matchup: FantasyMatchup?
+    var matchupError: String?
+    /// Season averages for starters not on the slate yet, for projections.
+    var averages: [String: FantasySeasonAverage] = [:]
+    /// NFL teams out of playoff contention (ESPN team IDs and abbreviations), from the
+    /// standings' clinch markers.
+    var eliminatedTeams: Set<String> = []
+    @ObservationIgnored private var standingsLoadedAt: Date?
+
+    /// The week a matchup is for: the slate's, in the regular season only (fantasy
+    /// seasons end before the NFL postseason).
+    var matchupWeek: Int? {
+        guard let slate, !slate.isPostseason, let week = slate.week else { return nil }
+        return week
+    }
+
+    func loadMatchup(league: FantasyLeague?) async {
+        guard let league, let teamID = league.myTeamID, let week = matchupWeek else {
+            matchup = nil
+            matchupError = nil
+            return
+        }
+        // A different league or week: don't show the old one meanwhile.
+        if let current = matchup, current.leagueID != league.id || current.week != week || current.me.teamID != teamID {
+            matchup = nil
+        }
+        do {
+            let fresh: FantasyMatchup
+            if league.isDemo {
+                guard let demo = FantasyMatchup.demo(league: league, week: week) else { matchup = nil; return }
+                fresh = demo
+            } else {
+                switch league.provider {
+                case .sleeper:
+                    fresh = try await NetworkHandler.fetchSleeperMatchup(
+                        leagueID: league.providerLeagueID, rosterID: teamID, week: week)
+                case .espn:
+                    let credentials = ESPNFantasyCredentials.load(leagueID: league.providerLeagueID)
+                    fresh = try await NetworkHandler.fetchESPNFantasyMatchup(
+                        leagueID: league.providerLeagueID, season: league.season, week: week, teamID: teamID,
+                        espnS2: credentials?.espnS2, swid: credentials?.swid)
+                }
+            }
+            matchup = fresh
+            matchupError = nil
+        } catch is CancellationError {
+            return
+        } catch let error as URLError where error.code == .cancelled {
+            return
+        } catch {
+            if matchup == nil {
+                matchupError = (error as? LocalizedError)?.errorDescription ?? "Couldn't load this week's matchup."
+            }
+        }
+        await loadAverages()
+        await loadStandingsIfNeeded()
+    }
+
+    /// Averages for starters whose game hasn't started (no slate line yet). Best-effort.
+    private func loadAverages() async {
+        guard let matchup else { return }
+        let onSlate = Set(slate?.players.map(\.athleteID) ?? [])
+        var missing: [String] = []
+        for player in matchup.me.starters + (matchup.opponent?.starters ?? []) {
+            guard let id = player.athleteID, !onSlate.contains(id), averages[id] == nil, !missing.contains(id) else { continue }
+            missing.append(id)
+        }
+        guard !missing.isEmpty,
+              let fetched = try? await NetworkHandler.fetchFantasyAverages(athleteIDs: missing) else { return }
+        averages.merge(fetched) { _, new in new }
+    }
+
+    /// NFL standings' "e" markers, late in the season only; refreshed every few hours.
+    func loadStandingsIfNeeded() async {
+        guard let week = slate?.week, slate?.isPostseason == true || week >= 12 else { return }
+        if let loaded = standingsLoadedAt, Date().timeIntervalSince(loaded) < 3 * 60 * 60 { return }
+        guard let standing = try? await NetworkHandler.getStandings(for: String(Leagues.nfl.rawValue)) else { return }
+        standingsLoadedAt = Date()
+        eliminatedTeams = Self.eliminatedTeams(in: standing)
+    }
+
+    static func eliminatedTeams(in standing: Standing) -> Set<String> {
+        var out: Set<String> = []
+        for child in standing.standings.children ?? [] {
+            for entry in child.standings?.entries ?? [] where entry.clinchMarker?.lowercased() == "e" {
+                if let id = entry.team?.id { out.insert(id) }
+                if let abbreviation = entry.team?.abbreviation { out.insert(abbreviation.uppercased()) }
+            }
+        }
+        return out
     }
 }
 
@@ -118,9 +227,22 @@ struct FantasyHubView: View {
         return Set(followed).union(settings.myRosterIDs(for: sport))
     }
 
+    /// The league whose matchup card shows (NFL only).
+    private var matchupLeague: FantasyLeague? {
+        sport == .nfl ? settings.matchupLeague(for: sport) : nil
+    }
+
+    /// Reloads the matchup when the league, the user's team or the week changes.
+    private var matchupTaskID: String {
+        let league = matchupLeague
+        return [league?.id ?? "", league?.myTeamID ?? "", String(model.matchupWeek ?? 0)].joined(separator: "|")
+    }
+
     var body: some View {
         let evaluations = evaluations
         List {
+            matchupSection
+
             Section {
                 controls
             }
@@ -145,7 +267,16 @@ struct FantasyHubView: View {
             }
         }
         .navigationTitle("Fantasy")
-        .refreshable { await model.load() }
+        .refreshable {
+            await model.load()
+            await model.loadMatchup(league: matchupLeague)
+        }
+        .task(id: matchupTaskID) {
+            await model.loadMatchup(league: matchupLeague)
+        }
+        .task(id: model.week) {
+            if sport == .nfl { await model.loadStandingsIfNeeded() }
+        }
         .task {
             if model.slate == nil { await model.load() }
         }
@@ -157,7 +288,10 @@ struct FantasyHubView: View {
             // Live games move every play; check about once a minute while any is on.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
-                if model.hasLiveGames, !model.isLoading { await model.load() }
+                if model.hasLiveGames, !model.isLoading {
+                    await model.load()
+                    await model.loadMatchup(league: matchupLeague)
+                }
             }
         }
         .sheet(isPresented: $showScoringPicker) {
@@ -188,6 +322,37 @@ struct FantasyHubView: View {
             }
         }
         return nil
+    }
+
+    // MARK: Matchup
+
+    @ViewBuilder
+    private var matchupSection: some View {
+        if let league = matchupLeague, let matchup = model.matchup, matchup.leagueID == league.id {
+            let board = FantasyMatchupBoard(matchup: matchup, slate: model.slate, scoring: league.scoring,
+                                            averages: model.averages)
+            Section {
+                NavigationLink {
+                    FantasyMatchupDetailView(matchup: matchup, board: board, league: league,
+                                             eliminatedTeams: model.eliminatedTeams)
+                } label: {
+                    FantasyMatchupCard(matchup: matchup, board: board, league: league,
+                                       eliminatedTeams: model.eliminatedTeams)
+                }
+            } footer: {
+                if league.isDemo {
+                    Text("A sample matchup: your demo team against Gridiron Gang, counted with \(league.scoring.name).")
+                }
+            }
+        } else if matchupLeague != nil, let message = model.matchupError {
+            Section {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("This week's matchup")
+            }
+        }
     }
 
     // MARK: Controls
@@ -229,10 +394,11 @@ struct FantasyHubView: View {
                 Button {
                     Task { await model.select(week: week) }
                 } label: {
+                    let title = FantasySlate.weekLabel(week: week, seasonType: model.slate?.seasonType)
                     if week == model.week {
-                        Label("Week \(week)", systemImage: "checkmark")
+                        Label(title, systemImage: "checkmark")
                     } else {
-                        Text("Week \(week)")
+                        Text(title)
                     }
                 }
             }
@@ -369,7 +535,8 @@ struct FantasyHubView: View {
         Button {
             detail = evaluation
         } label: {
-            FantasyPlayerRow(evaluation: evaluation, rank: rank)
+            FantasyPlayerRow(evaluation: evaluation, rank: rank,
+                             teamOut: segment == .myTeam && model.eliminatedTeams.contains(evaluation.line.teamID))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -404,6 +571,12 @@ struct FantasyHubView: View {
         if !settings.isSelectionInEffect(for: sport) {
             parts.append("Your custom or league scoring needs Scoreline Pro; showing \(scoring.name).")
         }
+        if segment == .myTeam, !model.eliminatedTeams.isEmpty {
+            let ids = myIDs
+            if slate.players.contains(where: { ids.contains($0.athleteID) && model.eliminatedTeams.contains($0.teamID) }) {
+                parts.append("OUT: the player's NFL team is out of playoff contention.")
+            }
+        }
         parts.append("Updated \(slate.generatedAt.formatted(.relative(presentation: .named))).")
         return parts.joined(separator: " ")
     }
@@ -414,6 +587,8 @@ struct FantasyHubView: View {
 struct FantasyPlayerRow: View {
     let evaluation: FantasyEvaluation
     var rank: Int? = nil
+    /// The player's NFL team is out of playoff contention (standings "e").
+    var teamOut = false
 
     private var line: FantasyPlayerLine { evaluation.line }
 
@@ -428,9 +603,16 @@ struct FantasyPlayerRow: View {
             }
             FantasyHeadshot(line: line, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(line.name)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(line.name)
+                        .font(.body.weight(.semibold))
+                        .lineLimit(1)
+                    if teamOut {
+                        Text("OUT")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Color.appNegative)
+                    }
+                }
                 HStack(spacing: 6) {
                     Text(Self.matchup(line))
                     if let status = Self.status(line) {
@@ -473,6 +655,7 @@ struct FantasyPlayerRow: View {
             text += ", \(FantasyScoring.format(abs(delta))) \(delta >= 0 ? "above" : "below") average"
         }
         if let status = Self.status(line) { text += ". \(status)" }
+        if teamOut { text += ". Team out of the NFL playoffs" }
         return text
     }
 

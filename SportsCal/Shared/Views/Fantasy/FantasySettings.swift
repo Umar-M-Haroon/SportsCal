@@ -189,6 +189,16 @@ final class FantasySettings {
         return Set(pool.compactMap(\.myTeam).flatMap { $0.starterIDs ?? [] })
     }
 
+    /// The league whose head-to-head the hub shows: the active league when it has the
+    /// user's team, else the first league that does. Pro, like every league feature.
+    func matchupLeague(for sport: SportType) -> FantasyLeague? {
+        guard isEntitled else { return nil }
+        if case .league(let id) = selection(for: sport), let active = league(id: id), active.myTeam != nil {
+            return active
+        }
+        return leagues(for: sport).first { $0.myTeam != nil }
+    }
+
     // MARK: Persistence
 
     private func persist<T: Encodable>(_ value: T, _ key: String) {
