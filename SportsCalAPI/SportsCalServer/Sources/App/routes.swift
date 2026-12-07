@@ -1679,6 +1679,21 @@ private func registerAPIRoutes(on routes: RoutesBuilder, app: Application) {
         return try await PollRankingsService.latest(league: league, app: req.application, isDebug: isDebug)
     }
 
+    //MARK: - Playoff bracket
+    // NFL playoffs and the College Football Playoff. No query: the current season (a
+    // projection until the field is set). `season`: an earlier one, e.g. 2025.
+    routes.get("bracket", ":leagueID") { req async throws -> String in
+        guard let leagueID = req.parameters.get("leagueID").flatMap(Int.init),
+              let league = Leagues(rawValue: leagueID), league.hasPlayoffBracket else {
+            throw Abort(.notFound)
+        }
+        let season = req.query[Int.self, at: "season"]
+        if let season, !(2000...2100).contains(season) { throw Abort(.badRequest) }
+        let isDebug = req.application.environment == .development
+        return try await PlayoffBracketService.bracket(league: league, season: season,
+                                                       app: req.application, isDebug: isDebug)
+    }
+
     //MARK: - Standings
     // ESPN is called at most once per league per 10 minutes (cached in Redis, debug-
     // aware key); when ESPN fails the last good copy (kept 24h) is served instead.
