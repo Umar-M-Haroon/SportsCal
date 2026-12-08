@@ -1947,6 +1947,7 @@ public class GameViewModel: NSObject {
         #endif
         appStorage.cleanupExpiredAutoFollows(games: totalGames ?? [])
         reconcileWorldCupFollows()
+        reconcilePrimetimeFollows()
         if fetchFailed {
             networkState = .failed
         } else {
@@ -4562,6 +4563,29 @@ extension GameViewModel {
         sendAutoFollowRegistration()
     }
 
+    /// Keeps `autoFollowEventIDs` holding every upcoming NFL night game in the windows
+    /// picked under Settings › Notifications (Thursday, Sunday, Monday night), so each
+    /// starts a Live Activity on its own. Runs after every fetch, so flexed games and
+    /// newly set kickoff times are picked up, and right after a window is switched.
+    /// Re-registers push-to-start only when the followed set actually changes.
+    func reconcilePrimetimeFollows() {
+        let games = totalGames ?? []
+        let slots = appStorage.autoFollowPrimetimeSlots
+        let added = appStorage.primetimeAddedEventIDs
+        guard !slots.isEmpty || !added.isEmpty else { return }
+        let wanted = PrimetimeAutoFollow.eventIDs(in: games, slots: slots)
+        let known = Set(games.compactMap(\.idEvent))
+        let followed = appStorage.autoFollowEventIDs
+        let next = PrimetimeAutoFollow.reconcile(followed: followed, added: added, wanted: wanted, known: known)
+        if next.added != added { appStorage.primetimeAddedEventIDs = next.added }
+        guard next.followed != followed else { return }
+        appStorage.autoFollowEventIDs = next.followed
+        if appStorage.debugMode {
+            AutoFollowLogger.shared.log("Prime-time football: now following \(next.added.count) night games", level: .success)
+        }
+        sendAutoFollowRegistration()
+    }
+
     /// Called from AutoFollowButton when the user toggles auto-follow for a game.
     func sendAutoFollowRegistration() {
         if appStorage.debugMode {
@@ -4783,6 +4807,7 @@ extension GameViewModel {
     func startActivityUpdatesListener() {}
     func reRegisterAllActivityTokens() {}
     func reconcileWorldCupFollows() {}
+    func reconcilePrimetimeFollows() {}
     func sendAutoFollowRegistration() {}
     func preCacheBadges(homeTeam: Team, awayTeam: Team) {}
 }

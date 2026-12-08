@@ -469,6 +469,67 @@ struct ServerAlertSettingsSections: View {
 }
 
 #if os(iOS)
+/// Thursday, Sunday and Monday night football: every game in a picked window starts
+/// a Live Activity on its own, whoever's playing. Each toggle shows that night's next
+/// game so it's clear what turning it on does.
+struct PrimetimeFootballSection: View {
+    @Environment(UserDefaultStorage.self) private var appStorage
+    @Environment(GameViewModel.self) private var viewModel
+
+    var body: some View {
+        let _ = appStorage.preferenceVersion
+        Section {
+            ForEach(PrimetimeSlot.allCases, id: \.self) { slot in
+                Toggle(isOn: binding(for: slot)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(slot.title)
+                        if let next = nextGame(in: slot) {
+                            Text(next)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Prime-Time Football")
+        } footer: {
+            if appStorage.shouldShowNFL {
+                Text("Starts a Live Activity for every NFL night game in the nights you pick, even when you don't follow either team.")
+            } else {
+                Text("Turn on the NFL in Sports & Leagues to auto-follow its night games.")
+            }
+        }
+    }
+
+    private func binding(for slot: PrimetimeSlot) -> Binding<Bool> {
+        Binding(
+            get: { appStorage.autoFollowPrimetimeSlots.contains(slot) },
+            set: { isOn in
+                var slots = appStorage.autoFollowPrimetimeSlots
+                if isOn { slots.insert(slot) } else { slots.remove(slot) }
+                appStorage.autoFollowPrimetimeSlots = slots
+                viewModel.reconcilePrimetimeFollows()
+            }
+        )
+    }
+
+    /// "Next: Bills at Chiefs · Sun 8:20 PM", from the loaded schedule.
+    private func nextGame(in slot: PrimetimeSlot) -> String? {
+        let now = Date()
+        let next = (viewModel.totalGames ?? [])
+            .filter { PrimetimeSlot.slot(for: $0) == slot && PrimetimeAutoFollow.isUpcomingOrLive($0, now: now) }
+            .compactMap { game -> (Game, Date)? in
+                guard let date = game.standardDate else { return nil }
+                return (game, date)
+            }
+            .min { $0.1 < $1.1 }
+        guard let (game, date) = next else { return nil }
+        let when = date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+        return "Next: \(game.strAwayTeam) at \(game.strHomeTeam) · \(when)"
+    }
+}
+
 /// Every alert setting in one place: Live Activities, player and game alerts,
 /// and the soccer and golf alert kinds.
 struct NotificationsSettingsPage: View {
@@ -487,6 +548,7 @@ struct NotificationsSettingsPage: View {
             } footer: {
                 Text("Starts a Live Activity automatically when your favorite teams play.")
             }
+            PrimetimeFootballSection()
             ServerAlertSettingsSections()
             Section {
                 Button("Open iOS Notification Settings") {

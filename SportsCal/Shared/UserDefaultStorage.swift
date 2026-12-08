@@ -121,6 +121,31 @@ class UserDefaultStorage {
         autoFollowEventIDs.contains(eventID)
     }
 
+    // MARK: - Prime-time football auto-follow
+
+    private static let primetimeSlotsKey = "autoFollowPrimetimeSlots"
+    private static let primetimeAddedKey = "autoFollowPrimetimeAddedIDs"
+
+    /// The NFL night windows (Thursday, Sunday, Monday) whose games start a Live
+    /// Activity on their own. Stored in the app group beside `autoFollowEventIDs`.
+    var autoFollowPrimetimeSlots: Set<PrimetimeSlot> {
+        get {
+            let raw = UserDefaults(suiteName: Self.suiteName)?.stringArray(forKey: Self.primetimeSlotsKey) ?? []
+            return Set(raw.compactMap(PrimetimeSlot.init(rawValue:)))
+        }
+        set {
+            UserDefaults(suiteName: Self.suiteName)?.set(newValue.map(\.rawValue).sorted(), forKey: Self.primetimeSlotsKey)
+            preferenceVersion &+= 1
+        }
+    }
+
+    /// Event IDs the prime-time helper put in `autoFollowEventIDs`, so switching a
+    /// window off unfollows only those, never a game followed by hand.
+    var primetimeAddedEventIDs: Set<String> {
+        get { Set(UserDefaults(suiteName: Self.suiteName)?.stringArray(forKey: Self.primetimeAddedKey) ?? []) }
+        set { UserDefaults(suiteName: Self.suiteName)?.set(newValue.sorted(), forKey: Self.primetimeAddedKey) }
+    }
+
     // MARK: - Free Reminder Allowance
 
     /// Favorite-team identifiers a free user has spent their game-start reminder

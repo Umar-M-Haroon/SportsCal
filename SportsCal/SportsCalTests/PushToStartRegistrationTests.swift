@@ -1,4 +1,5 @@
 import XCTest
+import SportsCalModel
 @testable import Scoreline
 
 /// Pins the client half of the push-to-start handshake: the registration
@@ -145,3 +146,57 @@ final class PushToStartRegistrationTests: XCTestCase {
         XCTAssertEqual(NetworkHandler.apnsEnvironment(fromProfile: Data([0x00, 0x01, 0x02, 0x03])), "production")
     }
 }
+
+/// The prime-time football helper: which NFL games count as Thursday, Sunday and
+/// Monday night, and how its follows merge with hand-picked ones.
+final class PrimetimeAutoFollowTests: XCTestCase {
+    private func game(_ id: String, _ iso: String, league: Leagues = .nfl, status: String = "NS") -> Game {
+        Game(idEvent: id, idLeague: "\(league.rawValue)", strHomeTeam: "Home \(id)", strAwayTeam: "Away \(id)",
+             strStatus: status, isoDate: ISO8601DateFormatter().date(from: iso))
+    }
+
+    func testNightWindowsInEasternTime() {
+        XCTAssertEqual(PrimetimeSlot.slot(for: game("tnf", "2026-12-11T01:15:00Z")), .thursday)  // Thu 8:15pm ET
+        XCTAssertEqual(PrimetimeSlot.slot(for: game("snf", "2026-12-14T01:20:00Z")), .sunday)    // Sun 8:20pm ET
+        XCTAssertEqual(PrimetimeSlot.slot(for: game("mnf", "2026-12-15T01:15:00Z")), .monday)    // Mon 8:15pm ET
+        XCTAssertEqual(PrimetimeSlot.slot(for: game("mnf2", "2026-12-15T00:15:00Z")), .monday)   // Mon 7:15pm ET doubleheader
+    }
+
+    func testDaytimeSaturdayAndOtherLeaguesAreNotPrimetime() {
+        XCTAssertNil(PrimetimeSlot.slot(for: game("sun1", "2026-12-13T18:00:00Z")))              // Sun 1pm ET
+        XCTAssertNil(PrimetimeSlot.slot(for: game("sun4", "2026-12-13T21:25:00Z")))              // Sun 4:25pm ET
+        XCTAssertNil(PrimetimeSlot.slot(for: game("sat", "2026-12-20T01:15:00Z")))               // Sat 8:15pm ET
+        XCTAssertNil(PrimetimeSlot.slot(for: game("nba", "2026-12-14T01:00:00Z", league: .nba)))
+    }
+
+    func testEventIDsOnlyPickedWindowsAndUnfinishedGames() {
+        let games = [
+            game("tnf", "2026-12-11T01:15:00Z"),
+            game("snf", "2026-12-14T01:20:00Z"),
+            game("snfDone", "2026-12-07T01:20:00Z", status: "FT"),
+            game("mnf", "2026-12-15T01:15:00Z"),
+        ]
+        let now = ISO8601DateFormatter().date(from: "2026-12-08T12:00:00Z")!
+        XCTAssertEqual(PrimetimeAutoFollow.eventIDs(in: games, slots: [.sunday, .monday], now: now), ["snf", "mnf"])
+        XCTAssertEqual(PrimetimeAutoFollow.eventIDs(in: games, slots: [], now: now), [])
+        // A not-started game that kicked off a day ago is stale, not upcoming.
+        let later = ISO8601DateFormatter().date(from: "2026-12-12T12:00:00Z")!
+        XCTAssertEqual(PrimetimeAutoFollow.eventIDs(in: games, slots: [.thursday], now: later), [])
+    }
+
+    func testReconcileAddsAndKeepsHandPickedFollows() {
+        let r = PrimetimeAutoFollow.reconcile(followed: ["manual", "snf"], added: [], wanted: ["snf", "mnf"],
+                                              known: ["manual", "snf", "mnf"])
+        XCTAssertEqual(r.followed, ["manual", "snf", "mnf"])
+        // "snf" was already followed by hand, so the helper doesn't own it.
+        XCTAssertEqual(r.added, ["mnf"])
+    }
+
+    func testSwitchingOffUnfollowsOnlyOwnedGamesStillInTheSchedule() {
+        let r = PrimetimeAutoFollow.reconcile(followed: ["manual", "snf", "mnf", "gone"], added: ["mnf", "gone"],
+                                              wanted: [], known: ["manual", "snf", "mnf"])
+        XCTAssertEqual(r.followed, ["manual", "snf", "gone"])
+        XCTAssertEqual(r.added, ["gone"])
+    }
+}
+
