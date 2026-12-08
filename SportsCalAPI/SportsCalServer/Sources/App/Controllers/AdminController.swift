@@ -1116,6 +1116,8 @@ struct AdminController: RouteCollection {
         /// (their counts are in `uniqueInstalls`, as `client.<event>`). The
         /// funnel's top is `uniqueInstalls[channel]["cohort.installs"]`.
         var activationFunnel: [String]
+        /// `epochDay` → top rate-limit offenders that day (days with none omitted).
+        var rateLimitOffenders: [String: [RateLimitOffenders.Offender]]
         var windowDays: Int
         var today: Int
     }
@@ -1251,6 +1253,12 @@ struct AdminController: RouteCollection {
             retention[label] = try await retentionWeeks(kv: kv, channels: group, weeks: retentionWeekCount, today: today)
         }
 
+        var rateLimitOffenders: [String: [RateLimitOffenders.Offender]] = [:]
+        for day in window {
+            let top = await RateLimitOffenders.top(day: day, limit: 20, redis: req.redis)
+            if !top.isEmpty { rateLimitOffenders[String(day)] = top }
+        }
+
         return TelemetryResponse(
             counters: counters,
             channels: channels,
@@ -1259,6 +1267,7 @@ struct AdminController: RouteCollection {
             uniqueInstalls: uniqueInstalls,
             retention: retention,
             activationFunnel: ClientTelemetryEvent.activationFunnel,
+            rateLimitOffenders: rateLimitOffenders,
             windowDays: windowDays,
             today: today
         )

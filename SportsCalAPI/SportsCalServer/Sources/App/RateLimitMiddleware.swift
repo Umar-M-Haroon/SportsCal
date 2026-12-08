@@ -85,12 +85,25 @@ struct RateLimitMiddleware: AsyncMiddleware {
         // never reaches ErrorMiddleware, so it logs nothing — which is precisely
         // how the global-write-bucket regression went unnoticed. Recording a
         // counter here makes a future spike alertable.
+        let route = Self.routeLabel(for: request)
+        let bucketName = bucket.hasPrefix("\(keyPrefix):ipcap:") ? "\(keyPrefix):ipcap" : keyPrefix
         await request.telemetry.warning("ratelimit.rejected", [
-            "bucket": keyPrefix,
+            "bucket": bucketName,
             "identity": identity,
+            "route": route,
             "count": "\(count)",
             "limit": "\(limit)",
         ])
+        // The log line above dies with the container on every deploy, and the
+        // telemetry counter is only a daily total. Persist WHO was rejected so a
+        // spike can be attributed after the fact (see `RateLimitOffenders`).
+        await RateLimitOffenders.record(
+            bucket: bucketName,
+            identity: identity,
+            route: route,
+            day: TelemetryKeys.epochDay(request.appClock.now),
+            redis: request.redis
+        )
         return Abort(.tooManyRequests, headers: [
             "Retry-After": "\(windowSeconds)",
             "X-RateLimit-Limit": "\(limit)",
@@ -108,6 +121,16 @@ struct RateLimitMiddleware: AsyncMiddleware {
         return "ip:\(clientIP(for: request))"
     }
 
+    /// The matched route pattern (`/v2025/live/:id`), not the concrete URL, so
+    /// offender rows group by endpoint. Route middleware runs after routing, so
+    /// `request.route` is normally set; fall back to the raw path.
+    static func routeLabel(for request: Request) -> String {
+        if let route = request.route {
+            return "\(route.method.rawValue) /" + route.path.map(\.description).joined(separator: "/")
+        }
+        return "\(request.method.rawValue) \(request.url.path)"
+    }
+
     /// Best-effort client IP. Trusts `X-Forwarded-For`'s first hop because the
     /// app sits behind Caddy, which overwrites it — the origin must NOT be
     /// directly reachable, or XFF becomes spoofable and the ceiling evadable.
@@ -119,5 +142,86 @@ struct RateLimitMiddleware: AsyncMiddleware {
             if !first.isEmpty { return first }
         }
         return request.remoteAddress?.ipAddress ?? "unknown"
+    }
+}
+
+/// Persisted, per-day "who got rate limited" leaderboard. One sorted set per UTC
+/// epoch day, `ratelimit:offenders:{day}`, member `bucket|identity|route`, score =
+/// rejections. Kept outside the `telemetry:` prefix because the admin counter
+/// scan MGETs everything under it as strings.
+///
+/// Privacy: install IDs are random per-install UUIDs and are kept as-is so they
+/// can be matched against registrations. IPs are truncated to their network
+/// (/24 for IPv4, /48 for IPv6) — enough to spot a bot network or carrier NAT,
+/// not enough to identify a person.
+///
+/// Bounded: the set is trimmed to the top `maxMembers` after every write, so a
+/// client cycling install IDs can't grow it without limit, and it expires after
+/// 30 days. Best-effort — every Redis error is swallowed.
+enum RateLimitOffenders {
+    static let maxMembers = 500
+    static let retention: Int64 = 60 * 60 * 24 * 30
+
+    static func key(day: Int) -> String { "ratelimit:offenders:\(day)" }
+
+    static func member(bucket: String, identity: String, route: String) -> String {
+        "\(bucket)|\(redact(identity))|\(route)"
+    }
+
+    /// `ip:1.2.3.4` → `ip:1.2.3.0/24`; `ip:2001:db8:1:2::5` → `ip:2001:db8:1::/48`.
+    /// Install identities pass through unchanged.
+    static func redact(_ identity: String) -> String {
+        guard identity.hasPrefix("ip:") else { return identity }
+        let ip = String(identity.dropFirst(3))
+        if ip.contains(":") {
+            // Groups before any "::" are literal; keep at most the first three.
+            let head = ip.components(separatedBy: "::").first ?? ""
+            let groups = head.split(separator: ":").prefix(3)
+            return "ip:" + groups.joined(separator: ":") + "::/48"
+        }
+        let octets = ip.split(separator: ".")
+        guard octets.count == 4 else { return "ip:unknown" }
+        return "ip:\(octets[0]).\(octets[1]).\(octets[2]).0/24"
+    }
+
+    static func record(bucket: String, identity: String, route: String, day: Int, redis: any RedisClient) async {
+        let key = RedisKey(key(day: day))
+        let member = member(bucket: bucket, identity: identity, route: route)
+        _ = try? await redis.send(command: "ZINCRBY", with: [
+            key.convertedToRESPValue(), 1.convertedToRESPValue(), member.convertedToRESPValue(),
+        ]).get()
+        _ = try? await redis.send(command: "EXPIRE", with: [
+            key.convertedToRESPValue(), retention.convertedToRESPValue(), "NX".convertedToRESPValue(),
+        ]).get()
+        // Keep only the top `maxMembers` (ranks are ascending by score).
+        _ = try? await redis.send(command: "ZREMRANGEBYRANK", with: [
+            key.convertedToRESPValue(), 0.convertedToRESPValue(), (-(maxMembers + 1)).convertedToRESPValue(),
+        ]).get()
+    }
+
+    struct Offender: Content, Equatable {
+        var bucket: String
+        var identity: String
+        var route: String
+        var rejections: Int
+    }
+
+    /// Top `limit` offenders for `day`, most rejections first.
+    static func top(day: Int, limit: Int, redis: any RedisClient) async -> [Offender] {
+        guard let reply = try? await redis.send(command: "ZREVRANGE", with: [
+            key(day: day).convertedToRESPValue(), 0.convertedToRESPValue(),
+            (limit - 1).convertedToRESPValue(), "WITHSCORES".convertedToRESPValue(),
+        ]).get(), let items = reply.array else { return [] }
+        var rows: [Offender] = []
+        var index = 0
+        while index + 1 < items.count {
+            defer { index += 2 }
+            guard let member = items[index].string,
+                  let score = items[index + 1].string.flatMap(Double.init) else { continue }
+            let parts = member.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 3 else { continue }
+            rows.append(Offender(bucket: parts[0], identity: parts[1], route: parts[2], rejections: Int(score)))
+        }
+        return rows
     }
 }
