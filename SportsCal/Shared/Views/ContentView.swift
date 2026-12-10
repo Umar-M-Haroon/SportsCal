@@ -183,7 +183,7 @@ struct ContentView: View {
     @State private var primerOffered = false
 
     #if os(macOS)
-    @State private var sidebarSelection: MacSidebarItem? = .games
+    @State private var sidebarSelection: MacSidebarItem? = ContentView.debugStartSidebar ?? .games
     #if os(macOS)
     /// Sports set to "only my teams" that none of the user's teams has a game in.
     /// Cached: the sidebar re-renders on every live tick.
@@ -666,6 +666,24 @@ struct ContentView: View {
         }
         #endif
     }
+
+    #if os(macOS)
+    /// Store screenshots: `-MacStartSidebar fantasy|injuries|live|favorites` opens
+    /// the Mac window on that page. Debug builds only.
+    private static var debugStartSidebar: MacSidebarItem? {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "MacStartSidebar") {
+        case "fantasy": return .fantasy
+        case "injuries": return .injuries
+        case "live": return .liveNow
+        case "favorites": return .favorites
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+    #endif
 
     // MARK: - macOS Sidebar
 

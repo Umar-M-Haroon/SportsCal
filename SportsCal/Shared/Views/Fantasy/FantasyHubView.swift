@@ -31,6 +31,12 @@ final class FantasyHubModel {
     init(slate: FantasySlate? = nil) {
         self.slate = slate
         week = slate?.week
+        #if DEBUG
+        // Store screenshots: `-FantasyWeek 13` opens on a finished week.
+        if week == nil, UserDefaults.standard.integer(forKey: "FantasyWeek") > 0 {
+            week = UserDefaults.standard.integer(forKey: "FantasyWeek")
+        }
+        #endif
         lastLoaded = slate == nil ? nil : Date()
     }
 

@@ -83,6 +83,18 @@ struct SportsCalApp: App {
         #if DEBUG
         // `-TipsReset YES` brings every tip back, to check them as a new user would.
         if UserDefaults.standard.bool(forKey: "TipsReset") { try? Tips.resetDatastore() }
+        // `-TipsHide YES` keeps tips off screen, for store screenshots.
+        if UserDefaults.standard.bool(forKey: "TipsHide") { Tips.hideAllTipsForTesting() }
+        #if os(macOS)
+        // `-MacWindowSize 1440x900` sizes the main window, for store screenshots.
+        if let size = UserDefaults.standard.string(forKey: "MacWindowSize")?.split(separator: "x").compactMap({ Double($0) }),
+           size.count == 2 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                guard let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible }) else { return }
+                window.setFrame(NSRect(x: 80, y: 80, width: size[0], height: size[1]), display: true)
+            }
+        }
+        #endif
         #endif
         try? Tips.configure()
         CloudSyncManager.shared.startSync(storage: storage, favorites: favs)
