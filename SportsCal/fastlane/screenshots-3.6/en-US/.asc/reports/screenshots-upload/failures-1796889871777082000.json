@@ -1,0 +1,41 @@
+{
+  "versionLocalizationId": "eac35b4a-86b2-4f65-8609-285045ec2a3d",
+  "path": ".asc/reports/screenshots-upload/failures-1796889871777082000.json",
+  "deviceType": "IPHONE_67",
+  "displayType": "APP_IPHONE_67",
+  "replace": true,
+  "setId": "5ea6a6f0-0ab7-4d7d-a557-c7531aad4708",
+  "files": [
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_01.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_02.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_03.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_04.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_05.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_06.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_07.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_08.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_09.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_10.png"
+  ],
+  "pendingFiles": [
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_01.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_02.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_03.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_04.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_05.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_06.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_07.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_08.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_09.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_10.png"
+  ],
+  "failures": [
+    {
+      "fileName": "APP_IPHONE_69_01.png",
+      "filePath": "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_01.png",
+      "error": "upload operation 0 failed: Put \"https://northamerica-1.object-storage.apple.com/itms-assets-prod-200001/PurpleSource211/v4/e7/40/03/e740033e-70d1-b703-3825-8e6855c905a8/UumfrKfb-Pb82sUh2MqdJT5ttSAwEbUcuUIgoUnd0x0_U003d-1796889870804?partNumber=1\u0026uploadId=540193a0-f470-11f1-b912-663612297073\u0026apple-asset-repo-correlation-key=5NM7LV2UV67DFRC3RNRCCO2CGU\u0026X-Amz-Algorithm=AWS4-HMAC-SHA256\u0026X-Amz-Date=20261210T080430Z\u0026X-Amz-SignedHeaders=host\u0026X-Amz-Credential=PKIAI0ZGNAD8WKMSOOX0%2F20261210%2Fnorthamerica-1%2Fs3%2Faws4_request\u0026X-Amz-Expires=604800\u0026X-Amz-Signature=eb3f7dd67aee7b1dfa5f5a6947b476ff4da85c09345eb403ee34ced93a1eada0\": write tcp 10.0.0.80:64356-\u003e17.156.98.25:443: use of closed network connection"
+    }
+  ],
+  "error": "upload operation 0 failed: Put \"https://northamerica-1.object-storage.apple.com/itms-assets-prod-200001/PurpleSource211/v4/e7/40/03/e740033e-70d1-b703-3825-8e6855c905a8/UumfrKfb-Pb82sUh2MqdJT5ttSAwEbUcuUIgoUnd0x0_U003d-1796889870804?partNumber=1\u0026uploadId=540193a0-f470-11f1-b912-663612297073\u0026apple-asset-repo-correlation-key=5NM7LV2UV67DFRC3RNRCCO2CGU\u0026X-Amz-Algorithm=AWS4-HMAC-SHA256\u0026X-Amz-Date=20261210T080430Z\u0026X-Amz-SignedHeaders=host\u0026X-Amz-Credential=PKIAI0ZGNAD8WKMSOOX0%2F20261210%2Fnorthamerica-1%2Fs3%2Faws4_request\u0026X-Amz-Expires=604800\u0026X-Amz-Signature=eb3f7dd67aee7b1dfa5f5a6947b476ff4da85c09345eb403ee34ced93a1eada0\": write tcp 10.0.0.80:64356-\u003e17.156.98.25:443: use of closed network connection",
+  "generatedAt": "2026-12-10T08:04:31Z"
+}

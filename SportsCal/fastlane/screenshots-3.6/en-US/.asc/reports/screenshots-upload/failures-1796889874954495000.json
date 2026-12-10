@@ -1,0 +1,41 @@
+{
+  "versionLocalizationId": "eac35b4a-86b2-4f65-8609-285045ec2a3d",
+  "path": ".asc/reports/screenshots-upload/failures-1796889874954495000.json",
+  "deviceType": "IPHONE_67",
+  "displayType": "APP_IPHONE_67",
+  "replace": true,
+  "setId": "5ea6a6f0-0ab7-4d7d-a557-c7531aad4708",
+  "files": [
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_01.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_02.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_03.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_04.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_05.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_06.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_07.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_08.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_09.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_10.png"
+  ],
+  "pendingFiles": [
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_01.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_02.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_03.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_04.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_05.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_06.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_07.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_08.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_09.png",
+    "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_10.png"
+  ],
+  "failures": [
+    {
+      "fileName": "APP_IPHONE_69_01.png",
+      "filePath": "/Users/umar/Developer/SportsCalMonoRepo/worktrees/main/SportsCal/fastlane/screenshots-3.6/iphone-order/APP_IPHONE_69_01.png",
+      "error": "upload operation 0 failed: Put \"https://northamerica-1.object-storage.apple.com/itms-assets-prod-200001/PurpleSource221/v4/61/f6/d5/61f6d591-e24e-0acf-8274-b9e922e38985/tvKDMWRYIwgq5yRsIZX4QGJnLbopvAXIWYnxfEaEmTM_U003d-1796889874001?partNumber=1\u0026uploadId=55e96670-f470-11f1-9777-7a2978163dcb\u0026apple-asset-repo-correlation-key=5X2EGLC7JD53C32J67NU4RZHDM\u0026X-Amz-Algorithm=AWS4-HMAC-SHA256\u0026X-Amz-Date=20261210T080434Z\u0026X-Amz-SignedHeaders=host\u0026X-Amz-Credential=PKIAI0ZGNAD8WKMSOOX0%2F20261210%2Fnorthamerica-1%2Fs3%2Faws4_request\u0026X-Amz-Expires=604800\u0026X-Amz-Signature=c3edddf364d645737f2d46135c6394022614db6237b8f1d85e98e6e02d1ff488\": remote error: tls: bad record MAC"
+    }
+  ],
+  "error": "upload operation 0 failed: Put \"https://northamerica-1.object-storage.apple.com/itms-assets-prod-200001/PurpleSource221/v4/61/f6/d5/61f6d591-e24e-0acf-8274-b9e922e38985/tvKDMWRYIwgq5yRsIZX4QGJnLbopvAXIWYnxfEaEmTM_U003d-1796889874001?partNumber=1\u0026uploadId=55e96670-f470-11f1-9777-7a2978163dcb\u0026apple-asset-repo-correlation-key=5X2EGLC7JD53C32J67NU4RZHDM\u0026X-Amz-Algorithm=AWS4-HMAC-SHA256\u0026X-Amz-Date=20261210T080434Z\u0026X-Amz-SignedHeaders=host\u0026X-Amz-Credential=PKIAI0ZGNAD8WKMSOOX0%2F20261210%2Fnorthamerica-1%2Fs3%2Faws4_request\u0026X-Amz-Expires=604800\u0026X-Amz-Signature=c3edddf364d645737f2d46135c6394022614db6237b8f1d85e98e6e02d1ff488\": remote error: tls: bad record MAC",
+  "generatedAt": "2026-12-10T08:04:34Z"
+}
