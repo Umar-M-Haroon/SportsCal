@@ -49,6 +49,28 @@ enum SheetType: Identifiable {
     case notificationPrimer
 }
 
+/// When to check for a rating prompt beyond launch and foreground: right after a happy
+/// moment deeper in the app, and on the Mac whenever the app becomes active. A Mac app
+/// stays running, so its scene never "returns to the foreground". (A separate modifier
+/// keeps ContentView's body within the type checker's budget.)
+private struct RatingPromptTriggers: ViewModifier {
+    let moment: () -> Void
+    let appBecameActive: () -> Void
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .ratingMomentDidOccur)) { _ in moment() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                appBecameActive()
+            }
+        #else
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .ratingMomentDidOccur)) { _ in moment() }
+        #endif
+    }
+}
+
 /// Runs `action` when the last sheet closes (iOS; a separate modifier keeps
 /// ContentView's body within the type checker's budget).
 private struct OnSheetsCleared: ViewModifier {
@@ -344,6 +366,7 @@ struct ContentView: View {
                     reconcileTeamAlerts()
                     // Returning to the app after a win (e.g. a Live Activity
                     // just ended) is the happiest moment to ask.
+                    RatingsManager.shared.noteActiveDay()
                     requestReviewIfEligible()
                 }
             }
@@ -370,6 +393,7 @@ struct ContentView: View {
                     // Post-update notes take the launch (no rating prompt on top of
                     // them); fresh installs get onboarding instead. Marked seen on
                     // show so a force-quit doesn't bring it back.
+                    RatingsManager.shared.noteActiveDay()
                     if let whatsNew = WhatsNewStore.releaseForLaunch(
                         isFreshInstall: viewModel.appStorage.shouldShowOnboarding
                     ) {
@@ -427,6 +451,10 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .liveActivityStartedFromApp)) { _ in
                 MonetizationTelemetry.firstLiveActivity()
             }
+            .modifier(RatingPromptTriggers(moment: requestReviewAfterMoment, appBecameActive: {
+                RatingsManager.shared.noteActiveDay()
+                requestReviewIfEligible()
+            }))
             .onOpenURL { url in
                 handleDeepLink(url)
             }
@@ -1164,29 +1192,49 @@ struct ContentView: View {
     }
 
     /// Checks if the app was opened via OpenSportIntent and switches to that sport.
-    /// Engagement-gated, throttled rating prompt (replaces the old
-    /// unconditional launch-#5 ask). Prefer asking right after a
-    /// followed team wins (the happiest moment); fall back to an
-    /// engaged user with a favorite so loyal users whose teams
-    /// haven't won recently still get asked.
+    /// Engagement-gated, throttled rating prompt. Asks at a happy moment: a followed
+    /// team's win, a Live Activity that just went final, a 5th game detail, a fantasy
+    /// win (see `RatingMoment`); falls back to an engaged user with a favorite so loyal
+    /// users whose teams haven't won recently still get asked. Always the system prompt.
     ///
-    /// Called at launch, when the feed loads and on every foreground; the
-    /// policy's 30-day spacing and 3/year cap make repeat calls cheap no-ops.
-    /// Never asks over a sheet (onboarding, paywall) or in the What's New launch.
+    /// Called at launch, when the feed loads, on every foreground (on the Mac, when
+    /// the app becomes active) and right after a moment; the policy's 30-day spacing
+    /// and 3/year cap make repeat calls cheap no-ops. Never asks over a sheet
+    /// (onboarding, paywall), during onboarding or in the What's New launch.
     private func requestReviewIfEligible() {
         guard !suppressReviewThisSession, sheetType == nil,
               !viewModel.appStorage.shouldShowOnboarding else { return }
-        let winEventID = RatingsManager.shared.recentFavoriteWinEventID(
+        let ratings = RatingsManager.shared
+        #if canImport(ActivityKit) && os(iOS)
+        // Ended by the server's final push and still on the Lock Screen; one the user
+        // stopped or swiped away is dismissed and no longer listed.
+        for activity in Activity<LiveSportActivityAttributes>.activities
+        where RatingsPolicy.isNormalLiveActivityEnd(isEnded: activity.activityState == .ended,
+                                                    status: activity.content.state.status) {
+            ratings.noteLiveActivityFinished(eventID: activity.attributes.eventID)
+        }
+        #endif
+        let winEventID = ratings.recentFavoriteWinEventID(
             in: viewModel.totalGames ?? [], favorites: favorites
         )
-        let engagedFallback = !favorites.teamIDs.isEmpty
-            && viewModel.appStorage.launches >= 8
-        if RatingsManager.shared.shouldRequestReview(
-            launches: viewModel.appStorage.launches,
-            hasPositiveSignal: winEventID != nil || engagedFallback
+        let moment = ratings.currentMoment(favoriteWinEventID: winEventID)
+        let launches = ratings.engagementCount(launches: viewModel.appStorage.launches)
+        let engagedFallback = !favorites.teamIDs.isEmpty && launches >= 8
+        if ratings.shouldRequestReview(
+            launches: launches,
+            hasPositiveSignal: moment != nil || engagedFallback
         ) {
             requestReview()
-            if let winEventID { RatingsManager.shared.markWinCelebrated(winEventID) }
+            if let moment { ratings.markMomentUsed(moment) }
+        }
+    }
+
+    /// A moment from deeper in the app (a game detail, the fantasy hub): give the
+    /// screen a beat to settle, then ask if nothing's covering it.
+    private func requestReviewAfterMoment() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            requestReviewIfEligible()
         }
     }
 

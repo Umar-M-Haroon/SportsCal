@@ -42,12 +42,16 @@ struct AdaptiveGameDetail: View {
     }
 
     var body: some View {
-        // Cricket's innings don't fit a team detail's Int scores, in any theme.
-        if game.isCricket {
-            CricketMatchDetailView(game: game)
-        } else {
-            themedDetail
+        Group {
+            // Cricket's innings don't fit a team detail's Int scores, in any theme.
+            if game.isCricket {
+                CricketMatchDetailView(game: game)
+            } else {
+                themedDetail
+            }
         }
+        // The 5th game detail opened is a moment to ask for a review.
+        .onAppear { RatingsManager.shared.noteGameDetailOpened(eventID: game.idEvent) }
     }
 
     @ViewBuilder

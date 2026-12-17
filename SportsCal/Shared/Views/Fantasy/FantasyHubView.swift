@@ -345,6 +345,10 @@ struct FantasyHubView: View {
                     FantasyMatchupCard(matchup: matchup, board: board, league: league,
                                        eliminatedTeams: model.eliminatedTeams)
                 }
+                // A week the user's team just won is a moment to ask for a review.
+                .task(id: "\(matchup.leagueID).\(matchup.week).\(board.me.total).\(board.opponent?.total ?? -1)") {
+                    noteFantasyWinIfAny(matchup: matchup, board: board, league: league)
+                }
             } footer: {
                 if league.isDemo {
                     Text("A sample matchup: your demo team against Gridiron Gang, counted with \(league.scoring.name).")
@@ -358,6 +362,15 @@ struct FantasyHubView: View {
             } header: {
                 Text("This week's matchup")
             }
+        }
+    }
+
+    private func noteFantasyWinIfAny(matchup: FantasyMatchup, board: FantasyMatchupBoard, league: FantasyLeague) {
+        guard !league.isDemo, let slate = model.slate, slate.week == matchup.week else { return }
+        if RatingsPolicy.isFantasyWin(myTotal: board.me.total, opponentTotal: board.opponent?.total,
+                                      playoffState: matchup.playoff?.state, weekGames: slate.games ?? [],
+                                      now: Date()) {
+            RatingsManager.shared.noteFantasyWin(leagueID: matchup.leagueID, week: matchup.week)
         }
     }
 

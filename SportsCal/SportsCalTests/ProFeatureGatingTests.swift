@@ -672,3 +672,80 @@ final class WidgetSnapshotSelectionTests: XCTestCase {
         XCTAssertTrue(picked.contains { $0.idEvent == "live" })
     }
 }
+
+/// Which happy moments open the rating prompt (still behind `RatingsPolicy.eligible`).
+final class RatingMomentTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func pending(_ kind: RatingMoment, _ key: String, hoursAgo: Double) -> PendingRatingMoment {
+        PendingRatingMoment(kind: kind, key: key, date: now.addingTimeInterval(-hoursAgo * 3600))
+    }
+
+    func testFavoriteWinBeatsPendingMoment() {
+        let moment = RatingsPolicy.moment(favoriteWinEventID: "401",
+                                          pending: pending(.gameDetailMilestone, "detail.9", hoursAgo: 1),
+                                          usedKeys: [], now: now)
+        XCTAssertEqual(moment?.kind, .favoriteWin)
+        XCTAssertEqual(moment?.key, "win.401")
+    }
+
+    func testFreshPendingMomentCounts() {
+        let p = pending(.liveActivityFinal, "liveActivity.7", hoursAgo: 3)
+        XCTAssertEqual(RatingsPolicy.moment(favoriteWinEventID: nil, pending: p, usedKeys: [], now: now), p)
+    }
+
+    func testStaleUsedOrMissingMomentsDont() {
+        XCTAssertNil(RatingsPolicy.moment(favoriteWinEventID: nil, pending: nil, usedKeys: [], now: now))
+        XCTAssertNil(RatingsPolicy.moment(favoriteWinEventID: nil,
+                                          pending: pending(.fantasyWin, "fantasy.x.15", hoursAgo: 40),
+                                          usedKeys: [], now: now), "Older than 36h isn't a happy moment anymore")
+        XCTAssertNil(RatingsPolicy.moment(favoriteWinEventID: nil,
+                                          pending: pending(.liveActivityFinal, "liveActivity.7", hoursAgo: 1),
+                                          usedKeys: ["liveActivity.7"], now: now), "The same game never asks twice")
+    }
+
+    func testLiveActivityEndedNormally() {
+        XCTAssertTrue(RatingsPolicy.isNormalLiveActivityEnd(isEnded: true, status: "post"))
+        XCTAssertTrue(RatingsPolicy.isNormalLiveActivityEnd(isEnded: true, status: "FT"))
+        XCTAssertTrue(RatingsPolicy.isNormalLiveActivityEnd(isEnded: true, status: nil))
+        XCTAssertFalse(RatingsPolicy.isNormalLiveActivityEnd(isEnded: false, status: "in"), "Still running")
+        XCTAssertFalse(RatingsPolicy.isNormalLiveActivityEnd(isEnded: true, status: "pre"), "Ended before kickoff")
+    }
+
+    func testFifthGameDetailIsAMoment() {
+        XCTAssertFalse(RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: 4))
+        XCTAssertTrue(RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: 5))
+        XCTAssertTrue(RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: 6), "Keeps counting if 5 wasn't eligible")
+    }
+
+    private func week(lastKickoffHoursAgo: Double, states: [String] = ["post", "post"]) -> [FantasySlate.Game] {
+        states.enumerated().map { index, state in
+            FantasySlate.Game(id: "g\(index)", date: now.addingTimeInterval(-(lastKickoffHoursAgo + Double(index) * 72) * 3600),
+                              state: state)
+        }
+    }
+
+    func testFantasyWinOnAFinishedRecentWeek() {
+        XCTAssertTrue(RatingsPolicy.isFantasyWin(myTotal: 121.4, opponentTotal: 98.2, playoffState: .regularSeason,
+                                                 weekGames: week(lastKickoffHoursAgo: 12), now: now))
+        XCTAssertTrue(RatingsPolicy.isFantasyWin(myTotal: 90, opponentTotal: nil, playoffState: .champion,
+                                                 weekGames: week(lastKickoffHoursAgo: 12), now: now), "Won the league")
+    }
+
+    func testFantasyLossUnfinishedOrOldWeekIsNot() {
+        XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 90, opponentTotal: 110, playoffState: .regularSeason,
+                                                  weekGames: week(lastKickoffHoursAgo: 12), now: now), "Lost")
+        XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 100, opponentTotal: 100, playoffState: nil,
+                                                  weekGames: week(lastKickoffHoursAgo: 12), now: now), "Tied")
+        XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 120, opponentTotal: 90, playoffState: nil,
+                                                  weekGames: week(lastKickoffHoursAgo: 1, states: ["in", "post"]), now: now),
+                       "Monday night still going")
+        XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 120, opponentTotal: 90, playoffState: nil,
+                                                  weekGames: week(lastKickoffHoursAgo: 24 * 8), now: now),
+                       "Browsing back to an old week")
+        XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 120, opponentTotal: nil, playoffState: .bye,
+                                                  weekGames: week(lastKickoffHoursAgo: 12), now: now), "A bye isn't a win")
+        XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 120, opponentTotal: 90, playoffState: nil,
+                                                  weekGames: [], now: now), "No slate to say the week is over")
+    }
+}
