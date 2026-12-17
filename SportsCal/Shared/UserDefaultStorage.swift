@@ -121,10 +121,13 @@ class UserDefaultStorage {
         autoFollowEventIDs.contains(eventID)
     }
 
-    // MARK: - Prime-time football auto-follow
+    // MARK: - Auto-follow helpers (prime-time football, playoffs)
 
     private static let primetimeSlotsKey = "autoFollowPrimetimeSlots"
-    private static let primetimeAddedKey = "autoFollowPrimetimeAddedIDs"
+    private static let playoffsKey = "autoFollowPlayoffs"
+    /// Kept from when prime-time was the only helper, so follows it added before the
+    /// playoff toggles existed are still recognised as the helpers' own.
+    private static let helperAddedKey = "autoFollowPrimetimeAddedIDs"
 
     /// The NFL night windows (Thursday, Sunday, Monday) whose games start a Live
     /// Activity on their own. Stored in the app group beside `autoFollowEventIDs`.
@@ -139,11 +142,25 @@ class UserDefaultStorage {
         }
     }
 
-    /// Event IDs the prime-time helper put in `autoFollowEventIDs`, so switching a
-    /// window off unfollows only those, never a game followed by hand.
-    var primetimeAddedEventIDs: Set<String> {
-        get { Set(UserDefaults(suiteName: Self.suiteName)?.stringArray(forKey: Self.primetimeAddedKey) ?? []) }
-        set { UserDefaults(suiteName: Self.suiteName)?.set(newValue.sorted(), forKey: Self.primetimeAddedKey) }
+    /// The playoffs (NFL, College Football Playoff) whose every game starts a Live
+    /// Activity on its own.
+    var autoFollowPlayoffs: Set<PlayoffFollow> {
+        get {
+            let raw = UserDefaults(suiteName: Self.suiteName)?.stringArray(forKey: Self.playoffsKey) ?? []
+            return Set(raw.compactMap(PlayoffFollow.init(rawValue:)))
+        }
+        set {
+            UserDefaults(suiteName: Self.suiteName)?.set(newValue.map(\.rawValue).sorted(), forKey: Self.playoffsKey)
+            preferenceVersion &+= 1
+        }
+    }
+
+    /// Event IDs the auto-follow helpers (prime-time, playoffs) put in
+    /// `autoFollowEventIDs`, so switching one off unfollows only those, never a game
+    /// followed by hand. One set for every helper: a game stays while any helper wants it.
+    var helperAddedEventIDs: Set<String> {
+        get { Set(UserDefaults(suiteName: Self.suiteName)?.stringArray(forKey: Self.helperAddedKey) ?? []) }
+        set { UserDefaults(suiteName: Self.suiteName)?.set(newValue.sorted(), forKey: Self.helperAddedKey) }
     }
 
     // MARK: - Free Reminder Allowance

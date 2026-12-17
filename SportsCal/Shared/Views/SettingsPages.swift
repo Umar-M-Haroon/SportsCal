@@ -469,35 +469,61 @@ struct ServerAlertSettingsSections: View {
 }
 
 #if os(iOS)
-/// Thursday, Sunday and Monday night football: every game in a picked window starts
-/// a Live Activity on its own, whoever's playing. Each toggle shows that night's next
-/// game so it's clear what turning it on does.
-struct PrimetimeFootballSection: View {
+/// Big games to follow whoever's playing: the NFL playoffs, the College Football
+/// Playoff, and Thursday, Sunday and Monday night football. Every game a toggle covers
+/// starts a Live Activity on its own. Each toggle shows its next game so it's clear
+/// what turning it on does.
+struct BigGamesSection: View {
     @Environment(UserDefaultStorage.self) private var appStorage
     @Environment(GameViewModel.self) private var viewModel
 
     var body: some View {
         let _ = appStorage.preferenceVersion
+        let games = viewModel.totalGames ?? []
+        let now = Date()
         Section {
+            ForEach(visiblePlayoffs, id: \.self) { playoff in
+                Toggle(isOn: binding(for: playoff)) {
+                    row(playoff.title, detail: nextGame(in: games, now: now) { PlayoffFollow.kind(for: $0) == playoff }
+                        ?? playoff.span)
+                }
+            }
             ForEach(PrimetimeSlot.allCases, id: \.self) { slot in
                 Toggle(isOn: binding(for: slot)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(slot.title)
-                        if let next = nextGame(in: slot) {
-                            Text(next)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                    row(slot.title, detail: nextGame(in: games, now: now) { PrimetimeSlot.slot(for: $0) == slot })
                 }
             }
         } header: {
-            Text("Prime-Time Football")
+            Text("Big Games")
         } footer: {
-            if appStorage.shouldShowNFL {
-                Text("Starts a Live Activity for every NFL night game in the nights you pick, even when you don't follow either team.")
-            } else {
-                Text("Turn on the NFL in Sports & Leagues to auto-follow its night games.")
+            Text(footer)
+        }
+    }
+
+    /// The CFP toggle can only find games while college football is on (the schedule
+    /// leaves it out otherwise), so it's hidden until then and the footer says why.
+    private var visiblePlayoffs: [PlayoffFollow] {
+        PlayoffFollow.allCases.filter { $0 != .cfp || appStorage.shouldShowCFB }
+    }
+
+    private var footer: String {
+        var text = "Starts a Live Activity for every game you pick, even when you don't follow either team."
+        if !appStorage.shouldShowNFL {
+            text += " Turn on the NFL in Sports & Leagues to follow its playoff and night games."
+        }
+        if !appStorage.shouldShowCFB {
+            text += " Turn on College Football to follow the College Football Playoff too."
+        }
+        return text
+    }
+
+    private func row(_ title: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            if let detail {
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -509,23 +535,38 @@ struct PrimetimeFootballSection: View {
                 var slots = appStorage.autoFollowPrimetimeSlots
                 if isOn { slots.insert(slot) } else { slots.remove(slot) }
                 appStorage.autoFollowPrimetimeSlots = slots
-                viewModel.reconcilePrimetimeFollows()
+                viewModel.reconcileAutoFollowHelpers()
+            }
+        )
+    }
+
+    private func binding(for playoff: PlayoffFollow) -> Binding<Bool> {
+        Binding(
+            get: { appStorage.autoFollowPlayoffs.contains(playoff) },
+            set: { isOn in
+                var playoffs = appStorage.autoFollowPlayoffs
+                if isOn { playoffs.insert(playoff) } else { playoffs.remove(playoff) }
+                appStorage.autoFollowPlayoffs = playoffs
+                viewModel.reconcileAutoFollowHelpers()
             }
         )
     }
 
     /// "Next: Bills at Chiefs · Sun 8:20 PM", from the loaded schedule.
-    private func nextGame(in slot: PrimetimeSlot) -> String? {
-        let now = Date()
-        let next = (viewModel.totalGames ?? [])
-            .filter { PrimetimeSlot.slot(for: $0) == slot && PrimetimeAutoFollow.isUpcomingOrLive($0, now: now) }
+    private func nextGame(in games: [Game], now: Date, matching include: (Game) -> Bool) -> String? {
+        let next = games
+            .filter { include($0) && AutoFollowHelpers.isUpcomingOrLive($0, now: now) }
             .compactMap { game -> (Game, Date)? in
                 guard let date = game.standardDate else { return nil }
                 return (game, date)
             }
             .min { $0.1 < $1.1 }
         guard let (game, date) = next else { return nil }
-        let when = date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+        // A weekday alone is ambiguous more than a week out; a TBD time isn't worth showing.
+        var style = Date.FormatStyle().weekday(.abbreviated)
+        if date > now.addingTimeInterval(6 * 86_400) { style = style.month(.abbreviated).day() }
+        if !game.isTimeTBD { style = style.hour().minute() }
+        let when = date.formatted(style)
         return "Next: \(game.strAwayTeam) at \(game.strHomeTeam) · \(when)"
     }
 }
@@ -548,7 +589,7 @@ struct NotificationsSettingsPage: View {
             } footer: {
                 Text("Starts a Live Activity automatically when your favorite teams play.")
             }
-            PrimetimeFootballSection()
+            BigGamesSection()
             ServerAlertSettingsSections()
             Section {
                 Button("Open iOS Notification Settings") {

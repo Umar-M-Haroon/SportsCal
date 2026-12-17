@@ -47,9 +47,9 @@ enum PrimetimeSlot: String, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .thursday: return "Thursday Night"
-        case .sunday: return "Sunday Night"
-        case .monday: return "Monday Night"
+        case .thursday: return "Thursday Night Football"
+        case .sunday: return "Sunday Night Football"
+        case .monday: return "Monday Night Football"
         }
     }
 
@@ -80,8 +80,8 @@ enum PrimetimeSlot: String, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// Keeps `autoFollowEventIDs` holding every upcoming NFL night game in the windows
-/// the user picked, without touching games they followed by hand.
+/// Picks the NFL night games in the windows the user chose. Shares its timing rule
+/// and reconcile with the other helpers through ``AutoFollowHelpers``.
 enum PrimetimeAutoFollow {
     /// Upcoming or in-progress games in `slots`. Finished games, and anything that
     /// kicked off more than 6 hours ago, are left out so the date-based auto-follow
@@ -97,6 +97,99 @@ enum PrimetimeAutoFollow {
         return ids
     }
 
+    static func isUpcomingOrLive(_ game: Game, now: Date) -> Bool {
+        AutoFollowHelpers.isUpcomingOrLive(game, now: now)
+    }
+
+    static func reconcile(followed: Set<String>, added: Set<String>, wanted: Set<String>,
+                          known: Set<String>) -> (followed: Set<String>, added: Set<String>) {
+        AutoFollowHelpers.reconcile(followed: followed, added: added, wanted: wanted, known: known)
+    }
+}
+
+// MARK: - Playoff football
+
+/// Postseason football to follow game by game: every NFL playoff game (Wild Card
+/// through the Super Bowl) or every College Football Playoff game (not the other bowls).
+enum PlayoffFollow: String, CaseIterable, Hashable, Sendable {
+    case nfl, cfp
+
+    var title: String {
+        switch self {
+        case .nfl: return "NFL Playoffs"
+        case .cfp: return "College Football Playoff"
+        }
+    }
+
+    /// What the toggle covers, shown when no game is on the schedule yet.
+    var span: String {
+        switch self {
+        case .nfl: return "Wild Card weekend through the Super Bowl"
+        case .cfp: return "First Round through the National Championship"
+        }
+    }
+
+    /// Which playoff a game belongs to, or nil.
+    ///
+    /// - NFL: the postseason phase (ESPN's `season.type` 3, or TheSportsDB's playoff
+    ///   rounds and date fix-up in ``SeasonPhase/assignPhases(_:league:)``), minus the
+    ///   Pro Bowl, which ESPN files under the postseason too.
+    /// - CFP: ESPN's note headline on the game, carried as `playoff.seriesTitle`
+    ///   ("College Football Playoff Quarterfinal at the Rose Bowl …"). It's the same
+    ///   signal the server's `/bracket/102` builder keys on; the other bowls are
+    ///   postseason games too but their headline is just the bowl's name.
+    static func kind(for game: Game) -> PlayoffFollow? {
+        switch game.idLeague {
+        case String(Leagues.nfl.rawValue):
+            guard game.resolvedSeasonPhase == .postseason, !isProBowl(game) else { return nil }
+            return .nfl
+        case String(Leagues.ncaaf.rawValue):
+            return game.isCollegeFootballPlayoff ? .cfp : nil
+        default:
+            return nil
+        }
+    }
+
+    /// The Pro Bowl (AFC vs NFC, or its headline says so).
+    static func isProBowl(_ game: Game) -> Bool {
+        if game.playoff?.seriesTitle?.lowercased().contains("pro bowl") == true { return true }
+        let sides: Set<String> = ["AFC", "NFC"]
+        let home = game.strHomeTeam.trimmingCharacters(in: .whitespaces).uppercased()
+        let away = game.strAwayTeam.trimmingCharacters(in: .whitespaces).uppercased()
+        return sides.contains(home) && sides.contains(away)
+    }
+}
+
+/// Picks the playoff games for the playoffs the user chose.
+enum PlayoffAutoFollow {
+    /// Upcoming or in-progress games in the picked playoffs. Unlike prime-time, a game
+    /// whose kickoff time isn't set yet still counts: its event ID is what follows it.
+    static func eventIDs(in games: [Game], playoffs: Set<PlayoffFollow>, now: Date = Date()) -> Set<String> {
+        guard !playoffs.isEmpty else { return [] }
+        var ids: Set<String> = []
+        for game in games {
+            guard let id = game.idEvent, AutoFollowHelpers.isUpcomingOrLive(game, now: now),
+                  let kind = PlayoffFollow.kind(for: game), playoffs.contains(kind) else { continue }
+            ids.insert(id)
+        }
+        return ids
+    }
+}
+
+// MARK: - Shared auto-follow helper logic
+
+/// The helpers that put games in `autoFollowEventIDs` on the user's behalf (prime-time
+/// nights, NFL playoffs, the CFP). They share one reconcile pass and one "added by a
+/// helper" set, so a game two helpers want stays followed until neither does, and a
+/// game the user followed by hand is never touched.
+enum AutoFollowHelpers {
+    /// Every game any active helper wants right now.
+    static func wantedEventIDs(in games: [Game], slots: Set<PrimetimeSlot>, playoffs: Set<PlayoffFollow>,
+                               now: Date = Date()) -> Set<String> {
+        PrimetimeAutoFollow.eventIDs(in: games, slots: slots, now: now)
+            .union(PlayoffAutoFollow.eventIDs(in: games, playoffs: playoffs, now: now))
+    }
+
     /// Not finished and not long past. `hasDoneStatus` also counts "NS"/"pre", so
     /// "finished" is a done status that isn't a not-started one.
     static func isUpcomingOrLive(_ game: Game, now: Date) -> Bool {
@@ -105,14 +198,14 @@ enum PrimetimeAutoFollow {
         return date > now.addingTimeInterval(-6 * 3600)
     }
 
-    /// The new auto-follow set and the IDs this helper now owns.
+    /// The new auto-follow set and the IDs the helpers now own.
     /// - Parameters:
     ///   - followed: Everything auto-followed now (hand-picked games included).
-    ///   - added: What this helper added on earlier passes.
-    ///   - wanted: The night games the current picks call for.
+    ///   - added: What the helpers added on earlier passes.
+    ///   - wanted: The union of what every active helper calls for now.
     ///   - known: Every event ID in the schedule. An owned game that's still in the
-    ///     schedule but no longer wanted (its window was switched off) is unfollowed;
-    ///     one that dropped out of the schedule is left for the date cleanup.
+    ///     schedule but no longer wanted by any helper (its toggle was switched off) is
+    ///     unfollowed; one that dropped out of the schedule is left for the date cleanup.
     static func reconcile(followed: Set<String>, added: Set<String>, wanted: Set<String>,
                           known: Set<String>) -> (followed: Set<String>, added: Set<String>) {
         let newlyAdded = wanted.subtracting(followed)

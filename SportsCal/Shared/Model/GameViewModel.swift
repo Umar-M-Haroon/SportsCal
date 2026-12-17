@@ -1947,7 +1947,7 @@ public class GameViewModel: NSObject {
         #endif
         appStorage.cleanupExpiredAutoFollows(games: totalGames ?? [])
         reconcileWorldCupFollows()
-        reconcilePrimetimeFollows()
+        reconcileAutoFollowHelpers()
         if fetchFailed {
             networkState = .failed
         } else {
@@ -4563,25 +4563,29 @@ extension GameViewModel {
         sendAutoFollowRegistration()
     }
 
-    /// Keeps `autoFollowEventIDs` holding every upcoming NFL night game in the windows
-    /// picked under Settings › Notifications (Thursday, Sunday, Monday night), so each
-    /// starts a Live Activity on its own. Runs after every fetch, so flexed games and
-    /// newly set kickoff times are picked up, and right after a window is switched.
-    /// Re-registers push-to-start only when the followed set actually changes.
-    func reconcilePrimetimeFollows() {
+    /// Keeps `autoFollowEventIDs` holding every game the auto-follow helpers call for:
+    /// NFL night games in the windows picked under Settings › Notifications (Thursday,
+    /// Sunday, Monday night) and every game of the playoffs picked there (NFL, College
+    /// Football Playoff), so each starts a Live Activity on its own. One pass for every
+    /// helper, so switching one off drops only games no other helper still wants. Runs
+    /// after every fetch, so flexed games, newly set matchups and kickoff times are
+    /// picked up, and right after a toggle changes. Re-registers push-to-start only
+    /// when the followed set actually changes.
+    func reconcileAutoFollowHelpers() {
         let games = totalGames ?? []
         let slots = appStorage.autoFollowPrimetimeSlots
-        let added = appStorage.primetimeAddedEventIDs
-        guard !slots.isEmpty || !added.isEmpty else { return }
-        let wanted = PrimetimeAutoFollow.eventIDs(in: games, slots: slots)
+        let playoffs = appStorage.autoFollowPlayoffs
+        let added = appStorage.helperAddedEventIDs
+        guard !slots.isEmpty || !playoffs.isEmpty || !added.isEmpty else { return }
+        let wanted = AutoFollowHelpers.wantedEventIDs(in: games, slots: slots, playoffs: playoffs)
         let known = Set(games.compactMap(\.idEvent))
         let followed = appStorage.autoFollowEventIDs
-        let next = PrimetimeAutoFollow.reconcile(followed: followed, added: added, wanted: wanted, known: known)
-        if next.added != added { appStorage.primetimeAddedEventIDs = next.added }
+        let next = AutoFollowHelpers.reconcile(followed: followed, added: added, wanted: wanted, known: known)
+        if next.added != added { appStorage.helperAddedEventIDs = next.added }
         guard next.followed != followed else { return }
         appStorage.autoFollowEventIDs = next.followed
         if appStorage.debugMode {
-            AutoFollowLogger.shared.log("Prime-time football: now following \(next.added.count) night games", level: .success)
+            AutoFollowLogger.shared.log("Big games: now following \(next.added.count) prime-time and playoff games", level: .success)
         }
         sendAutoFollowRegistration()
     }
@@ -4807,7 +4811,7 @@ extension GameViewModel {
     func startActivityUpdatesListener() {}
     func reRegisterAllActivityTokens() {}
     func reconcileWorldCupFollows() {}
-    func reconcilePrimetimeFollows() {}
+    func reconcileAutoFollowHelpers() {}
     func sendAutoFollowRegistration() {}
     func preCacheBadges(homeTeam: Team, awayTeam: Team) {}
 }

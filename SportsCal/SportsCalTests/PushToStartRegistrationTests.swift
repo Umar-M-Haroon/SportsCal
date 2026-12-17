@@ -200,3 +200,134 @@ final class PrimetimeAutoFollowTests: XCTestCase {
     }
 }
 
+
+/// The playoff helpers (NFL postseason, College Football Playoff) and the shared
+/// reconcile that unions every helper's games.
+final class PlayoffAutoFollowTests: XCTestCase {
+    private let now = ISO8601DateFormatter().date(from: "2026-12-17T12:00:00Z")!
+
+    private func game(_ id: String, league: Leagues, phase: SeasonPhase? = nil, headline: String? = nil,
+                      home: String? = nil, away: String? = nil, iso: String = "2027-01-10T21:30:00Z",
+                      status: String = "pre") -> Game {
+        Game(idEvent: id, idLeague: "\(league.rawValue)", strHomeTeam: home ?? "Home \(id)",
+             strAwayTeam: away ?? "Away \(id)", strStatus: status, isoDate: ISO8601DateFormatter().date(from: iso),
+             playoff: headline.map { PlayoffContext(seriesTitle: $0) }, seasonPhase: phase)
+    }
+
+    // MARK: Postseason detection
+
+    func testNFLPostseasonGamesAreNFLPlayoffs() {
+        XCTAssertEqual(PlayoffFollow.kind(for: game("wc", league: .nfl, phase: .postseason)), .nfl)
+        // ESPN-built rows carry the headline too; the phase is what counts.
+        XCTAssertEqual(PlayoffFollow.kind(for: game("sb", league: .nfl, phase: .postseason, headline: "Super Bowl LXI")), .nfl)
+        // No stamped phase, but a playoff context: resolvedSeasonPhase reads it as postseason.
+        XCTAssertEqual(PlayoffFollow.kind(for: game("div", league: .nfl, headline: "AFC Divisional Playoffs")), .nfl)
+    }
+
+    func testRegularSeasonPreseasonAndProBowlAreNot() {
+        XCTAssertNil(PlayoffFollow.kind(for: game("w17", league: .nfl)))
+        XCTAssertNil(PlayoffFollow.kind(for: game("w17r", league: .nfl, phase: .regular)))
+        XCTAssertNil(PlayoffFollow.kind(for: game("hof", league: .nfl, phase: .preseason)))
+        XCTAssertNil(PlayoffFollow.kind(for: game("pb", league: .nfl, phase: .postseason, headline: "Pro Bowl Games")))
+        XCTAssertNil(PlayoffFollow.kind(for: game("pb2", league: .nfl, phase: .postseason, home: "NFC", away: "AFC")))
+        // Other leagues' postseasons don't count.
+        XCTAssertNil(PlayoffFollow.kind(for: game("nba", league: .nba, phase: .postseason)))
+    }
+
+    // MARK: CFP vs other bowls
+
+    func testCFPGamesByHeadline() {
+        let headlines = [
+            "College Football Playoff First Round Game",
+            "College Football Playoff Quarterfinal at the Rose Bowl Presented by Prudential",
+            "College Football Playoff Semifinal at the Capital One Orange Bowl",
+            "College Football Playoff National Championship Presented by AT&T",
+        ]
+        for (index, headline) in headlines.enumerated() {
+            XCTAssertEqual(PlayoffFollow.kind(for: game("cfp\(index)", league: .ncaaf, phase: .postseason, headline: headline)),
+                           .cfp, headline)
+        }
+    }
+
+    func testOtherBowlsAndRegularCollegeGamesAreNotCFP() {
+        XCTAssertNil(PlayoffFollow.kind(for: game("mayo", league: .ncaaf, phase: .postseason, headline: "Duke's Mayo Bowl")))
+        XCTAssertNil(PlayoffFollow.kind(for: game("rose-old", league: .ncaaf, phase: .postseason, headline: "Rose Bowl Game Presented by Prudential")))
+        // A postseason college game with no headline at all (e.g. a TheSportsDB-only row).
+        XCTAssertNil(PlayoffFollow.kind(for: game("bowl", league: .ncaaf, phase: .postseason)))
+        XCTAssertNil(PlayoffFollow.kind(for: game("conf", league: .ncaaf, headline: nil)))
+        // The CFP toggle never picks up an NFL game, nor the NFL one a CFP game.
+        XCTAssertNotEqual(PlayoffFollow.kind(for: game("cfpnfl", league: .nfl, phase: .postseason,
+                                                       headline: "College Football Playoff Semifinal")), .cfp)
+    }
+
+    // MARK: Event IDs
+
+    func testEventIDsPerPickedPlayoffSkippingFinishedGames() {
+        let games = [
+            game("wc", league: .nfl, phase: .postseason),
+            game("wcDone", league: .nfl, phase: .postseason, iso: "2026-12-10T21:30:00Z", status: "post"),
+            game("w18", league: .nfl, phase: .regular),
+            game("qf", league: .ncaaf, phase: .postseason, headline: "College Football Playoff Quarterfinal at the Rose Bowl"),
+            game("mayo", league: .ncaaf, phase: .postseason, headline: "Duke's Mayo Bowl"),
+            // Matchup not set yet: still followed by its event ID.
+            game("tbd", league: .nfl, phase: .postseason, home: "TBD", away: "TBD"),
+        ]
+        XCTAssertEqual(PlayoffAutoFollow.eventIDs(in: games, playoffs: [.nfl], now: now), ["wc", "tbd"])
+        XCTAssertEqual(PlayoffAutoFollow.eventIDs(in: games, playoffs: [.cfp], now: now), ["qf"])
+        XCTAssertEqual(PlayoffAutoFollow.eventIDs(in: games, playoffs: [], now: now), [])
+    }
+
+    func testWantedUnionsPrimetimeAndPlayoffs() {
+        // A Saturday-night Wild Card game is a playoff game but not prime-time (no Saturday slot);
+        // a Sunday-night Wild Card game is both.
+        let games = [
+            game("satWC", league: .nfl, phase: .postseason, iso: "2027-01-10T01:15:00Z"),
+            game("sunWC", league: .nfl, phase: .postseason, iso: "2027-01-11T01:20:00Z"),
+            game("snf", league: .nfl, phase: .regular, iso: "2026-12-21T01:20:00Z"),
+        ]
+        XCTAssertEqual(AutoFollowHelpers.wantedEventIDs(in: games, slots: [.sunday], playoffs: [], now: now), ["sunWC", "snf"])
+        XCTAssertEqual(AutoFollowHelpers.wantedEventIDs(in: games, slots: [], playoffs: [.nfl], now: now), ["satWC", "sunWC"])
+        XCTAssertEqual(AutoFollowHelpers.wantedEventIDs(in: games, slots: [.sunday], playoffs: [.nfl], now: now),
+                       ["satWC", "sunWC", "snf"])
+    }
+
+    // MARK: Multi-helper reconcile
+
+    func testSwitchingOneHelperOffKeepsGamesAnotherHelperStillWants() {
+        let games = [
+            game("satWC", league: .nfl, phase: .postseason, iso: "2027-01-10T01:15:00Z"),
+            game("sunWC", league: .nfl, phase: .postseason, iso: "2027-01-11T01:20:00Z"),
+            game("snf", league: .nfl, phase: .regular, iso: "2026-12-21T01:20:00Z"),
+            game("manual", league: .nfl, phase: .postseason, iso: "2027-01-11T18:00:00Z"),
+        ]
+        let known = Set(games.compactMap(\.idEvent))
+
+        // Both on; "manual" (also a playoff game) was followed by hand beforehand.
+        let both = AutoFollowHelpers.wantedEventIDs(in: games, slots: [.sunday], playoffs: [.nfl], now: now)
+        let first = AutoFollowHelpers.reconcile(followed: ["manual"], added: [], wanted: both, known: known)
+        XCTAssertEqual(first.followed, ["manual", "satWC", "sunWC", "snf"])
+        XCTAssertEqual(first.added, ["satWC", "sunWC", "snf"])
+
+        // NFL Playoffs off: the Saturday game goes; the Sunday-night one stays for prime-time;
+        // the hand-picked one is untouched.
+        let primetimeOnly = AutoFollowHelpers.wantedEventIDs(in: games, slots: [.sunday], playoffs: [], now: now)
+        let second = AutoFollowHelpers.reconcile(followed: first.followed, added: first.added,
+                                                 wanted: primetimeOnly, known: known)
+        XCTAssertEqual(second.followed, ["manual", "sunWC", "snf"])
+        XCTAssertEqual(second.added, ["sunWC", "snf"])
+
+        // Prime-time off too: everything the helpers own goes, the hand-picked game stays.
+        let third = AutoFollowHelpers.reconcile(followed: second.followed, added: second.added, wanted: [], known: known)
+        XCTAssertEqual(third.followed, ["manual"])
+        XCTAssertEqual(third.added, [])
+    }
+
+    func testHandUnfollowedHelperGameIsNotOwnedAnymore() {
+        // The user removed "sunWC" by hand from a helper-added set: it drops out of `added`
+        // (intersection with followed) and the next pass re-adds it only while wanted.
+        let r = AutoFollowHelpers.reconcile(followed: ["snf"], added: ["sunWC", "snf"], wanted: ["snf"],
+                                            known: ["sunWC", "snf"])
+        XCTAssertEqual(r.followed, ["snf"])
+        XCTAssertEqual(r.added, ["snf"])
+    }
+}
