@@ -106,6 +106,27 @@ final class SoccerAlertJobTests: XCTestCase {
         XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Full-time"])
     }
 
+    func testLiveActivityUnderTheScheduleIDStillTakesTheGoal() async throws {
+        // Started from a schedule row, the activity registered TheSportsDB's ID; the
+        // board (and so this job) holds ESPN's. The recorded alias bridges them.
+        try await register("liv-fan", token: "tokA", teams: ["Liverpool"])
+        try await kv.setString(LiveActivityInstallMarker.key(installID: "liv-fan", eventID: "2267081", sandbox: false),
+                               value: "1", ttl: nil)
+        await EventAliasStore.record(["401879276": ["2267081"]], kv: kv, isDebug: false)
+        try await run(detail())
+        try await run(detail(away: 1, events: [goal]))
+        XCTAssertTrue(apns.recorded.isEmpty, "the Live Activity announces the goal itself")
+    }
+
+    func testMarkerForAnotherGameDoesNotMuteTheGoal() async throws {
+        try await register("liv-fan", token: "tokA", teams: ["Liverpool"])
+        try await kv.setString(LiveActivityInstallMarker.key(installID: "liv-fan", eventID: "2267081", sandbox: false),
+                               value: "1", ttl: nil)
+        try await run(detail())
+        try await run(detail(away: 1, events: [goal]))
+        XCTAssertEqual(apns.recorded.count, 1, "no alias recorded: the marker is some other game's")
+    }
+
     func testStaleTokenUnregistersTheDevice() async throws {
         try await register("liv-fan", token: "tokA", teams: ["Liverpool"])
         try await run(detail())

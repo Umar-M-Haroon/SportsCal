@@ -93,12 +93,22 @@ struct APNSJob: AsyncScheduledJob {
         // Codes and team colours for F1 activities; only read when a race weekend is in the feed.
         let f1Standings: F1Standings? = (liveScore?.racing?.events.isEmpty ?? true) ? nil
             : try? await kv.getJSON(RedisEndpoint.ESPN.f1Standings.getValue(isDebug: isDebug).rawValue, as: F1Standings.self)
+        // An activity the app started from a schedule row is registered under the
+        // schedule's (TheSportsDB) ID; the board names the game by ESPN's. ESPNFetchJob
+        // records each live game's other IDs, so look those up once for the whole tick.
+        var started: [String] = []
+        for event in events where event.strStatus != "pre" {
+            if let id = event.idEvent { started.append(id) }
+        }
+        let aliases = await EventAliasStore.load(started, kv: kv, isDebug: isDebug)
+        let gamesByAlias = EventAliasStore.gamesByAlias(events, aliases: aliases)
 
         try await dispatchBatch(
             keys: prodKeys,
             keyPrefix: "APNS-",
             environment: .production,
             events: events,
+            gamesByAlias: gamesByAlias,
             f1Standings: f1Standings,
             kv: kv,
             apns: apns,
@@ -112,6 +122,7 @@ struct APNSJob: AsyncScheduledJob {
             keyPrefix: "debug-APNS-",
             environment: .sandbox,
             events: events,
+            gamesByAlias: gamesByAlias,
             f1Standings: f1Standings,
             kv: kv,
             apns: apns,
@@ -131,6 +142,7 @@ struct APNSJob: AsyncScheduledJob {
         keyPrefix: String,
         environment: APNSEnvironment,
         events: [Game],
+        gamesByAlias: [String: Game],
         f1Standings: F1Standings?,
         kv: KeyValueStore,
         apns: APNSSending,
@@ -170,6 +182,7 @@ struct APNSJob: AsyncScheduledJob {
                         key: item.key,
                         rawValue: item.raw,
                         events: events,
+                        gamesByAlias: gamesByAlias,
                         f1Standings: f1Standings,
                         keyPrefix: keyPrefix,
                         environment: environment,
@@ -195,6 +208,7 @@ struct APNSJob: AsyncScheduledJob {
         key: String,
         rawValue: String,
         events: [Game],
+        gamesByAlias: [String: Game],
         f1Standings: F1Standings?,
         keyPrefix: String,
         environment: APNSEnvironment,
@@ -206,7 +220,7 @@ struct APNSJob: AsyncScheduledJob {
         metrics: PushMetrics?
     ) async {
         let registration = decodeRegistration(from: rawValue)
-        guard let event = matchEvent(events: events, registration: registration) else { return }
+        guard let event = matchEvent(events: events, registration: registration, gamesByAlias: gamesByAlias) else { return }
         // Races and golf have no scores (intHomeScore is nil): they carry the running
         // order in `race` instead, and never `lastPlay`, which for them is the whole
         // leaderboard. Tennis has no score either: sets won stand in, the games in `tennis`.
@@ -471,11 +485,15 @@ struct APNSJob: AsyncScheduledJob {
         return APNSRegistration(eventID: rawValue, homeTeam: nil, awayTeam: nil)
     }
 
-    /// Match an event from the live scoreboard. Tries eventID first, then falls
-    /// back to case-insensitive team-name match. Kept pure for unit-testability.
-    static func matchEvent(events: [Game], registration: APNSRegistration) -> Game? {
+    /// Match an event from the live scoreboard. Tries eventID first, then the game
+    /// that ID is an alias of (a schedule/TheSportsDB ID, see `EventAliasStore`), then
+    /// falls back to case-insensitive team-name match. Kept pure for unit-testability.
+    static func matchEvent(events: [Game], registration: APNSRegistration, gamesByAlias: [String: Game] = [:]) -> Game? {
         if let found = events.first(where: { $0.idEvent == registration.eventID }) {
             return found
+        }
+        if let aliased = gamesByAlias[registration.eventID] {
+            return aliased
         }
         if let home = registration.homeTeam, let away = registration.awayTeam {
             let homeLower = home.lowercased()

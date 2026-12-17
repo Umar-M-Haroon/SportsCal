@@ -237,6 +237,8 @@ struct CustomAlertJob: AsyncScheduledJob {
 
         let entries = await loadDevices(allKeys, kv: kv, entitlements: entitlements, now: now, logger: logger)
         guard !entries.isEmpty else { return }
+        // A running Live Activity may be registered under the schedule's ID for the game.
+        let aliases = await EventAliasStore.load(Array(deviceKeysByGame.keys), kv: kv, isDebug: isDebug)
 
         for game in games {
             guard let eventID = game.idEvent, let keys = deviceKeysByGame[eventID] else { continue }
@@ -251,7 +253,8 @@ struct CustomAlertJob: AsyncScheduledJob {
                 if !matching.isEmpty { subscribers.append(entry) }
             }
             guard !subscribers.isEmpty else { continue }
-            await process(game: game, eventID: eventID, subscribers: subscribers, kv: kv, apns: apns,
+            await process(game: game, eventID: eventID, gameIDs: EventAliasStore.ids(of: game, in: aliases),
+                          subscribers: subscribers, kv: kv, apns: apns,
                           now: now, isDebug: isDebug, logger: logger, soccerMatch: soccerMatch)
         }
     }
@@ -299,7 +302,7 @@ struct CustomAlertJob: AsyncScheduledJob {
     // MARK: - One game
 
     private static func process(
-        game: Game, eventID: String, subscribers: [Entry],
+        game: Game, eventID: String, gameIDs: Set<String>, subscribers: [Entry],
         kv: KeyValueStore, apns: APNSSending, now: Date, isDebug: Bool, logger: Logger,
         soccerMatch: (Game) async -> SoccerMatchDetail?
     ) async {
@@ -336,7 +339,10 @@ struct CustomAlertJob: AsyncScheduledJob {
                     await group.next()
                     inFlight -= 1
                 }
-                group.addTask { await deliver(alerts, eventID: eventID, fixture: fixture, to: entry, kv: kv, apns: apns, logger: logger) }
+                group.addTask {
+                    await deliver(alerts, eventID: eventID, gameIDs: gameIDs, fixture: fixture,
+                                  to: entry, kv: kv, apns: apns, logger: logger)
+                }
                 inFlight += 1
             }
         }
@@ -527,8 +533,10 @@ struct CustomAlertJob: AsyncScheduledJob {
 
     /// One device's alerts for one game, in order: muted ones skipped, each claimed
     /// once, at most `CustomAlertNotification.maxPerDevicePerGame` a game.
+    /// `gameIDs` is every ID the game goes by, for the Live Activity check: the app
+    /// registers its activity under the schedule's ID when it started it itself.
     static func deliver(
-        _ alerts: [CustomAlert], eventID: String, fixture: GameLinkFixture? = nil, to entry: Entry,
+        _ alerts: [CustomAlert], eventID: String, gameIDs: Set<String> = [], fixture: GameLinkFixture? = nil, to entry: Entry,
         kv: KeyValueStore, apns: APNSSending, logger: Logger
     ) async {
         let sandbox = entry.sandbox
@@ -539,7 +547,9 @@ struct CustomAlertJob: AsyncScheduledJob {
                 muteKeys.append(CustomAlertMute.athleteKey(installID: device.installID, eventID: eventID, athleteID: athleteID, sandbox: sandbox))
             }
             if alert.standsAsideForLiveActivity {
-                muteKeys.append(LiveActivityInstallMarker.key(installID: device.installID, eventID: eventID, sandbox: sandbox))
+                muteKeys += LiveActivityInstallMarker.keys(
+                    installID: device.installID, eventIDs: gameIDs.union([eventID]), sandbox: sandbox
+                )
             }
             let mutes = (try? await kv.mget(muteKeys)) ?? []
             if mutes.contains(where: { $0 != nil }) { continue }

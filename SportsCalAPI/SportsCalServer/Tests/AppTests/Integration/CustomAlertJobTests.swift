@@ -540,6 +540,17 @@ final class CustomAlertJobTests: XCTestCase {
         XCTAssertEqual(apns.recorded.map(\.alertTitle), ["Final"], "an activity's end is silent, so the final still goes")
     }
 
+    func testCloseLateStandsAsideForALiveActivityUnderTheScheduleID() async throws {
+        // The activity was started from a schedule row, so it registered the schedule's
+        // ID; the board holds ESPN's. The recorded alias bridges the two.
+        try await register("pro", token: "tokP", rules: [followRule()], appUser: "p", pro: ["p"])
+        try await kv.setString(LiveActivityInstallMarker.key(installID: "pro", eventID: "tsdb-\(eventID)", sandbox: false), value: "1", ttl: nil)
+        await EventAliasStore.record([eventID: ["tsdb-\(eventID)"]], kv: kv, isDebug: false)
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 200), now: kickoff.addingTimeInterval(9000))
+        try await runPro(boardGame(status: "in", home: 100, away: 99, period: 4, clock: 100), now: kickoff.addingTimeInterval(9060))
+        XCTAssertTrue(apns.recorded.isEmpty, "the Live Activity's clutch alert says it")
+    }
+
     func testSoccerFullTimeStandsAsideForSoccerTeamAlerts() async throws {
         let city = TestGameFactory.make(idEvent: "740002", idLeague: "4328", idHomeTeam: "133613", idAwayTeam: "133604",
                                         strHomeTeam: "Manchester City", strAwayTeam: "Arsenal", isoDate: kickoff)

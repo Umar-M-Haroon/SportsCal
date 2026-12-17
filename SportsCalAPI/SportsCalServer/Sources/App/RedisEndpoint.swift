@@ -100,6 +100,7 @@ enum RedisEndpoint {
         case playByPlay(String) // "PBP-{eventID}" — per-game ESPN play-by-play cache
         case espnEventMap       // "ESPN-Event-Map" — LEGACY JSON blob; migrated into `espnEventMapHash`
         case espnEventMapHash   // "ESPN-Event-Map-Hash" — Redis hash: TSDB eventID → ESPNEventMapping JSON
+        case eventAliases(String) // "ESPN-Event-Aliases-{espnEventID}" — other IDs the live game goes by (see EventAliasStore)
         case playByPlayMiss(String) // "PBPMiss-{eventID}" — short negative cache for on-demand /plays misses
         case livePlayers(String) // "LivePlayers-{espnEventID}" — server-only LivePlayerFeed (play athletes + live stat lines)
         case espnIDMap          // "ESPN-ID-Map" — ESPN team ID → TheSportsDB team ID
@@ -181,6 +182,8 @@ enum RedisEndpoint {
                 return "ESPN-Event-Map"
             case .espnEventMapHash:
                 return "ESPN-Event-Map-Hash"
+            case .eventAliases(let eventID):
+                return RedisKey("ESPN-Event-Aliases-\(eventID)")
             case .playByPlayMiss(let eventID):
                 return RedisKey("PBPMiss-\(eventID)")
             case .livePlayers(let eventID):
@@ -269,6 +272,8 @@ enum RedisEndpoint {
                 return "debug-ESPN-Event-Map"
             case .espnEventMapHash:
                 return "debug-ESPN-Event-Map-Hash"
+            case .eventAliases(let eventID):
+                return RedisKey("debug-ESPN-Event-Aliases-\(eventID)")
             case .playByPlayMiss(let eventID):
                 return RedisKey("debug-PBPMiss-\(eventID)")
             case .livePlayers(let eventID):

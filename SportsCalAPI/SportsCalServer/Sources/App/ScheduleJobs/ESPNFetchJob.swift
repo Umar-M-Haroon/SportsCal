@@ -235,11 +235,18 @@ struct ESPNFetchJob: AsyncScheduledJob {
             newResult = reconciled.liveScore
         }
 
-        // Detect newly started games and send push-to-start notifications
+        // Detect newly started games and send push-to-start notifications. Each live
+        // game's schedule (TheSportsDB) ID is resolved first: the app follows games by
+        // the schedule's ID, the board names them by ESPN's.
         if let newResult {
+            let aliases = await resolveEventAliases(
+                live: newResult, schedule: scheduleSnapshot?.schedule, resolver: aliasResolver,
+                kv: context.application.kv, isDebug: isDebug, now: context.application.appClock.now
+            )
             await sendPushToStartForNewGames(
                 newResult: newResult,
                 previousResult: latestLiveResult,
+                aliases: aliases,
                 context: context,
                 isDebug: isDebug
             )
@@ -1052,6 +1059,7 @@ struct ESPNFetchJob: AsyncScheduledJob {
     private func sendPushToStartForNewGames(
         newResult: LiveScore,
         previousResult: LiveScore?,
+        aliases: [String: Set<String>],
         context: Queues.QueueContext,
         isDebug: Bool
     ) async {
@@ -1081,6 +1089,7 @@ struct ESPNFetchJob: AsyncScheduledJob {
 
         await Self.runPushToStartPhase(
             newlyStarted: newlyStarted,
+            aliases: aliases,
             kv: context.application.kv,
             apns: context.application.apnsSending,
             clock: context.application.appClock,
@@ -1138,11 +1147,17 @@ struct ESPNFetchJob: AsyncScheduledJob {
     /// favorites and auto-follow event IDs, and dispatches pushes through the
     /// APNSSending seam. Deduplicates via `SentPushToStart-{token}-{eventID}` keys.
     ///
+    /// An auto-follow ID matches a game by any ID it goes by: the board's ESPN ID or
+    /// the schedule's TheSportsDB ID (`aliases`, ESPN ID → others; read from
+    /// `EventAliasStore` when nil). The app follows by the schedule's ID. Matches and
+    /// the push itself stay keyed by the ESPN ID, so a game is pushed once per install.
+    ///
     /// Iterates both production (`PushToStart-`) and sandbox (`debug-PushToStart-`)
     /// keyspaces unconditionally so a single server can serve both Xcode dev
     /// devices and TestFlight / App Store users at the same time.
     static func runPushToStartPhase(
         newlyStarted: [Game],
+        aliases: [String: Set<String>]? = nil,
         kv: KeyValueStore,
         apns: APNSSending,
         clock: AppClock,
@@ -1157,6 +1172,12 @@ struct ESPNFetchJob: AsyncScheduledJob {
         ]
 
         let newlyStartedIDs = Set(newlyStarted.compactMap(\.idEvent))
+        var aliasesByID: [String: Set<String>] = [:]
+        if let aliases {
+            aliasesByID = aliases
+        } else {
+            aliasesByID = await EventAliasStore.load(Array(newlyStartedIDs), kv: kv, isDebug: isDebug)
+        }
 
         let (teamShortByID, teamNameByID, teamShortByName) = await loadTeamAbbreviationTables(kv: kv, isDebug: isDebug)
 
@@ -1177,7 +1198,8 @@ struct ESPNFetchJob: AsyncScheduledJob {
                 for game in newlyStarted {
                     guard let eventID = game.idEvent, install.accepts(game) else { continue }
                     let isFavoriteMatch = install.followsTeam(in: game, favorites: favoritesSet)
-                    let isEventIDMatch = eventIDsSet.contains(eventID) && newlyStartedIDs.contains(eventID)
+                    let gameIDs = EventAliasStore.ids(of: game, in: aliasesByID)
+                    let isEventIDMatch = newlyStartedIDs.contains(eventID) && !eventIDsSet.isDisjoint(with: gameIDs)
                     guard isFavoriteMatch || isEventIDMatch else { continue }
                     guard matchedEventIDs.insert(eventID).inserted else { continue }
 
@@ -1260,12 +1282,18 @@ struct ESPNFetchJob: AsyncScheduledJob {
         guard !liveNow.isEmpty else { return }
 
         let (teamShortByID, teamNameByID, teamShortByName) = await loadTeamAbbreviationTables(kv: kv, isDebug: isDebug)
+        // The install may follow by the schedule's ID; ESPNFetchJob records each live
+        // game's other IDs every tick.
+        var aliases: [String: Set<String>] = [:]
+        if !eventIDsSet.isEmpty {
+            aliases = await EventAliasStore.load(liveNow.compactMap(\.idEvent), kv: kv, isDebug: isDebug)
+        }
 
         var matchedEventIDs = Set<String>()
         for game in liveNow {
             guard let eventID = game.idEvent, install.accepts(game) else { continue }
             let isFavoriteMatch = install.followsTeam(in: game, favorites: favoritesSet)
-            let isEventIDMatch = eventIDsSet.contains(eventID)
+            let isEventIDMatch = !eventIDsSet.isDisjoint(with: EventAliasStore.ids(of: game, in: aliases))
             guard isFavoriteMatch || isEventIDMatch else { continue }
             guard matchedEventIDs.insert(eventID).inserted else { continue }
 
@@ -1612,59 +1640,7 @@ struct ESPNFetchJob: AsyncScheduledJob {
         guard let schedule else { return espn }
         guard let espn, !espn.events.isEmpty else { return schedule }
 
-        // Build ESPN lookup dictionaries. Values are ARRAYS: the same two teams can
-        // meet twice on one UTC day (an MLB evening game lands after UTC midnight on
-        // the same UTC date as the next afternoon's game, plus true doubleheaders),
-        // so a day key alone is ambiguous — the caller disambiguates by kickoff time.
-        // Key: (lowercased homeTeamID, lowercased awayTeamID, dayString)
-        var espnByTeamIDs: [String: [Game]] = [:]
-        // Key: (lowercased homeTeamName, lowercased awayTeamName, dayString)
-        var espnByTeamNames: [String: [Game]] = [:]
-        // Key: (normalized homeTeamName, normalized awayTeamName, dayString)
-        var espnByNormalizedNames: [String: [Game]] = [:]
-        // Key: alias-resolved canonical key (catches "PSG" ≡ "Paris Saint-Germain" etc.)
-        var espnByCanonicalKey: [String: [Game]] = [:]
-        // Key: league|lowercased event/tournament name (for individual sports). The league
-        // is part of the key so two series running a same-named event can't cross-match.
-        var espnByEventName: [String: Game] = [:]
-        // Key: idEvent. Only ever equal when both copies came from the same upstream
-        // (NASCAR games are built from NASCAR's feed on both sides), so it is exact.
-        var espnByEventID: [String: Game] = [:]
-        // Key: league|day — the pool the loose name fallback scans.
-        var espnByLeagueDay: [String: [Game]] = [:]
-
-        for game in espn.events {
-            let day = dayString(from: game)
-
-            if let homeID = game.idHomeTeam, let awayID = game.idAwayTeam,
-               !homeID.isEmpty, !awayID.isEmpty {
-                let key = "\(homeID.lowercased())|\(awayID.lowercased())|\(day)"
-                espnByTeamIDs[key, default: []].append(game)
-            }
-
-            let nameKey = "\(game.strHomeTeam.lowercased())|\(game.strAwayTeam.lowercased())|\(day)"
-            espnByTeamNames[nameKey, default: []].append(game)
-
-            espnByLeagueDay["\(game.idLeague ?? "-")|\(day)", default: []].append(game)
-
-            let normalizedKey = "\(normalizeTeamName(game.strHomeTeam))|\(normalizeTeamName(game.strAwayTeam))|\(day)"
-            espnByNormalizedNames[normalizedKey, default: []].append(game)
-
-            let canonicalKey = resolver.dedupKey(home: game.strHomeTeam, away: game.strAwayTeam, leagueID: game.idLeague, day: day)
-            espnByCanonicalKey[canonicalKey, default: []].append(game)
-
-            // Golf/F1 carry the event name in strHomeTeam (strAwayTeam is "TBD"/leader), so a
-            // name-only match is correct. Tennis matches are real head-to-heads — keying by home
-            // player alone (no day) makes one live match match ALL of that player's season games,
-            // bleeding today's score/status across every tournament. Exclude them; tennis still
-            // matches legitimately via the team-name+day path above.
-            if game.isIndividualSport && !game.isTennisMatch {
-                espnByEventName["\(game.idLeague ?? "-")|\(game.strHomeTeam.lowercased())"] = game
-            }
-            if let id = game.idEvent, !id.isEmpty {
-                espnByEventID[id] = game
-            }
-        }
+        let index = FixtureIndex(espn: espn.events, resolver: resolver, job: self)
 
         var matchedESPNIDs = Set<String>()
 
@@ -1680,114 +1656,7 @@ struct ESPNFetchJob: AsyncScheduledJob {
 
         let merged: [Game] = schedule.events.compactMap { scheduleGame -> Game? in
             let day = dayString(from: scheduleGame)
-            var espnMatch: Game?
-            // College and NFL rows never match each other: untranslated ESPN team IDs
-            // overlap across the two (Auburn is 2, the Bills are 2).
-            func closest(_ candidates: [Game]?) -> Game? {
-                Self.closestByKickoff(candidates?.filter { $0.isCollegeFootball == scheduleGame.isCollegeFootball }, to: scheduleGame)
-            }
-
-            // Same upstream, same event.
-            if let id = scheduleGame.idEvent, !id.isEmpty {
-                espnMatch = espnByEventID[id]
-            }
-
-            // Primary: match by team IDs + day
-            if espnMatch == nil, let homeID = scheduleGame.idHomeTeam, let awayID = scheduleGame.idAwayTeam,
-               !homeID.isEmpty, !awayID.isEmpty {
-                let key = "\(homeID.lowercased())|\(awayID.lowercased())|\(day)"
-                espnMatch = closest(espnByTeamIDs[key])
-            }
-
-            // Fallback: match by team names + day
-            if espnMatch == nil {
-                let nameKey = "\(scheduleGame.strHomeTeam.lowercased())|\(scheduleGame.strAwayTeam.lowercased())|\(day)"
-                espnMatch = closest(espnByTeamNames[nameKey])
-            }
-
-            // Fallback: match by normalized team names + day (handles "LA" vs "Los Angeles" etc.)
-            if espnMatch == nil {
-                let normalizedKey = "\(normalizeTeamName(scheduleGame.strHomeTeam))|\(normalizeTeamName(scheduleGame.strAwayTeam))|\(day)"
-                espnMatch = closest(espnByNormalizedNames[normalizedKey])
-            }
-
-            // Fallback: alias-aware canonical key (handles "PSG" ≡ "Paris Saint-Germain" etc.).
-            // When this is the path that finds the match, log it so we can see which alias
-            // pairings are landing in production and grow the curated seed accordingly.
-            if espnMatch == nil {
-                let canonicalKey = resolver.dedupKey(home: scheduleGame.strHomeTeam, away: scheduleGame.strAwayTeam, leagueID: scheduleGame.idLeague, day: day)
-                if let aliasMatch = closest(espnByCanonicalKey[canonicalKey]) {
-                    Self.logger.warning("alias dedup: collapsed ESPN game", metadata: [
-                        "espnHome": "\(aliasMatch.strHomeTeam)",
-                        "espnAway": "\(aliasMatch.strAwayTeam)",
-                        "scheduleHome": "\(scheduleGame.strHomeTeam)",
-                        "scheduleAway": "\(scheduleGame.strAwayTeam)",
-                        "league": "\(scheduleGame.idLeague ?? "-")",
-                        "day": "\(day)"
-                    ])
-                    espnMatch = aliasMatch
-                }
-            }
-
-            // Fallback: loose names within the same league and day. This is what catches the
-            // spelling drift the keys above can't ("NK Celje" ≡ "Celje", "Jagiellonia
-            // Białystok" ≡ "Jagiellonia Bialystok", "Deportivo" ≡ "Deportivo de A Coruña") —
-            // without it the unmatched ESPN row is appended and the fixture shows twice.
-            // Both sides must match and the kickoffs must agree, so two different fixtures
-            // between similarly named clubs can't collapse into one.
-            if espnMatch == nil, !scheduleGame.isIndividualSport {
-                let homeKey = looseTeamKey(scheduleGame.strHomeTeam)
-                let awayKey = looseTeamKey(scheduleGame.strAwayTeam)
-                let candidates = (espnByLeagueDay["\(scheduleGame.idLeague ?? "-")|\(day)"] ?? []).filter {
-                    looselySameTeam(homeKey, looseTeamKey($0.strHomeTeam))
-                        && looselySameTeam(awayKey, looseTeamKey($0.strAwayTeam))
-                }
-                if let looseMatch = Self.closestByKickoff(candidates, to: scheduleGame) {
-                    Self.logger.warning("loose dedup: collapsed ESPN game", metadata: [
-                        "espnHome": "\(looseMatch.strHomeTeam)",
-                        "espnAway": "\(looseMatch.strAwayTeam)",
-                        "scheduleHome": "\(scheduleGame.strHomeTeam)",
-                        "scheduleAway": "\(scheduleGame.strAwayTeam)",
-                        "league": "\(scheduleGame.idLeague ?? "-")",
-                        "day": "\(day)"
-                    ])
-                    espnMatch = looseMatch
-                }
-            }
-
-            // Fallback: one club's id on the same side. ESPN can name the *other* club
-            // differently enough to defeat every name key above ("FC Cologne" ≡ "Köln",
-            // "Czechia" ≡ "Czech Republic"), and when that club's ESPN id was never mapped
-            // to TheSportsDB's the full id key misses too — the fixture was then appended
-            // and listed twice. A club can't play two games in one league inside the
-            // kickoff window, so one matching id plus league, day and kickoff is enough.
-            // Dated candidates only: `closestByKickoff` accepts an undated one blind.
-            if espnMatch == nil, !scheduleGame.isIndividualSport {
-                func sameID(_ a: String?, _ b: String?) -> Bool {
-                    guard let a, let b, !a.isEmpty else { return false }
-                    return a.lowercased() == b.lowercased()
-                }
-                let candidates = (espnByLeagueDay["\(scheduleGame.idLeague ?? "-")|\(day)"] ?? []).filter {
-                    ($0.isoDate ?? $0.getDate()) != nil
-                        && (sameID(scheduleGame.idHomeTeam, $0.idHomeTeam) || sameID(scheduleGame.idAwayTeam, $0.idAwayTeam))
-                }
-                if let idMatch = closest(candidates) {
-                    Self.logger.warning("one-id dedup: collapsed ESPN game", metadata: [
-                        "espnHome": "\(idMatch.strHomeTeam)",
-                        "espnAway": "\(idMatch.strAwayTeam)",
-                        "scheduleHome": "\(scheduleGame.strHomeTeam)",
-                        "scheduleAway": "\(scheduleGame.strAwayTeam)",
-                        "league": "\(scheduleGame.idLeague ?? "-")",
-                        "day": "\(day)"
-                    ])
-                    espnMatch = idMatch
-                }
-            }
-
-            // Individual sports: match by event/tournament name (golf/F1 only — see build above).
-            if espnMatch == nil && scheduleGame.isIndividualSport && !scheduleGame.isTennisMatch {
-                espnMatch = espnByEventName["\(scheduleGame.idLeague ?? "-")|\(scheduleGame.strHomeTeam.lowercased())"]
-            }
+            let espnMatch = index.match(scheduleGame, logsFallbacks: true)
 
             if let match = espnMatch {
                 matchedESPNIDs.insert(match.id)
@@ -2043,5 +1912,303 @@ private extension Optional where Wrapped == String {
     var nilIfBlankCode: String? {
         guard let code = self?.trimmingCharacters(in: .whitespaces), !code.isEmpty else { return nil }
         return code
+    }
+}
+
+// MARK: - Fixture matching
+
+extension ESPNFetchJob {
+    /// ESPN games indexed every way the schedule merge pairs a schedule row with one:
+    /// same event id, team ids, names, normalized names, alias-canonical key, loose names,
+    /// one club's id, and event name for golf/F1 — each within the kickoff window.
+    ///
+    /// Built once per sport bucket. `mergeSportEvents` uses it to overlay ESPN onto the
+    /// schedule; `eventAliases` uses the very same pairing to learn which schedule
+    /// (TheSportsDB) id a live ESPN game goes by, so the two can never disagree.
+    struct FixtureIndex {
+        let job: ESPNFetchJob
+        let resolver: TeamAliasResolver
+        let espnByTeamIDs: [String: [Game]]
+        let espnByTeamNames: [String: [Game]]
+        let espnByNormalizedNames: [String: [Game]]
+        let espnByCanonicalKey: [String: [Game]]
+        let espnByEventName: [String: Game]
+        let espnByEventID: [String: Game]
+        let espnByLeagueDay: [String: [Game]]
+
+        init(espn events: [Game], resolver: TeamAliasResolver, job: ESPNFetchJob) {
+            self.job = job
+            self.resolver = resolver
+            // Build ESPN lookup dictionaries. Values are ARRAYS: the same two teams can
+            // meet twice on one UTC day (an MLB evening game lands after UTC midnight on
+            // the same UTC date as the next afternoon's game, plus true doubleheaders),
+            // so a day key alone is ambiguous — the caller disambiguates by kickoff time.
+            // Key: (lowercased homeTeamID, lowercased awayTeamID, dayString)
+            var espnByTeamIDs: [String: [Game]] = [:]
+            // Key: (lowercased homeTeamName, lowercased awayTeamName, dayString)
+            var espnByTeamNames: [String: [Game]] = [:]
+            // Key: (normalized homeTeamName, normalized awayTeamName, dayString)
+            var espnByNormalizedNames: [String: [Game]] = [:]
+            // Key: alias-resolved canonical key (catches "PSG" ≡ "Paris Saint-Germain" etc.)
+            var espnByCanonicalKey: [String: [Game]] = [:]
+            // Key: league|lowercased event/tournament name (for individual sports). The league
+            // is part of the key so two series running a same-named event can't cross-match.
+            var espnByEventName: [String: Game] = [:]
+            // Key: idEvent. Only ever equal when both copies came from the same upstream
+            // (NASCAR games are built from NASCAR's feed on both sides), so it is exact.
+            var espnByEventID: [String: Game] = [:]
+            // Key: league|day — the pool the loose name fallback scans.
+            var espnByLeagueDay: [String: [Game]] = [:]
+
+            for game in events {
+                let day = job.dayString(from: game)
+
+                if let homeID = game.idHomeTeam, let awayID = game.idAwayTeam,
+                   !homeID.isEmpty, !awayID.isEmpty {
+                    let key = "\(homeID.lowercased())|\(awayID.lowercased())|\(day)"
+                    espnByTeamIDs[key, default: []].append(game)
+                }
+
+                let nameKey = "\(game.strHomeTeam.lowercased())|\(game.strAwayTeam.lowercased())|\(day)"
+                espnByTeamNames[nameKey, default: []].append(game)
+
+                espnByLeagueDay["\(game.idLeague ?? "-")|\(day)", default: []].append(game)
+
+                let normalizedKey = "\(job.normalizeTeamName(game.strHomeTeam))|\(job.normalizeTeamName(game.strAwayTeam))|\(day)"
+                espnByNormalizedNames[normalizedKey, default: []].append(game)
+
+                let canonicalKey = resolver.dedupKey(home: game.strHomeTeam, away: game.strAwayTeam, leagueID: game.idLeague, day: day)
+                espnByCanonicalKey[canonicalKey, default: []].append(game)
+
+                // Golf/F1 carry the event name in strHomeTeam (strAwayTeam is "TBD"/leader), so a
+                // name-only match is correct. Tennis matches are real head-to-heads — keying by home
+                // player alone (no day) makes one live match match ALL of that player's season games,
+                // bleeding today's score/status across every tournament. Exclude them; tennis still
+                // matches legitimately via the team-name+day path above.
+                if game.isIndividualSport && !game.isTennisMatch {
+                    espnByEventName["\(game.idLeague ?? "-")|\(game.strHomeTeam.lowercased())"] = game
+                }
+                if let id = game.idEvent, !id.isEmpty {
+                    espnByEventID[id] = game
+                }
+            }
+
+            self.espnByTeamIDs = espnByTeamIDs
+            self.espnByTeamNames = espnByTeamNames
+            self.espnByNormalizedNames = espnByNormalizedNames
+            self.espnByCanonicalKey = espnByCanonicalKey
+            self.espnByEventName = espnByEventName
+            self.espnByEventID = espnByEventID
+            self.espnByLeagueDay = espnByLeagueDay
+        }
+
+        /// The ESPN game `scheduleGame` is, or nil. `logsFallbacks` logs the looser
+        /// (alias / loose-name / one-id) pairings, as the merge always has.
+        func match(_ scheduleGame: Game, logsFallbacks: Bool) -> Game? {
+            func log(_ message: @autoclosure () -> Logger.Message, metadata: @autoclosure () -> Logger.Metadata) {
+                guard logsFallbacks else { return }
+                ESPNFetchJob.logger.warning(message(), metadata: metadata())
+            }
+            let day = job.dayString(from: scheduleGame)
+            var espnMatch: Game?
+            // College and NFL rows never match each other: untranslated ESPN team IDs
+            // overlap across the two (Auburn is 2, the Bills are 2).
+            func closest(_ candidates: [Game]?) -> Game? {
+                ESPNFetchJob.closestByKickoff(candidates?.filter { $0.isCollegeFootball == scheduleGame.isCollegeFootball }, to: scheduleGame)
+            }
+
+            // Same upstream, same event.
+            if let id = scheduleGame.idEvent, !id.isEmpty {
+                espnMatch = espnByEventID[id]
+            }
+
+            // Primary: match by team IDs + day
+            if espnMatch == nil, let homeID = scheduleGame.idHomeTeam, let awayID = scheduleGame.idAwayTeam,
+               !homeID.isEmpty, !awayID.isEmpty {
+                let key = "\(homeID.lowercased())|\(awayID.lowercased())|\(day)"
+                espnMatch = closest(espnByTeamIDs[key])
+            }
+
+            // Fallback: match by team names + day
+            if espnMatch == nil {
+                let nameKey = "\(scheduleGame.strHomeTeam.lowercased())|\(scheduleGame.strAwayTeam.lowercased())|\(day)"
+                espnMatch = closest(espnByTeamNames[nameKey])
+            }
+
+            // Fallback: match by normalized team names + day (handles "LA" vs "Los Angeles" etc.)
+            if espnMatch == nil {
+                let normalizedKey = "\(job.normalizeTeamName(scheduleGame.strHomeTeam))|\(job.normalizeTeamName(scheduleGame.strAwayTeam))|\(day)"
+                espnMatch = closest(espnByNormalizedNames[normalizedKey])
+            }
+
+            // Fallback: alias-aware canonical key (handles "PSG" ≡ "Paris Saint-Germain" etc.).
+            // When this is the path that finds the match, log it so we can see which alias
+            // pairings are landing in production and grow the curated seed accordingly.
+            if espnMatch == nil {
+                let canonicalKey = resolver.dedupKey(home: scheduleGame.strHomeTeam, away: scheduleGame.strAwayTeam, leagueID: scheduleGame.idLeague, day: day)
+                if let aliasMatch = closest(espnByCanonicalKey[canonicalKey]) {
+                    log("alias dedup: collapsed ESPN game", metadata: [
+                        "espnHome": "\(aliasMatch.strHomeTeam)",
+                        "espnAway": "\(aliasMatch.strAwayTeam)",
+                        "scheduleHome": "\(scheduleGame.strHomeTeam)",
+                        "scheduleAway": "\(scheduleGame.strAwayTeam)",
+                        "league": "\(scheduleGame.idLeague ?? "-")",
+                        "day": "\(day)"
+                    ])
+                    espnMatch = aliasMatch
+                }
+            }
+
+            // Fallback: loose names within the same league and day. This is what catches the
+            // spelling drift the keys above can't ("NK Celje" ≡ "Celje", "Jagiellonia
+            // Białystok" ≡ "Jagiellonia Bialystok", "Deportivo" ≡ "Deportivo de A Coruña") —
+            // without it the unmatched ESPN row is appended and the fixture shows twice.
+            // Both sides must match and the kickoffs must agree, so two different fixtures
+            // between similarly named clubs can't collapse into one.
+            if espnMatch == nil, !scheduleGame.isIndividualSport {
+                let homeKey = job.looseTeamKey(scheduleGame.strHomeTeam)
+                let awayKey = job.looseTeamKey(scheduleGame.strAwayTeam)
+                let candidates = (espnByLeagueDay["\(scheduleGame.idLeague ?? "-")|\(day)"] ?? []).filter {
+                    job.looselySameTeam(homeKey, job.looseTeamKey($0.strHomeTeam))
+                        && job.looselySameTeam(awayKey, job.looseTeamKey($0.strAwayTeam))
+                }
+                if let looseMatch = ESPNFetchJob.closestByKickoff(candidates, to: scheduleGame) {
+                    log("loose dedup: collapsed ESPN game", metadata: [
+                        "espnHome": "\(looseMatch.strHomeTeam)",
+                        "espnAway": "\(looseMatch.strAwayTeam)",
+                        "scheduleHome": "\(scheduleGame.strHomeTeam)",
+                        "scheduleAway": "\(scheduleGame.strAwayTeam)",
+                        "league": "\(scheduleGame.idLeague ?? "-")",
+                        "day": "\(day)"
+                    ])
+                    espnMatch = looseMatch
+                }
+            }
+
+            // Fallback: one club's id on the same side. ESPN can name the *other* club
+            // differently enough to defeat every name key above ("FC Cologne" ≡ "Köln",
+            // "Czechia" ≡ "Czech Republic"), and when that club's ESPN id was never mapped
+            // to TheSportsDB's the full id key misses too — the fixture was then appended
+            // and listed twice. A club can't play two games in one league inside the
+            // kickoff window, so one matching id plus league, day and kickoff is enough.
+            // Dated candidates only: `closestByKickoff` accepts an undated one blind.
+            if espnMatch == nil, !scheduleGame.isIndividualSport {
+                func sameID(_ a: String?, _ b: String?) -> Bool {
+                    guard let a, let b, !a.isEmpty else { return false }
+                    return a.lowercased() == b.lowercased()
+                }
+                let candidates = (espnByLeagueDay["\(scheduleGame.idLeague ?? "-")|\(day)"] ?? []).filter {
+                    ($0.isoDate ?? $0.getDate()) != nil
+                        && (sameID(scheduleGame.idHomeTeam, $0.idHomeTeam) || sameID(scheduleGame.idAwayTeam, $0.idAwayTeam))
+                }
+                if let idMatch = closest(candidates) {
+                    log("one-id dedup: collapsed ESPN game", metadata: [
+                        "espnHome": "\(idMatch.strHomeTeam)",
+                        "espnAway": "\(idMatch.strAwayTeam)",
+                        "scheduleHome": "\(scheduleGame.strHomeTeam)",
+                        "scheduleAway": "\(scheduleGame.strAwayTeam)",
+                        "league": "\(scheduleGame.idLeague ?? "-")",
+                        "day": "\(day)"
+                    ])
+                    espnMatch = idMatch
+                }
+            }
+
+            // Individual sports: match by event/tournament name (golf/F1 only — see build above).
+            if espnMatch == nil && scheduleGame.isIndividualSport && !scheduleGame.isTennisMatch {
+                espnMatch = espnByEventName["\(scheduleGame.idLeague ?? "-")|\(scheduleGame.strHomeTeam.lowercased())"]
+            }
+
+            return espnMatch
+        }
+    }
+}
+
+// MARK: - Event aliases
+
+extension ESPNFetchJob {
+    /// How far back and ahead of now a schedule row's kickoff may be to pair with a live
+    /// game. Golf's start date is Thursday while it's live on Sunday; a team game kicked
+    /// off within hours. Bounds the scan and keeps last season's same-named event out.
+    static let aliasLookback: TimeInterval = 4 * 24 * 60 * 60
+    static let aliasLookahead: TimeInterval = 24 * 60 * 60
+
+    /// The games aliases are kept for: in progress, in a bucket push-to-start covers.
+    static func inProgressGames(_ live: LiveScore) -> [Game] {
+        collectAllGamesFromLiveScore(live).filter { game in
+            game.idEvent != nil && game.strStatus == "in" && !game.hasDoneStatus
+        }
+    }
+
+    /// The schedule ID(s) each wanted live game goes by, when it isn't its own ESPN ID.
+    /// Pairs by `FixtureIndex`, bucket by bucket, exactly as the schedule merge does, so
+    /// the ID found is the one the merged schedule — and so the app — carries. Pure.
+    func eventAliases(
+        wanted: Set<String>,
+        live: LiveScore,
+        schedule: LiveScore,
+        resolver: TeamAliasResolver,
+        now: Date
+    ) -> [String: Set<String>] {
+        guard !wanted.isEmpty else { return [:] }
+        let buckets: [(schedule: LiveEvent?, live: LiveEvent?)] = [
+            (schedule.nba, live.nba), (schedule.mlb, live.mlb), (schedule.soccer, live.soccer),
+            (schedule.nfl, live.nfl), (schedule.nhl, live.nhl), (schedule.golf, live.golf),
+            (schedule.tennis, live.tennis), (schedule.racing, live.racing),
+        ]
+        let earliest = now.addingTimeInterval(-Self.aliasLookback)
+        let latest = now.addingTimeInterval(Self.aliasLookahead)
+        var aliases: [String: Set<String>] = [:]
+        for bucket in buckets {
+            var liveGames: [Game] = []
+            for game in bucket.live?.events ?? [] {
+                if let id = game.idEvent, wanted.contains(id) { liveGames.append(game) }
+            }
+            guard !liveGames.isEmpty, let scheduleGames = bucket.schedule?.events else { continue }
+            let index = FixtureIndex(espn: liveGames, resolver: resolver, job: self)
+            for scheduleGame in scheduleGames {
+                guard let scheduleID = scheduleGame.idEvent, !scheduleID.isEmpty,
+                      let kickoff = scheduleGame.isoDate ?? scheduleGame.getDate(),
+                      kickoff >= earliest, kickoff <= latest else { continue }
+                guard let espnID = index.match(scheduleGame, logsFallbacks: false)?.idEvent,
+                      espnID != scheduleID else { continue }
+                aliases[espnID, default: []].insert(scheduleID)
+            }
+        }
+        return aliases
+    }
+
+    /// Every in-progress game's aliases: the recorded ones (one MGET), plus the schedule
+    /// pairing for games seen for the first time, which are then recorded (misses too,
+    /// briefly) for the readers outside this job. Uses the schedule already decoded this
+    /// tick, so it doesn't depend on when `ESPN-Event-Map` is written.
+    func resolveEventAliases(
+        live: LiveScore,
+        schedule: LiveScore?,
+        resolver: TeamAliasResolver,
+        kv: KeyValueStore,
+        isDebug: Bool,
+        now: Date
+    ) async -> [String: Set<String>] {
+        let ids = Self.inProgressGames(live).compactMap(\.idEvent)
+        guard !ids.isEmpty else { return [:] }
+        var aliases = await EventAliasStore.load(ids, kv: kv, isDebug: isDebug)
+        let missing = Set(ids).subtracting(aliases.keys)
+        // No schedule this tick: try again next tick rather than record misses.
+        guard !missing.isEmpty, let schedule else { return aliases }
+        let found = eventAliases(wanted: missing, live: live, schedule: schedule, resolver: resolver, now: now)
+        var fresh: [String: Set<String>] = [:]
+        for id in missing {
+            fresh[id] = found[id] ?? []
+        }
+        await EventAliasStore.record(fresh, kv: kv, isDebug: isDebug)
+        for (id, others) in fresh {
+            aliases[id] = others
+        }
+        let resolved = fresh.values.filter { !$0.isEmpty }.count
+        if resolved > 0 {
+            Self.logger.info("Resolved schedule IDs for \(resolved) of \(fresh.count) newly live game(s)")
+        }
+        return aliases
     }
 }

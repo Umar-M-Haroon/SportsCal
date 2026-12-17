@@ -62,9 +62,19 @@ enum SoccerAlertDeviceIndex {
 
 /// Set by `POST /liveActivity` when the app says which install it is: this install
 /// has a Live Activity running for this game, which announces goals itself.
+///
+/// Written under the activity's own event ID, which is the schedule's (TheSportsDB)
+/// ID when the app started it from a schedule row, and ESPN's when push-to-start did.
+/// The alert jobs hold the board's ESPN ID, so they check every ID the game goes by
+/// (`keys(installID:eventIDs:sandbox:)` with `EventAliasStore.ids(of:in:)`).
 enum LiveActivityInstallMarker {
     static func key(installID: String, eventID: String, sandbox: Bool) -> String {
         (sandbox ? "debug-" : "") + "LiveActivityInstall-\(installID)-\(eventID)"
+    }
+
+    /// The marker keys for each ID one game goes by.
+    static func keys(installID: String, eventIDs: Set<String>, sandbox: Bool) -> [String] {
+        eventIDs.sorted().map { key(installID: installID, eventID: $0, sandbox: sandbox) }
     }
 }
 
@@ -109,10 +119,14 @@ struct SoccerAlertJob: AsyncScheduledJob {
         guard !devices.isEmpty else { return }
         let followed = Set(devices.flatMap { $0.device.teams })
         let games = watchable.filter { followed.contains($0.strHomeTeam) || followed.contains($0.strAwayTeam) }
+        guard !games.isEmpty else { return }
+        // A running Live Activity may be registered under the schedule's ID for the game.
+        let aliases = await EventAliasStore.load(games.compactMap(\.idEvent), kv: kv, isDebug: isDebug)
 
         for game in games {
             guard let eventID = game.idEvent else { continue }
             let fixture = GameLinkFixture(game)
+            let gameIDs = EventAliasStore.ids(of: game, in: aliases)
             let stateKey = (isDebug ? "debug-" : "") + "SoccerAlertState-\(eventID)"
             let previous = try? await kv.getJSON(stateKey, as: SoccerAlertState.self)
             // Nothing left to say before kickoff once lineups are out, or after full time.
@@ -138,7 +152,10 @@ struct SoccerAlertJob: AsyncScheduledJob {
                             await group.next()
                             inFlight -= 1
                         }
-                        group.addTask { await deliver(alert, eventID: eventID, fixture: fixture, to: entry, kv: kv, apns: apns, logger: logger) }
+                        group.addTask {
+                            await deliver(alert, eventID: eventID, gameIDs: gameIDs, fixture: fixture,
+                                          to: entry, kv: kv, apns: apns, logger: logger)
+                        }
                         inFlight += 1
                     }
                 }
@@ -204,14 +221,17 @@ struct SoccerAlertJob: AsyncScheduledJob {
     }
 
     private static func deliver(
-        _ alert: SoccerAlert, eventID: String, fixture: GameLinkFixture?, to entry: Entry,
+        _ alert: SoccerAlert, eventID: String, gameIDs: Set<String>, fixture: GameLinkFixture?, to entry: Entry,
         kv: KeyValueStore, apns: APNSSending, logger: Logger
     ) async {
         let sandbox = entry.environment == .sandbox
         let device = entry.device
         if alert.kind == .goal {
-            let marker = LiveActivityInstallMarker.key(installID: device.installID, eventID: eventID, sandbox: sandbox)
-            if (try? await kv.exists(marker)) == true { return }
+            let markers = LiveActivityInstallMarker.keys(
+                installID: device.installID, eventIDs: gameIDs.union([eventID]), sandbox: sandbox
+            )
+            let found = (try? await kv.mget(markers)) ?? []
+            if found.contains(where: { $0 != nil }) { return }
         }
         let claim = (sandbox ? "debug-" : "") + "SoccerAlertSent-\(device.installID)-\(alert.id)"
         guard (try? await kv.setIfAbsent(claim, value: "1", ttl: 24 * 60 * 60)) == true else { return }
