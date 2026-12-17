@@ -408,6 +408,7 @@ struct ContentView: View {
             }
             #endif
             .onReceive(NotificationCenter.default.publisher(for: .openGameFromNotification), perform: openGameFromNotification)
+            .onAppear(perform: openPendingNotificationGame)
             .onReceive(NotificationCenter.default.publisher(for: .favoritesDidChange)) { _ in
                 // One-time activation signal — emitted here (app target) rather
                 // than in Favorites, which also compiles into watch/widget where
@@ -461,38 +462,73 @@ struct ContentView: View {
         #endif
     }
 
+    /// Browse › Fantasy (the Fantasy sidebar item on the Mac): `scoreline://fantasy`,
+    /// the App Store in-app event's link.
+    private func openFantasy() {
+        dismissSheetForNavigation()
+        #if os(macOS)
+        browseTeamPath = NavigationPath()
+        sidebarSelection = .fantasy
+        #else
+        browseTeamPath = NavigationPath([BrowseRoute.fantasy])
+        selectedTab = 2
+        #endif
+    }
+
+    /// A sheet would cover the screen a link opens. Onboarding stays: it has to finish.
+    private func dismissSheetForNavigation() {
+        if let sheetType, case .onboarding = sheetType { return }
+        sheetType = nil
+    }
+
     /// A tapped game notification opens that game, in one window only:
     /// the active one, or (on a cold launch, before any is active) the
     /// first to claim it a moment later.
     private func openGameFromNotification(_ note: Notification) {
         guard let eventID = note.userInfo?["eventID"] as? String else { return }
         let token = note.userInfo?["token"] as? String ?? eventID
+        openGame(eventID: eventID, fixture: note.userInfo?["fixture"] as? GameLinkFixture, token: token)
+    }
+
+    /// A notification tapped before this window was listening (a cold launch).
+    private func openPendingNotificationGame() {
+        guard let request = PendingGameOpen.take() else { return }
+        openGame(eventID: request.eventID, fixture: request.fixture, token: request.token)
+    }
+
+    /// Opens a game's detail from a notification, a Live Activity, a widget or a link.
+    ///
+    /// Live alerts and activities often carry an ESPN id that only the live feed shares,
+    /// while schedule rows carry TheSportsDB ids; `fixture` (the teams, from newer pushes
+    /// and from links) finds the game under its other id, including once it has finished.
+    /// A cold launch has neither feed yet, so the id gets a few seconds to resolve. One
+    /// that never does just leaves the Games tab showing, rather than "Game not found".
+    private func openGame(eventID: String, fixture: GameLinkFixture?, token: String) {
         let open = {
             guard SceneEventClaim.claim(token) else { return }
+            dismissSheetForNavigation()
             #if !os(macOS)
             selectedTab = 0
             #endif
-            // A cold launch has neither the schedule nor the live feed yet,
-            // and live alerts carry an ESPN id only the live feed shares:
-            // give the id a few seconds to resolve. One that never does (a
-            // finished live game) would show a bare "Game not found", so it
-            // just leaves the main window as it is.
             Task { @MainActor in
-                for attempt in 0..<16 {
-                    // Past the first couple of seconds (the live feed's turn), an id
-                    // still unknown may be an older game: ask the history once.
-                    if attempt == 4 {
-                        await viewModel.loadHistoricalGame(eventID: eventID)
-                    }
-                    if viewModel.game(forEventID: eventID) != nil {
+                var askedHistory = false
+                for attempt in 0..<24 {
+                    if let game = viewModel.game(forEventID: eventID, fixture: fixture) {
                         #if os(macOS)
-                        // Mac gives a notification tap its own detail window rather
-                        // than switching the main window's tab.
-                        openWindow(id: "game-detail", value: eventID)
+                        // Mac gives a game its own detail window rather than switching
+                        // the main window's page.
+                        openWindow(id: "game-detail", value: game.id)
                         #else
-                        spotlightGameID = eventID
+                        spotlightGameID = game.id
                         #endif
                         return
+                    }
+                    // Past the first couple of seconds (the live feed's turn), an id still
+                    // unknown may be an older game: ask the history once the schedule is in.
+                    if attempt >= 4, !askedHistory, viewModel.totalGames != nil {
+                        askedHistory = true
+                        await viewModel.loadHistoricalGame(eventID: eventID)
+                        continue
                     }
                     try? await Task.sleep(for: .milliseconds(500))
                 }
@@ -1105,16 +1141,18 @@ struct ContentView: View {
         }
     }
 
-    /// Routes an incoming universal link (shared game / World Cup bracket). Reuses
-    /// the same `spotlightGameID` deep-open mechanism Spotlight uses, so a shared
-    /// game pushes its detail on the Games tab. The bracket route surfaces World
-    /// Cup content (full hub-screen routing would need threading DayPage's
-    /// `worldCupHubPresented` binding up to here).
+    /// Routes an incoming link: a widget or Live Activity tap (`scoreline://game/<id>`,
+    /// and `sportscal://` from widgets built before 3.6), the App Store event's
+    /// `scoreline://fantasy`, or a universal link (shared game / World Cup bracket).
+    /// The bracket route surfaces World Cup content (full hub-screen routing would need
+    /// threading DayPage's `worldCupHubPresented` binding up to here).
     private func handleDeepLink(_ url: URL) {
-        switch DeepLink.parse(url) {
-        case .game(let idEvent):
-            spotlightGameID = idEvent
-            selectedTab = 0
+        switch AppLink.parse(url) {
+        case .game(let id, let fixture):
+            // One window per tap: every open window hears the URL.
+            openGame(eventID: id, fixture: fixture, token: "link-\(url.absoluteString)-\(Date().timeIntervalSince1970.rounded())")
+        case .fantasy:
+            openFantasy()
         case .worldCupBracket:
             storage.shouldShowWorldCup = true
             storage.recomputeEnabledSports()

@@ -54,7 +54,39 @@ enum SceneEventClaim {
     }
 }
 
+/// A tapped game notification, kept until a window takes it. On a cold launch the
+/// tap arrives before any window subscribes to `.openGameFromNotification`, and a
+/// posted notification nobody hears is gone; the first window to appear picks
+/// this up instead.
+@MainActor
+enum PendingGameOpen {
+    struct Request {
+        let eventID: String
+        let fixture: GameLinkFixture?
+        let token: String
+        let at: Date
+    }
+
+    private(set) static var request: Request?
+
+    static func set(_ request: Request) { self.request = request }
+
+    /// The waiting request, if it's recent (a stale one would yank a later launch
+    /// to an old game). Taking it clears it.
+    static func take(now: Date = Date()) -> Request? {
+        defer { request = nil }
+        guard let request, now.timeIntervalSince(request.at) < 60 else { return nil }
+        return request
+    }
+}
+
 extension GameViewModel {
+    /// The game a link, notification or Live Activity names: by id in the live feed
+    /// or the schedule, else by its fixture (the same game under its other id).
+    func game(forEventID id: String, fixture: GameLinkFixture?) -> Game? {
+        GameLinkResolver.game(id: id, fixture: fixture, live: allLiveEvents, schedule: totalGames ?? [])
+    }
+
     /// The game a notification, Spotlight result or link names. Alerts sent from
     /// live data carry the ESPN id, which only the live copy shares; schedule rows
     /// for TheSportsDB leagues carry TheSportsDB ids.

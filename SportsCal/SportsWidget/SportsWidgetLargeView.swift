@@ -107,8 +107,7 @@ struct SportsWidgetLargeView: View {
     }
 
     private var widgetDeepLink: URL? {
-        guard let game = entry.game?.first, let id = game.idEvent else { return nil }
-        return URL(string: "sportscal://game/\(id)")
+        entry.game?.first.flatMap(AppLink.gameURL(for:))
     }
 
     @ViewBuilder

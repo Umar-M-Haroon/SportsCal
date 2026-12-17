@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import SportsCalModel
 
 /// A route an inbound universal link can open.
 enum DeepLinkRoute: Equatable {
@@ -54,20 +55,14 @@ enum DeepLink {
         !id.isEmpty && id.count <= 12 && id.allSatisfy(\.isASCIIDigit)
     }
 
-    /// Parse an inbound link into a route, or nil if it isn't one of ours. Host is
-    /// not checked — the OS only delivers links for our associated domain, so this
-    /// also tolerates staging/alternate hosts.
+    /// The shareable route an inbound link names, or nil. The app routes links with
+    /// `AppLink.parse` (which also reads `scoreline://` and the fantasy link); this is
+    /// its share-link subset.
     static func parse(_ url: URL) -> DeepLinkRoute? {
-        let parts = url.pathComponents.filter { $0 != "/" }
-        switch parts.first {
-        case "g":
-            guard parts.count >= 2, !parts[1].isEmpty else { return nil }
-            return .game(idEvent: parts[1])
-        case "wc":
-            guard parts.count >= 2, parts[1] == "bracket" else { return nil }
-            return .worldCupBracket
-        default:
-            return nil
+        switch AppLink.parse(url) {
+        case .game(let id, _): return .game(idEvent: id)
+        case .worldCupBracket: return .worldCupBracket
+        case .fantasy, .none: return nil
         }
     }
 }

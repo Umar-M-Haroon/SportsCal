@@ -64,6 +64,7 @@ struct NotificationManager {
 
         notiContent.sound = .default
         notiContent.categoryIdentifier = NotificationType.gameReminder.rawValue
+        notiContent.userInfo = tapUserInfo(for: item)
 
         // Ensure interval is positive
         guard interval > 0 else {
@@ -100,6 +101,7 @@ struct NotificationManager {
         notiContent.body = "\(item.strAwayTeam) \(awayScore) - \(item.strHomeTeam) \(homeScore)"
         notiContent.sound = .default
         notiContent.categoryIdentifier = NotificationType.finalScore.rawValue
+        notiContent.userInfo = tapUserInfo(for: item, type: .finalScore)
 
         let notificationIdentifier = "\(item.idEvent ?? UUID().uuidString)_final"
         // Fire immediately when called
@@ -112,6 +114,15 @@ struct NotificationManager {
                 AppLogger.notifications.info("Successfully added final score notification")
             }
         }
+    }
+
+    /// What a tap needs to open the game (`GameNotificationTap`): its id and fixture.
+    /// Reminders scheduled before 3.6 have neither and just open the app.
+    static func tapUserInfo(for game: Game, type: NotificationType = .gameReminder) -> [AnyHashable: Any] {
+        guard let eventID = game.idEvent, !eventID.isEmpty else { return [:] }
+        var info: [AnyHashable: Any] = ["eventID": eventID, "type": type.rawValue]
+        for (key, value) in GameLinkFixture(game).payload { info[key] = value }
+        return info
     }
 
     /// Identifier of a race weekend's per-session reminder ("<id>_session_ss").
@@ -224,6 +235,7 @@ enum TeamAlertScheduler {
                 content.body = "\(item.game.eventTitle()) is about to begin"
                 content.sound = .default
                 content.categoryIdentifier = NotificationType.gameReminder.rawValue
+                content.userInfo = NotificationManager.tapUserInfo(for: item.game)
                 // Re-adding under the same identifier replaces the request, which
                 // retimes it when a game is rescheduled.
                 let interval = item.date.addingTimeInterval(-60).timeIntervalSince(now)

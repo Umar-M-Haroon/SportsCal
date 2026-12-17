@@ -394,8 +394,7 @@ struct TeamFixtureEntryView: View {
     }
 
     private var deepLink: URL? {
-        guard let id = entry.game?.idEvent else { return nil }
-        return URL(string: "sportscal://game/\(id)")
+        entry.game.flatMap(AppLink.gameURL(for:))
     }
 
     private var versus: String { entry.isHome ? "vs" : "@" }
@@ -732,7 +731,7 @@ struct TeamFixtureEntryView: View {
                     .foregroundStyle(WidgetTokens.inkSoft)
             } else {
                 ForEach(entry.upcoming) { game in
-                    if let id = game.idEvent, let url = URL(string: "sportscal://game/\(id)") {
+                    if let url = AppLink.gameURL(for: game) {
                         Link(destination: url) { upcomingRow(game) }
                     } else {
                         upcomingRow(game)

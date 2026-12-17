@@ -106,13 +106,12 @@ struct SportsWidgetMediumView: View {
     }
 
     private var widgetDeepLink: URL? {
-        guard let game = entry.game?.first, let id = game.idEvent else { return nil }
-        return URL(string: "sportscal://game/\(id)")
+        entry.game?.first.flatMap(AppLink.gameURL(for:))
     }
 
     @ViewBuilder
     private func gameCellView(game: Game) -> some View {
-        if let id = game.idEvent, let url = URL(string: "sportscal://game/\(id)") {
+        if let url = AppLink.gameURL(for: game) {
             Link(destination: url) { cellContent(game: game) }
         } else {
             cellContent(game: game)

@@ -228,11 +228,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             return
         }
 
-        // Handle deep linking based on notification type
-        if let eventID = userInfo["eventID"] as? String {
-            // Post notification to open specific game
-            NotificationCenter.default.post(name: .openGameFromNotification, object: nil, userInfo: ["eventID": eventID, "token": response.notification.request.identifier])
-        }
+        // Open the game: every game notification (server alerts, local reminders) carries
+        // `eventID`, and newer ones its fixture too.
+        GameNotificationTap.open(userInfo: userInfo, token: response.notification.request.identifier)
 
         completionHandler()
     }
@@ -304,11 +302,26 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             return
         }
 
-        if let eventID = userInfo["eventID"] as? String {
-            NotificationCenter.default.post(name: .openGameFromNotification, object: nil, userInfo: ["eventID": eventID, "token": response.notification.request.identifier])
-        }
+        // Open the game: every game notification (server alerts, local reminders) carries
+        // `eventID`, and newer ones its fixture too.
+        GameNotificationTap.open(userInfo: userInfo, token: response.notification.request.identifier)
 
         completionHandler()
     }
 }
 #endif
+
+/// Hands a tapped game notification to the windows: parked for a window that hasn't
+/// appeared yet (cold launch), and posted for the ones already listening.
+enum GameNotificationTap {
+    static func open(userInfo: [AnyHashable: Any], token: String) {
+        guard let eventID = userInfo["eventID"] as? String, !eventID.isEmpty else { return }
+        let fixture = GameLinkFixture(payload: userInfo)
+        Task { @MainActor in
+            PendingGameOpen.set(.init(eventID: eventID, fixture: fixture, token: token, at: Date()))
+            var info: [String: Any] = ["eventID": eventID, "token": token]
+            if let fixture { info["fixture"] = fixture }
+            NotificationCenter.default.post(name: .openGameFromNotification, object: nil, userInfo: info)
+        }
+    }
+}

@@ -2030,6 +2030,8 @@ struct LiveSportActivityWidget: Widget {
                 // System chrome (the lock-screen dismiss/action control) follows the
                 // Themes accent.
                 .activitySystemActionForegroundColor(WidgetTokens.accent)
+                // A tap opens the game (Lock Screen, banner, StandBy, CarPlay, Watch).
+                .widgetURL(Self.gameURL(context.attributes))
         } dynamicIsland: { context in
             Self.island(context, style: publishedLiveActivityStyle())
         }
@@ -2352,6 +2354,20 @@ struct LiveSportActivityWidget: Widget {
         // The leading team's colour on the island's outline; the Themes accent
         // when level or for races, tennis and activities without colours.
         .keylineTint(keyline(context))
+        // A tap on any island presentation (compact, minimal, expanded) opens the game.
+        .widgetURL(gameURL(context.attributes))
+    }
+
+    /// The game the activity follows: `scoreline://game/<id>` with its teams, so the
+    /// app finds it whichever id the activity was started with (ESPN from the live
+    /// feed, TheSportsDB from the schedule) and after it has finished. Golf and race
+    /// activities name a series or a followed player instead of an opponent, so their
+    /// link carries the id alone. Nil (a plain app launch) without an id.
+    static func gameURL(_ attributes: LiveSportActivityAttributes) -> URL? {
+        let hasOpponents = attributes.sportType.map { $0 != .golf && $0 != .racing } ?? true
+        let fixture = hasOpponents && !attributes.homeTeam.isEmpty && !attributes.awayTeam.isEmpty
+            ? GameLinkFixture(home: attributes.homeTeam, away: attributes.awayTeam) : nil
+        return AppLink.gameURL(id: attributes.eventID, fixture: fixture)
     }
 
     static func keyline(_ context: ActivityViewContext<LiveSportActivityAttributes>) -> Color {
@@ -2634,6 +2650,7 @@ extension StylePreviewWidget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveSportActivityAttributes.self) { context in
             ActivityContentView(attributes: context.attributes, state: context.state, style: Self.style)
+                .widgetURL(LiveSportActivityWidget.gameURL(context.attributes))
         } dynamicIsland: { context in
             LiveSportActivityWidget.island(context, style: Self.style)
         }
