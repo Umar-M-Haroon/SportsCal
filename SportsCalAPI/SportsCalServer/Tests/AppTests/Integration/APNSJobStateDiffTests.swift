@@ -53,8 +53,10 @@ final class APNSJobStateDiffTests: XCTestCase {
         let game = TestGameFactory.make(idEvent: "e1", strHomeTeam: "A", strAwayTeam: "B", intHomeScore: "7", intAwayScore: "3", strStatus: "in", strProgress: "2Q")
         try await seedLiveScore([game])
 
-        // Prime the cache so the job sees "same state" on its first run.
-        let state = ContentState(homeScore: 7, awayScore: 3, status: "in", progress: "2Q")
+        // Prime the cache so the job sees "same state" on its first run. Team sports
+        // carry a Momentum history; a cached state without one gets it seeded once.
+        let state = ContentState(homeScore: 7, awayScore: 3, status: "in", progress: "2Q",
+                                 momentum: .advancing(nil, homeScore: 7, awayScore: 3, homeWinPct: nil))
         try await kv.setJSON(eventStateKey("e1"), value: state, ttl: nil)
 
         try await runJob()
