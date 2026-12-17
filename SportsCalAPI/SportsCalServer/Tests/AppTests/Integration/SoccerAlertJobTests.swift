@@ -81,6 +81,20 @@ final class SoccerAlertJobTests: XCTestCase {
         XCTAssertTrue(apns.recorded.allSatisfy { $0.alertTitle == "Full-time" })
     }
 
+    func testAlertCarriesTheGameIDAndFixture() async throws {
+        // The app finds the game by this fixture once the ESPN id has left its live feed.
+        try await register("liv-fan", token: "tokA", teams: ["Liverpool"])
+        try await run(detail())
+        try await run(detail(away: 1, events: [goal]))
+        let send = try XCTUnwrap(apns.recorded.first)
+        XCTAssertEqual(send.alertEventID, "401879276")
+        let fixture = try XCTUnwrap(send.alertOptions?.fixture)
+        XCTAssertEqual(fixture.home, "AFC Bournemouth")
+        XCTAssertEqual(fixture.away, "Liverpool")
+        XCTAssertEqual(fixture.league, "4328")
+        XCTAssertNotNil(fixture.kickoff)
+    }
+
     func testRunningLiveActivityTakesTheGoalButNotFullTime() async throws {
         try await register("liv-fan", token: "tokA", teams: ["Liverpool"])
         try await kv.setString(LiveActivityInstallMarker.key(installID: "liv-fan", eventID: "401879276", sandbox: false),

@@ -2,6 +2,7 @@ import Foundation
 import Vapor
 import APNSCore
 import VaporAPNS
+import SportsCalModel
 
 /// Alert content attached to a Live Activity update so iOS surfaces a banner +
 /// plays the notification sound/haptic — i.e. the phone vibrates on the lock
@@ -169,14 +170,33 @@ struct AlertOptions: Sendable, Equatable {
     var athleteID: String? = nil
     /// `apns-collapse-id` (at most 64 bytes): an APNS redelivery replaces rather than repeats.
     var collapseID: String? = nil
+    /// The game's teams, league and start. `eventID` is the live board's ESPN id, which the
+    /// app no longer holds once the game leaves its live feed; the fixture finds the
+    /// schedule row (TheSportsDB id) instead (`GameLinkResolver` in the model).
+    var fixture: GameLinkFixture? = nil
 }
 
 /// Custom keys on a plain alert, read by the app's notification tap handler.
-struct AlertPayload: Codable, Sendable {
+/// New keys are optional and additive: older apps ignore them.
+struct AlertPayload: Codable, Sendable, Equatable {
     let eventID: String
     let type: String
     var ruleID: String? = nil
     var athleteID: String? = nil
+    // `GameLinkFixture.PayloadKey`: the fixture, for finding the game under its other id.
+    var home: String? = nil
+    var away: String? = nil
+    var league: String? = nil
+    /// Unix seconds.
+    var kickoff: Int? = nil
+}
+
+extension AlertPayload {
+    init(eventID: String, type: String, options: AlertOptions) {
+        self.init(eventID: eventID, type: type, ruleID: options.ruleID, athleteID: options.athleteID,
+                  home: options.fixture?.home, away: options.fixture?.away, league: options.fixture?.league,
+                  kickoff: options.fixture?.kickoff.map { Int($0.timeIntervalSince1970) })
+    }
 }
 
 /// Production implementation that delegates to `VaporAPNS`. Picks the APNS
@@ -292,7 +312,7 @@ final class VaporAPNSSending: APNSSending {
             expiration: .timeIntervalSince1970InSeconds(Int(Date().timeIntervalSince1970) + 15 * 60),
             priority: .immediately,
             topic: appID,
-            payload: AlertPayload(eventID: eventID, type: type, ruleID: options.ruleID, athleteID: options.athleteID),
+            payload: AlertPayload(eventID: eventID, type: type, options: options),
             sound: .default,
             threadID: eventID,
             category: options.category

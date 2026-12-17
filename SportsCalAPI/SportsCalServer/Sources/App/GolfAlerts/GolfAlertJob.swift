@@ -98,6 +98,7 @@ struct GolfAlertJob: AsyncScheduledJob {
 
         for tournament in tournaments {
             guard let eventID = tournament.idEvent else { continue }
+            let fixture = GameLinkFixture(tournament)
             let stateKey = (isDebug ? "debug-" : "") + "GolfAlertState-\(eventID)"
             let previous = try? await kv.getJSON(stateKey, as: GolfAlertState.self)
             // A finished tournament has nothing left to say once its winner has gone out
@@ -125,7 +126,7 @@ struct GolfAlertJob: AsyncScheduledJob {
                             await group.next()
                             inFlight -= 1
                         }
-                        group.addTask { await deliver(alert, eventID: eventID, to: entry, kv: kv, apns: apns, logger: logger) }
+                        group.addTask { await deliver(alert, eventID: eventID, fixture: fixture, to: entry, kv: kv, apns: apns, logger: logger) }
                         inFlight += 1
                     }
                 }
@@ -168,7 +169,7 @@ struct GolfAlertJob: AsyncScheduledJob {
     }
 
     private static func deliver(
-        _ alert: GolfAlert, eventID: String, to entry: Entry,
+        _ alert: GolfAlert, eventID: String, fixture: GameLinkFixture?, to entry: Entry,
         kv: KeyValueStore, apns: APNSSending, logger: Logger
     ) async {
         let sandbox = entry.environment == .sandbox
@@ -180,7 +181,8 @@ struct GolfAlertJob: AsyncScheduledJob {
             _ = try await sendWithEnvironmentFallback(primary: entry.environment) { environment in
                 try await apns.sendAlert(
                     deviceToken: device.token, appID: appID, title: alert.title, body: alert.body,
-                    eventID: eventID, type: "golf_\(alert.kind.rawValue)", environment: environment
+                    eventID: eventID, type: "golf_\(alert.kind.rawValue)",
+                    options: AlertOptions(fixture: fixture), environment: environment
                 )
             }
         }

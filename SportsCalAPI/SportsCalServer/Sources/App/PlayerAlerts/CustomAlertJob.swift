@@ -326,6 +326,7 @@ struct CustomAlertJob: AsyncScheduledJob {
             try? await kv.setJSON(stateKey, value: state, ttl: CustomAlertGameState.ttl)
         }
         guard !alertsByDevice.isEmpty else { return }
+        let fixture = GameLinkFixture(game)
 
         await withTaskGroup(of: Void.self) { group in
             var inFlight = 0
@@ -335,7 +336,7 @@ struct CustomAlertJob: AsyncScheduledJob {
                     await group.next()
                     inFlight -= 1
                 }
-                group.addTask { await deliver(alerts, eventID: eventID, to: entry, kv: kv, apns: apns, logger: logger) }
+                group.addTask { await deliver(alerts, eventID: eventID, fixture: fixture, to: entry, kv: kv, apns: apns, logger: logger) }
                 inFlight += 1
             }
         }
@@ -527,7 +528,7 @@ struct CustomAlertJob: AsyncScheduledJob {
     /// One device's alerts for one game, in order: muted ones skipped, each claimed
     /// once, at most `CustomAlertNotification.maxPerDevicePerGame` a game.
     static func deliver(
-        _ alerts: [CustomAlert], eventID: String, to entry: Entry,
+        _ alerts: [CustomAlert], eventID: String, fixture: GameLinkFixture? = nil, to entry: Entry,
         kv: KeyValueStore, apns: APNSSending, logger: Logger
     ) async {
         let sandbox = entry.sandbox
@@ -558,7 +559,7 @@ struct CustomAlertJob: AsyncScheduledJob {
                 ? CustomAlertNotification.gameCategory : CustomAlertNotification.category
             let options = AlertOptions(
                 category: category, ruleID: alert.ruleID, athleteID: alert.athleteID,
-                collapseID: collapseID(for: claim)
+                collapseID: collapseID(for: claim), fixture: fixture
             )
             switch await send(alert, eventID: eventID, options: options, to: entry, apns: apns, logger: logger) {
             case .sent, .failed:

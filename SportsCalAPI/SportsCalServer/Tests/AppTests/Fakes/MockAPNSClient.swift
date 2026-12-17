@@ -18,6 +18,7 @@ final class MockAPNSClient: APNSSending, @unchecked Sendable {
         let environment: APNSEnvironment
         var alertType: String? = nil
         var alertOptions: AlertOptions? = nil
+        var alertEventID: String? = nil
     }
 
     private let lock = NSLock()
@@ -154,7 +155,8 @@ final class MockAPNSClient: APNSSending, @unchecked Sendable {
             timestamp: 0,
             environment: environment,
             alertType: type,
-            alertOptions: options
+            alertOptions: options,
+            alertEventID: eventID
         ))
         return APNSSendResult(kind: .alert, deviceToken: deviceToken, appID: appID, timestamp: 0, topic: appID)
     }

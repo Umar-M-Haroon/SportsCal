@@ -573,7 +573,19 @@ final class CustomAlertJobTests: XCTestCase {
                               CustomAlertNotification.ruleIDKey: "r", CustomAlertNotification.athleteIDKey: "a"])
         let plain = try JSONEncoder().encode(AlertPayload(eventID: "1", type: "soccer_goal"))
         let plainKeys = try XCTUnwrap(try JSONSerialization.jsonObject(with: plain) as? [String: String])
-        XCTAssertEqual(plainKeys, ["eventID": "1", "type": "soccer_goal"], "Soccer/golf payloads unchanged")
+        XCTAssertEqual(plainKeys, ["eventID": "1", "type": "soccer_goal"], "No fixture, no fixture keys")
+    }
+
+    func testAlertPayloadCarriesTheFixtureTheAppReads() throws {
+        let kickoff = Date(timeIntervalSince1970: 1_800_000_000)
+        let options = AlertOptions(ruleID: "r", fixture: GameLinkFixture(home: "Arsenal", away: "Chelsea", league: "4328", kickoff: kickoff))
+        let data = try JSONEncoder().encode(AlertPayload(eventID: "401", type: CustomAlertNotification.gameType, options: options))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any])
+        // Top-level string eventID, as the app's tap handler reads it.
+        XCTAssertEqual(json[CustomAlertNotification.eventIDKey] as? String, "401")
+        XCTAssertEqual(json[GameLinkFixture.PayloadKey.kickoff] as? Int, 1_800_000_000)
+        // The app's own reader recovers the fixture.
+        XCTAssertEqual(GameLinkFixture(payload: json), options.fixture)
     }
 }
 
