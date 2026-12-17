@@ -182,7 +182,7 @@ extension WhatsNewRelease {
         features.append(WhatsNewFeature(
             id: "big-games-auto",
             title: "Big Games, Automatically",
-            subtitle: "Turn on Thursday, Sunday and Monday night football, or the playoffs, in Settings › Notifications, and each game starts its own Live Activity. No team to follow needed.",
+            subtitle: "In Settings › Notifications › Big Games, turn on the NFL playoffs, the College Football Playoff, or Thursday, Sunday and Monday night football, and each game starts its own Live Activity. No team to follow needed.",
             systemImage: "moon.stars.fill",
             tint: .indigo
         ))
