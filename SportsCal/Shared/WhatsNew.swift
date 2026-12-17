@@ -90,6 +90,7 @@ enum WhatsNewDestination: String, Hashable {
 extension WhatsNewRelease {
     /// Newest first.
     static let all: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "3.6", features: release36),
         WhatsNewRelease(version: "3.5", features: release35),
         WhatsNewRelease(version: "3.3", features: [
             WhatsNewFeature(
@@ -152,6 +153,57 @@ extension WhatsNewRelease {
 
 extension WhatsNewRelease {
     /// 3.5. 3.4 shipped without notes, so its themes and custom alerts get a line too.
+    static var release36: [WhatsNewFeature] {
+        var features = [
+            WhatsNewFeature(
+                id: "playoff-brackets",
+                title: "Playoff Brackets",
+                subtitle: "The NFL playoffs and the College Football Playoff, seeded and filled in live. Find them in each league's hub, or under Playoff Picture in Browse.",
+                systemImage: "trophy.fill",
+                tint: Color.app(.nfl)
+            ),
+            WhatsNewFeature(
+                id: "fantasy-playoffs",
+                title: "Fantasy Playoffs",
+                subtitle: "This week's matchup sits at the top of Fantasy: live totals, projections, who's still to play, and whether you're through.",
+                systemImage: "football.fill",
+                tint: .brown,
+                action: .open(.fantasy, title: "Open Fantasy")
+            ),
+            WhatsNewFeature(
+                id: "follow-game",
+                title: "Follow Any Game",
+                subtitle: "With Scoreline Pro, tap the bell on any game for alerts when it starts, gets close, goes to overtime and ends.",
+                systemImage: "bell.badge.fill",
+                tint: .purple
+            ),
+        ]
+        #if os(iOS)
+        features.append(WhatsNewFeature(
+            id: "big-games-auto",
+            title: "Big Games, Automatically",
+            subtitle: "Turn on Thursday, Sunday and Monday night football, or the playoffs, in Settings › Notifications, and each game starts its own Live Activity. No team to follow needed.",
+            systemImage: "moon.stars.fill",
+            tint: .indigo
+        ))
+        features.append(WhatsNewFeature(
+            id: "live-activity-styles-36",
+            title: "Momentum & Team Colours",
+            subtitle: "Two new Scoreline Pro Live Activity styles: a live momentum line of the game so far, and a card in both teams' colours. Tap any Live Activity or alert to jump straight to the game.",
+            systemImage: "chart.line.uptrend.xyaxis",
+            tint: .orange
+        ))
+        #endif
+        features.append(WhatsNewFeature(
+            id: "settings-36",
+            title: "A Simpler Settings",
+            subtitle: "Settings is now a short list of pages — Sports & Leagues, Notifications, Appearance and more — so everything is easier to find.",
+            systemImage: "gearshape.fill",
+            tint: .gray
+        ))
+        return features
+    }
+
     static var release35: [WhatsNewFeature] {
         var features = [
             WhatsNewFeature(
