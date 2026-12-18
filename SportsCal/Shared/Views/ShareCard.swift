@@ -67,6 +67,19 @@ struct ShareCardModel {
     var url: URL?
     /// "Chiefs 27–20 Bills · Final" — the share sheet's subject and message lead.
     var summary: String
+    /// The playoff round a team game belongs to ("AFC Divisional Round", "CFP
+    /// Semifinal · Orange Bowl"); nil for every other game.
+    var round: PlayoffRound?
+
+    struct PlayoffRound: Equatable {
+        /// "AFC Divisional Round", "CFP Semifinal · Orange Bowl", "Super Bowl LX".
+        var label: String
+        /// The title game: its winner is the champion rather than advancing.
+        var isFinal: Bool
+    }
+
+    /// The telemetry `kind`: a playoff game's card or an ordinary one.
+    var telemetryKind: String { round == nil ? "game" : "playoff_game" }
 
     /// The share message: the summary, then the link.
     var message: String {
@@ -88,7 +101,7 @@ struct ShareCardModel {
     var sportKey: String { sport?.rawValue ?? "unknown" }
 
     init(sport: SportType?, leagueName: String, phase: Phase, statusText: String,
-         content: Content, url: URL?, summary: String) {
+         content: Content, url: URL?, summary: String, round: PlayoffRound? = nil) {
         self.sport = sport
         self.leagueName = leagueName
         self.phase = phase
@@ -96,6 +109,7 @@ struct ShareCardModel {
         self.content = content
         self.url = url
         self.summary = summary
+        self.round = round
     }
 
     init(game: Game, homeTeam: Team? = nil, awayTeam: Team? = nil,
@@ -108,7 +122,8 @@ struct ShareCardModel {
 
         let content: Content
         let statusText: String
-        let summary: String
+        var summary: String
+        var round: PlayoffRound?
 
         if game.isRace {
             (content, statusText, summary) = Self.race(game, phase: phase, standings: f1Standings, now: now)
@@ -119,9 +134,77 @@ struct ShareCardModel {
         } else {
             (content, statusText, summary) = Self.matchup(game, home: homeTeam, away: awayTeam, sport: sport,
                                                            phase: phase, now: now)
+            round = Self.playoffRound(for: game)
+            if let round {
+                summary += " · \(round.label)"
+                if phase == .final, case .matchup(let first, let second) = content,
+                   let winner = [first, second].first(where: \.isWinner) {
+                    summary += round.isFinal ? " · \(winner.name) are champions" : " · \(winner.name) advance"
+                }
+            }
         }
         self.init(sport: sport, leagueName: leagueName, phase: phase, statusText: statusText,
-                  content: content, url: url, summary: summary)
+                  content: content, url: url, summary: summary, round: round)
+    }
+
+    // MARK: Playoff rounds
+
+    /// The NFL playoff or College Football Playoff round `game` is played in, read
+    /// from ESPN's note headline (`playoff.seriesTitle`: "AFC Divisional Playoffs",
+    /// "College Football Playoff Semifinal at the Orange Bowl …") — the same text
+    /// the server's bracket builder sorts rounds by. Other leagues: nil.
+    static func playoffRound(for game: Game) -> PlayoffRound? {
+        guard let kind = PlayoffFollow.kind(for: game) else { return nil }
+        let headline = game.playoff?.seriesTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let lower = headline.lowercased()
+        switch kind {
+        case .nfl:
+            let upper = headline.uppercased()
+            let conference = upper.hasPrefix("AFC") ? "AFC " : (upper.hasPrefix("NFC") ? "NFC " : "")
+            if lower.contains("super bowl") {
+                // "Super Bowl LX" as ESPN names it; drop any sponsor tail.
+                let name = headline.components(separatedBy: " - ").first ?? headline
+                return PlayoffRound(label: name, isFinal: true)
+            }
+            if lower.contains("wild card") || lower.contains("wild-card") {
+                return PlayoffRound(label: conference + "Wild Card Round", isFinal: false)
+            }
+            if lower.contains("divisional") {
+                return PlayoffRound(label: conference + "Divisional Round", isFinal: false)
+            }
+            if lower.contains("championship") {
+                return PlayoffRound(label: conference + "Championship", isFinal: false)
+            }
+            return PlayoffRound(label: "Playoffs", isFinal: false)
+        case .cfp:
+            let stage: String
+            var isFinal = false
+            if lower.contains("national championship") {
+                stage = "CFP National Championship"
+                isFinal = true
+            } else if lower.contains("semifinal") {
+                stage = "CFP Semifinal"
+            } else if lower.contains("quarterfinal") {
+                stage = "CFP Quarterfinal"
+            } else if lower.contains("first round") {
+                stage = "CFP First Round"
+            } else {
+                stage = "College Football Playoff"
+            }
+            guard !isFinal, let bowl = bowlName(in: headline) else {
+                return PlayoffRound(label: stage, isFinal: isFinal)
+            }
+            return PlayoffRound(label: "\(stage) · \(bowl)", isFinal: false)
+        }
+    }
+
+    /// "Rose Bowl" out of "… at the Rose Bowl Presented by Prudential".
+    static func bowlName(in headline: String) -> String? {
+        guard let at = headline.range(of: " at the ", options: .caseInsensitive) else { return nil }
+        let tail = headline[at.upperBound...]
+        guard let bowl = tail.range(of: "Bowl", options: .caseInsensitive) else { return nil }
+        let name = tail[..<bowl.upperBound].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty || name.count > 30 ? nil : name
     }
 
     // MARK: Phase and dates
@@ -494,6 +577,9 @@ struct ShareCardView: View {
 
     private func matchup(_ first: ShareCardModel.Side, _ second: ShareCardModel.Side) -> some View {
         VStack(spacing: 22) {
+            if let round = model.round {
+                roundBanner(round)
+            }
             HStack(alignment: .top, spacing: 0) {
                 teamColumn(first, dimmed: model.phase == .final && second.isWinner)
                     .frame(maxWidth: .infinity)
@@ -510,10 +596,46 @@ struct ShareCardView: View {
         }
     }
 
+    /// A playoff game's round, above the teams: "🏆 AFC DIVISIONAL ROUND".
+    private func roundBanner(_ round: ShareCardModel.PlayoffRound) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: "trophy.fill")
+                .font(.system(size: 13, weight: .bold))
+            Text(round.label.uppercased())
+                .font(.system(size: 14, weight: .heavy))
+                .tracking(1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(glowColor.opacity(0.28), in: Capsule())
+        .overlay(Capsule().strokeBorder(glowColor.opacity(0.6), lineWidth: 1))
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Under a playoff winner's logo: "ADVANCES", or "CHAMPIONS" after the title game.
+    @ViewBuilder
+    private func advanceTag(_ side: ShareCardModel.Side) -> some View {
+        if let round = model.round, model.phase == .final, side.isWinner {
+            Text(round.isFinal ? "CHAMPIONS" : "ADVANCES")
+                .font(.system(size: 11, weight: .black))
+                .tracking(1)
+                .foregroundStyle(.black.opacity(0.85))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(side.color.mix(with: .white, by: 0.15), in: Capsule())
+        }
+    }
+
     private func teamColumn(_ side: ShareCardModel.Side, dimmed: Bool) -> some View {
         VStack(spacing: 10) {
             logo(side)
                 .frame(width: 104, height: 104)
+                .overlay(alignment: .bottom) {
+                    advanceTag(side).offset(y: 8)
+                }
             Text(side.code)
                 .font(.system(size: 30, weight: .black))
                 .foregroundStyle(side.color)
@@ -737,6 +859,20 @@ struct ShareCardView: View {
     // MARK: Footer
 
     private var footer: some View {
+        ShareCardBrandFooter(link: model.footerLink, accent: accent)
+            .padding(.top, 18)
+    }
+}
+
+/// The Scoreline mark and a link back (the game's page, or sportscal.app), at the
+/// foot of every share card so a shared image leads to the app.
+struct ShareCardBrandFooter: View {
+    var link: String
+    var accent: Color
+    /// A quiet "Free on the App Store" line under the name.
+    var showsStoreLine: Bool = false
+
+    var body: some View {
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 4)
                 .fill(accent)
@@ -746,17 +882,23 @@ struct ShareCardView: View {
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.white)
                 }
-            Text("Scoreline")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(ink.opacity(0.85))
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Scoreline")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.85))
+                if showsStoreLine {
+                    Text("Free on the App Store")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.38))
+                }
+            }
             Spacer(minLength: 8)
-            Text(model.footerLink)
+            Text(link)
                 .font(.system(size: 12, weight: .medium).monospaced())
-                .foregroundStyle(inkFaint)
+                .foregroundStyle(Color.white.opacity(0.38))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
-        .padding(.top, 18)
     }
 }
 
@@ -789,7 +931,13 @@ enum ShareCardRenderer {
     /// Renders the card to a 1080×1350 PNG plus a preview image.
     @MainActor
     static func render(_ model: ShareCardModel, logos: [URL: Image], accent: Color) -> (png: Data, preview: Image)? {
-        let renderer = ImageRenderer(content: ShareCardView(model: model, logos: logos, accent: accent))
+        render(ShareCardView(model: model, logos: logos, accent: accent))
+    }
+
+    /// Renders any card view at the share scale to an opaque PNG plus a preview image.
+    @MainActor
+    static func render(_ view: some View) -> (png: Data, preview: Image)? {
+        let renderer = ImageRenderer(content: view)
         renderer.scale = ShareCardView.renderScale
         renderer.isOpaque = true
         guard let cgImage = renderer.cgImage, let png = pngData(cgImage) else { return nil }
@@ -814,12 +962,14 @@ nonisolated struct ShareCardImage: Transferable, Sendable {
     let fileName: String
     let sport: String
     let phase: String
+    /// "game", "playoff_game" or "bracket".
+    var kind: String = "game"
     let once = ShareOnceFlag()
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .png) { card in
             if card.once.claim() {
-                let fields = ["sport": card.sport, "state": card.phase]
+                let fields = ["sport": card.sport, "state": card.phase, "kind": card.kind]
                 await MainActor.run {
                     MonetizationTelemetry.record(MonetizationTelemetry.Event.shareCardShared, fields)
                 }
@@ -865,7 +1015,7 @@ struct ShareCardButton: View {
     /// Re-render when anything the card shows changes (live score, clock, leaderboard).
     private var renderKey: String {
         [game.idEvent, game.intHomeScore, game.intAwayScore, game.strStatus, game.strProgress,
-         game.lastPlay, game.resolvedLeaderboard.prefix(5).map { "\($0.name)\($0.score)" }.joined(),
+         game.lastPlay, game.playoff?.seriesTitle, game.resolvedLeaderboard.prefix(5).map { "\($0.name)\($0.score)" }.joined(),
          homeTeam?.strTeamBadge, awayTeam?.strTeamBadge]
             .map { $0 ?? "" }.joined(separator: "|")
     }
@@ -898,7 +1048,7 @@ struct ShareCardButton: View {
                   let rendered = ShareCardRenderer.render(model, logos: logos, accent: .appAccent) else { return }
             card = ShareCardImage(png: rendered.png,
                                   fileName: "Scoreline-\(game.idEvent ?? "game").png",
-                                  sport: model.sportKey, phase: model.phase.rawValue)
+                                  sport: model.sportKey, phase: model.phase.rawValue, kind: model.telemetryKind)
             preview = rendered.preview
         }
     }
@@ -941,6 +1091,42 @@ private enum ShareCardPreviewData {
         return ShareCardModel(game: game, homeTeam: team("Arsenal", "ARS"), awayTeam: team("Chelsea", "CHE"))
     }
 
+    static var nflDivisional: ShareCardModel {
+        let game = Game(idEvent: "2005", idLeague: "\(Leagues.nfl.rawValue)",
+                        strHomeTeam: "Denver Broncos", strAwayTeam: "Buffalo Bills",
+                        intHomeScore: "17", intAwayScore: "20", strStatus: "post", strProgress: "Final",
+                        isCompleted: true, isoDate: now.addingTimeInterval(-3 * 3600),
+                        homeTeamColor: "FB4F14", awayTeamColor: "00338D",
+                        playoff: PlayoffContext(seriesTitle: "AFC Divisional Playoffs"),
+                        seasonPhase: .postseason)
+        return ShareCardModel(game: game, homeTeam: team("Denver Broncos", "DEN"),
+                              awayTeam: team("Buffalo Bills", "BUF"))
+    }
+
+    static var cfpSemifinal: ShareCardModel {
+        let game = Game(idEvent: "2006", idLeague: "\(Leagues.ncaaf.rawValue)",
+                        strHomeTeam: "Georgia Bulldogs", strAwayTeam: "Notre Dame Fighting Irish",
+                        intHomeScore: "24", intAwayScore: "31", strStatus: "post", strProgress: "Final",
+                        isCompleted: true, isoDate: now.addingTimeInterval(-3 * 3600),
+                        homeTeamColor: "BA0C2F", awayTeamColor: "0C2340",
+                        playoff: PlayoffContext(seriesTitle: "College Football Playoff Semifinal at the Orange Bowl Presented by Capital One"),
+                        seasonPhase: .postseason)
+        return ShareCardModel(game: game, homeTeam: team("Georgia Bulldogs", "UGA"),
+                              awayTeam: team("Notre Dame Fighting Irish", "ND"))
+    }
+
+    static var championship: ShareCardModel {
+        let game = Game(idEvent: "2007", idLeague: "\(Leagues.nfl.rawValue)",
+                        strHomeTeam: "Seattle Seahawks", strAwayTeam: "New England Patriots",
+                        intHomeScore: "27", intAwayScore: "23", strStatus: "post", strProgress: "Final",
+                        isCompleted: true, isoDate: now.addingTimeInterval(-3 * 3600),
+                        homeTeamColor: "69BE28", awayTeamColor: "C60C30",
+                        playoff: PlayoffContext(seriesTitle: "Super Bowl LX", isNeutralSite: true),
+                        seasonPhase: .postseason)
+        return ShareCardModel(game: game, homeTeam: team("Seattle Seahawks", "SEA"),
+                              awayTeam: team("New England Patriots", "NE"))
+    }
+
     static var golf: ShareCardModel {
         ShareCardModel(game: DebugGameFactory.createFakeLiveTournament(sport: .golf, isMajor: true))
     }
@@ -962,6 +1148,9 @@ private enum ShareCardPreviewData {
 #Preview("Upcoming") { ShareCardView(model: ShareCardPreviewData.upcoming) }
 #Preview("Live") { ShareCardView(model: ShareCardPreviewData.live) }
 #Preview("Final") { ShareCardView(model: ShareCardPreviewData.final) }
+#Preview("Playoff · NFL Divisional") { ShareCardView(model: ShareCardPreviewData.nflDivisional) }
+#Preview("Playoff · CFP Semifinal") { ShareCardView(model: ShareCardPreviewData.cfpSemifinal) }
+#Preview("Playoff · Title game") { ShareCardView(model: ShareCardPreviewData.championship) }
 #Preview("Golf") { ShareCardView(model: ShareCardPreviewData.golf) }
 #Preview("F1") { ShareCardView(model: ShareCardPreviewData.race) }
 #Preview("Tennis") { ShareCardView(model: ShareCardPreviewData.tennis) }

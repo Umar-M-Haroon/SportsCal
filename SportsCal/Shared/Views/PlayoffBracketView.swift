@@ -110,6 +110,10 @@ struct PlayoffBracketContent: View {
                 Text(bracket.title).font(.headline)
                 Spacer(minLength: 0)
                 phaseTag
+                // The bracket as an image, with the followed team picked out.
+                BracketShareButton(bracket: bracket, league: league)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(accent)
             }
             if let champion = bracket.champion {
                 HStack(spacing: .appSpace2) {

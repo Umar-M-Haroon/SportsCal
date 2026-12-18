@@ -291,6 +291,7 @@
 		5B76D2653DF4947711B6A7A3 /* LeagueHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E514235289FB20CABC7710D8 /* LeagueHubView.swift */; };
 		5BAFAD69FC818E5BEA430859 /* GameInsightsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 646E3595BC2675FEC473BF53 /* GameInsightsViews.swift */; };
 		5C4A11D0E2B3F40000AA0002 /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4A11D0E2B3F40000AA0001 /* ShareCard.swift */; };
+		5C4A11D0E2B3F40000AA0012 /* BracketShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4A11D0E2B3F40000AA0011 /* BracketShareCard.swift */; };
 		64BBB7969AC64AA690C8E199 /* InjuryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D98CE0672D392B682B9B9781 /* InjuryStore.swift */; };
 		6A39425CA0C073ECBF1A129C /* Tentpole.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E58DABD291026977F5B29A /* Tentpole.swift */; };
 		6B16CB05B6F93A37985197D3 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66250FFA27F63F5970FB087 /* ThemeStore.swift */; };
@@ -703,6 +704,7 @@
 		4C829CEF9B7FBBDE4D1C7046 /* SportsCalUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SportsCalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5829EF105F50959C754A4299 /* AppAccent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppAccent.swift; sourceTree = "<group>"; };
 		5C4A11D0E2B3F40000AA0001 /* ShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCard.swift; sourceTree = "<group>"; };
+		5C4A11D0E2B3F40000AA0011 /* BracketShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BracketShareCard.swift; sourceTree = "<group>"; };
 		5C6F193916B99EF6C3C5D8B9 /* ThemeSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ThemeSettingsView.swift; sourceTree = "<group>"; };
 		614350B9A44F6E238C09290C /* ScoringSummaryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoringSummaryView.swift; sourceTree = "<group>"; };
 		646E3595BC2675FEC473BF53 /* GameInsightsViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameInsightsViews.swift; sourceTree = "<group>"; };
@@ -1055,6 +1057,7 @@
 				EE00040100000001 /* GameTimeLabel.swift */,
 				CD6F330B4DD18EE38269B549 /* GameDetailView.swift */,
 				5C4A11D0E2B3F40000AA0001 /* ShareCard.swift */,
+				5C4A11D0E2B3F40000AA0011 /* BracketShareCard.swift */,
 				1D408092290BA23100729FFE /* LiveActivityButton.swift */,
 				1D40808B290B7CED00729FFE /* IndividualTeamView.swift */,
 				1D40808329091A2000729FFE /* UpcomingGameView.swift */,
@@ -2031,6 +2034,7 @@
 				EE00040200000001 /* GameTimeLabel.swift in Sources */,
 				8A4FD23681DA590FA36AD974 /* GameDetailView.swift in Sources */,
 				5C4A11D0E2B3F40000AA0002 /* ShareCard.swift in Sources */,
+				5C4A11D0E2B3F40000AA0012 /* BracketShareCard.swift in Sources */,
 				1DC8774629B834A900895C22 /* FavoriteGamesView.swift in Sources */,
 				1DE897D32F3DC6B9006657FF /* HeadshotView.swift in Sources */,
 				1D16B0612FA6B18F00490122 /* Color+App.swift in Sources */,

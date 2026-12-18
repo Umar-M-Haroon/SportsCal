@@ -186,7 +186,7 @@ struct ClientTelemetryEvent: Codable, Content {
         "custom_alert_rule_created": ["kind", "sport"],
         "custom_alert_cap_hit": ["kind"],
         "custom_alert_action": ["action"],
-        "share_card_shared": ["sport", "state"],
+        "share_card_shared": ["sport", "state", "kind"],
     ]
 
     /// Keep in sync with iOS `UpsellTrigger` raw values, `ProFeature` cases and the
@@ -208,9 +208,13 @@ struct ClientTelemetryEvent: Codable, Content {
         "outcome": ["purchased", "closed"],
         "result": ["restored", "none"],
         "platform": allowedPlatforms,
-        // iOS `AlertRule.Kind` raw values, `SportType` raw values (custom alerts send the
+        // iOS `AlertRule.Kind` raw values and share-card kinds, `SportType` raw values (custom alerts send the
         // team sports; share cards any sport), and notification actions.
-        "kind": ["playerPlay", "playerMilestone", "gameSituation"],
+        "kind": [
+            "playerPlay", "playerMilestone", "gameSituation",
+            // Share cards: an ordinary game, a playoff game (round label), the bracket.
+            "game", "playoff_game", "bracket",
+        ],
         "sport": ["basketball", "mlb", "hockey", "soccer", "nfl", "golf", "tennis", "racing", "cricket"],
         // iOS `ShareCardModel.Phase`.
         "state": ["upcoming", "live", "final"],

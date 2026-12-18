@@ -340,7 +340,7 @@ final class RoutesTests: XCTestCase {
     func testTelemetryShareCardSharedIsAllowedWithSportAndStateBreakouts() async throws {
         try app.test(.POST, "v2025/telemetry", headers: authed, beforeRequest: { req in
             try req.content.encode(ClientTelemetryEvent(event: "share_card_shared", fields: [
-                "sport": "racing", "state": "final", "channel": "appstore",
+                "sport": "racing", "state": "final", "kind": "bracket", "channel": "appstore",
             ]))
         }) { res in
             XCTAssertEqual(res.status, .ok)
@@ -350,6 +350,7 @@ final class RoutesTests: XCTestCase {
         XCTAssertEqual(snapshot["telemetry:client.share_card_shared:appstore:\(day)"], "1")
         XCTAssertEqual(snapshot["telemetry:client.share_card_shared:appstore:sport=racing:\(day)"], "1")
         XCTAssertEqual(snapshot["telemetry:client.share_card_shared:appstore:state=final:\(day)"], "1")
+        XCTAssertEqual(snapshot["telemetry:client.share_card_shared:appstore:kind=bracket:\(day)"], "1")
     }
 
     func testTelemetryChannelTaggedEventWritesChannelDimensionAndUniqueKeys() async throws {

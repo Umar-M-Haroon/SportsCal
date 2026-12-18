@@ -41,13 +41,17 @@ struct BracketTreeView<Cell: View>: View {
     var unitSlot: CGFloat = 132
     var connectorWidth: CGFloat = 52
     var accent: Color
+    /// False: no round titles above the columns (the share card's lower half, under
+    /// the same columns already titled above it).
+    var showsHeaders: Bool = true
     @ViewBuilder let cell: (_ column: Int, _ row: Int) -> Cell
 
-    private let headerHeight: CGFloat = 30
-    private let headerGap: CGFloat = 12
+    private var headerHeight: CGFloat { showsHeaders ? 30 : 0 }
+    private var headerGap: CGFloat { showsHeaders ? 12 : 0 }
 
     private var headerBlock: CGFloat {
-        columns.contains { $0.subtitle != nil } ? headerHeight + 16 : headerHeight
+        guard showsHeaders else { return 0 }
+        return columns.contains { $0.subtitle != nil } ? headerHeight + 16 : headerHeight
     }
 
     /// Every column fills the same height, so slots stay aligned.
@@ -71,23 +75,25 @@ struct BracketTreeView<Cell: View>: View {
     private func columnView(_ column: Column, index: Int) -> some View {
         let slot = totalHeight / CGFloat(max(column.count, 1))
         return VStack(spacing: headerGap) {
-            VStack(spacing: 2) {
-                Text(column.title.uppercased())
-                    .font(.appFootnote)
-                    .foregroundStyle(accent)
-                    // `lineLimit(1)` alone doesn't stop a long title widening the
-                    // column; truncation plus the fixed width does.
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                if let subtitle = column.subtitle {
-                    Text(subtitle)
-                        .font(.appCaption)
-                        .foregroundStyle(Color.appInkFaint)
+            if showsHeaders {
+                VStack(spacing: 2) {
+                    Text(column.title.uppercased())
+                        .font(.appFootnote)
+                        .foregroundStyle(accent)
+                        // `lineLimit(1)` alone doesn't stop a long title widening the
+                        // column; truncation plus the fixed width does.
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                    if let subtitle = column.subtitle {
+                        Text(subtitle)
+                            .font(.appCaption)
+                            .foregroundStyle(Color.appInkFaint)
+                            .lineLimit(1)
+                    }
                 }
+                .frame(width: cardWidth)
+                .frame(height: headerBlock, alignment: .bottom)
             }
-            .frame(width: cardWidth)
-            .frame(height: headerBlock, alignment: .bottom)
             VStack(spacing: 0) {
                 ForEach(0..<column.count, id: \.self) { row in
                     cell(index, row)
