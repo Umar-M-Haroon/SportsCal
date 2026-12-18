@@ -181,6 +181,8 @@ struct ClientTelemetryEvent: Codable, Content {
         "paywall_restore": ["result"],
         "gate_hit": ["feature"],
         "activation_onboarding_completed": ["sports"],
+        // From the app's Follow, or found running (push-to-start) at a foreground.
+        "activation_first_live_activity": ["source"],
         "custom_alert_rule_created": ["kind", "sport"],
         "custom_alert_cap_hit": ["kind"],
         "custom_alert_action": ["action"],
@@ -192,14 +194,16 @@ struct ClientTelemetryEvent: Codable, Content {
     static let breakoutValues: [String: Set<String>] = [
         "trigger": [
             "post_onboarding", "free_reminder_cap", "favorite_live_opened", "nth_session", "theme", "custom_alert_cap",
+            "fantasy", "live_activity_started", "live_activity_running", "big_games_enabled", "live_activity_style",
             // Paywall opens that aren't an upsell nudge (sent by the paywall view itself).
             "settings", "about", "menu_bar", "ad_card", "feature_gate", "direct",
         ],
         // The `ProFeature` the paywall led with; `none` = generic paywall.
         "featured": [
             "adFree", "proSettings", "goalAlerts", "preGameReminders", "unlimitedReminders",
-            "calendarExport", "customAlerts", "themes", "menuBar", "none",
+            "calendarExport", "customAlerts", "themes", "menuBar", "fantasyLeagues", "liveActivityStyles", "none",
         ],
+        "source": ["follow", "running"],
         "plan": ["monthly", "annual", "lifetime"],
         "outcome": ["purchased", "closed"],
         "result": ["restored", "none"],

@@ -286,7 +286,7 @@ struct ThemeSettingsView: View {
     private func tapLiveActivityStyle(_ style: LiveActivityStyle) {
         guard isEntitled || style == .standard else {
             previewLiveActivityStyle = style
-            requestPro()
+            requestPro(.liveActivityStyle)
             return
         }
         previewLiveActivityStyle = nil
@@ -338,9 +338,9 @@ struct ThemeSettingsView: View {
         }
     }
 
-    private func requestPro() {
+    private func requestPro(_ trigger: UpsellTrigger = .theme) {
         MonetizationTelemetry.gateHit(.themes)
-        UpsellCoordinator.shared.requestExplicit(.theme) {
+        UpsellCoordinator.shared.requestExplicit(trigger) {
             showPaywall = true
         }
     }

@@ -576,22 +576,10 @@ struct GameDetailView: View {
     /// `autoFollowAction` asks the server for a push-to-start instead.
     @ViewBuilder
     private var liveFollowAction: some View {
-        if game.idEvent != nil, game.strStatus == "in" {
-            let isFollowing = Activity<LiveSportActivityAttributes>.activities.contains { $0.attributes.eventID == game.idEvent }
-            Menu {
-                LiveActivityFollowMenu(game: game, homeTeam: homeTeam, awayTeam: awayTeam)
-                    .environment(viewModel)
-            } label: {
-                VStack(spacing: 4) {
-                    Image(systemName: isFollowing ? "clock.badge.checkmark.fill" : "clock.badge")
-                        .font(.title3)
-                        .foregroundColor(isFollowing ? .appAccent : .secondary)
-                    Text(isFollowing ? "Following" : "Follow")
-                        .font(.caption2)
-                        .foregroundColor(isFollowing ? .appAccent : .secondary)
-                }
-                .frame(maxWidth: .infinity)
-            }
+        // Cricket has no Live Activity yet (`requestActivity` skips it).
+        if game.idEvent != nil, game.strStatus == "in", !game.isCricket {
+            LiveFollowActionButton(game: game, homeTeam: homeTeam, awayTeam: awayTeam)
+                .environment(viewModel)
         }
     }
 

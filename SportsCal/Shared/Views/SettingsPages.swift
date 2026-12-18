@@ -476,6 +476,8 @@ struct ServerAlertSettingsSections: View {
 struct BigGamesSection: View {
     @Environment(UserDefaultStorage.self) private var appStorage
     @Environment(GameViewModel.self) private var viewModel
+    /// A Big Games follow was just switched on (the host may offer Pro's styles).
+    var onTurnedOn: () -> Void = {}
 
     var body: some View {
         let _ = appStorage.preferenceVersion
@@ -536,6 +538,7 @@ struct BigGamesSection: View {
                 if isOn { slots.insert(slot) } else { slots.remove(slot) }
                 appStorage.autoFollowPrimetimeSlots = slots
                 viewModel.reconcileAutoFollowHelpers()
+                if isOn { onTurnedOn() }
             }
         )
     }
@@ -548,6 +551,7 @@ struct BigGamesSection: View {
                 if isOn { playoffs.insert(playoff) } else { playoffs.remove(playoff) }
                 appStorage.autoFollowPlayoffs = playoffs
                 viewModel.reconcileAutoFollowHelpers()
+                if isOn { onTurnedOn() }
             }
         )
     }
@@ -576,6 +580,7 @@ struct BigGamesSection: View {
 struct NotificationsSettingsPage: View {
     @Environment(UserDefaultStorage.self) private var appStorage
     @Environment(\.openURL) private var openURL
+    @State private var showPaywall = false
 
     var body: some View {
         @Bindable var bindableAppStorage = appStorage
@@ -589,7 +594,7 @@ struct NotificationsSettingsPage: View {
             } footer: {
                 Text("Starts a Live Activity automatically when your favorite teams play.")
             }
-            BigGamesSection()
+            BigGamesSection(onTurnedOn: offerLiveActivityStyles)
             ServerAlertSettingsSections()
             Section {
                 Button("Open iOS Notification Settings") {
@@ -603,6 +608,20 @@ struct NotificationsSettingsPage: View {
         }
         .navigationTitle("Notifications")
         .refreshesNotificationPermission()
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionSheet(subscriptionPresented: $showPaywall)
+        }
+    }
+
+    /// Just chose to get every big game on the Lock Screen: a contextual ask
+    /// (throttled, once per install) leading with the Pro Live Activity styles.
+    /// A beat after the switch flips, so the toggle is seen to take.
+    private func offerLiveActivityStyles() {
+        guard !SubscriptionManager.shared.isPro else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.6))
+            UpsellCoordinator.shared.requestLiveActivityMoment(.bigGamesEnabled) { showPaywall = true }
+        }
     }
 }
 #endif

@@ -472,6 +472,33 @@ final class ProFeatureGatingTests: XCTestCase {
             "Even post-onboarding obeys the per-session cap")
     }
 
+    // MARK: - Live Activity moments
+
+    func testLiveActivityTriggers_leadWithStylesAndRespectCooldown() {
+        for trigger in [UpsellTrigger.liveActivityStarted, .liveActivityRunning, .bigGamesEnabled, .liveActivityStyle] {
+            XCTAssertEqual(trigger.featured, .liveActivityStyles, trigger.rawValue)
+            XCTAssertTrue(trigger.respectsCooldown, trigger.rawValue)
+        }
+        XCTAssertTrue(PaywallFeature.forPlatform.first == .liveActivityStyles, "the iOS paywall leads with the styles")
+        let recent = refDate.addingTimeInterval(-1 * 86_400)
+        XCTAssertFalse(UpsellPolicy.shouldShow(
+            trigger: .liveActivityRunning, lastShownAt: recent, sessionCount: 0, now: refDate),
+            "a Live Activity moment is a contextual ask: the cooldown applies")
+    }
+
+    func testLiveActivityUpsellPolicy_oncePerInstall() {
+        XCTAssertTrue(LiveActivityUpsellPolicy.mayAsk(alreadyAsked: false, lastExternalGameOpen: nil, now: refDate))
+        XCTAssertFalse(LiveActivityUpsellPolicy.mayAsk(alreadyAsked: true, lastExternalGameOpen: nil, now: refDate))
+    }
+
+    func testLiveActivityUpsellPolicy_holdsOffAfterOpeningAGameFromOutside() {
+        let justNow = refDate.addingTimeInterval(-10)
+        XCTAssertFalse(LiveActivityUpsellPolicy.mayAsk(alreadyAsked: false, lastExternalGameOpen: justNow, now: refDate),
+                       "tapping the Live Activity to open its game shouldn't land on a paywall")
+        let earlier = refDate.addingTimeInterval(-(LiveActivityUpsellPolicy.externalOpenGrace + 1))
+        XCTAssertTrue(LiveActivityUpsellPolicy.mayAsk(alreadyAsked: false, lastExternalGameOpen: earlier, now: refDate))
+    }
+
     // MARK: - Deep Link Parsing
 
     func testDeepLink_parsesGame() {

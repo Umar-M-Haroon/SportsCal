@@ -91,6 +91,46 @@ private struct OnSheetsCleared: ViewModifier {
     }
 }
 
+/// The Pro ask at a Live Activity moment (iOS): a game just went onto the Lock
+/// Screen from Follow, or the app came back while one is running (auto-follow and
+/// Big Games start them by push). Waits a beat so the activity is seen first, and
+/// only asks when no other sheet is up. A separate modifier keeps ContentView's
+/// body within the type checker's budget.
+private struct LiveActivityUpsellTriggers: ViewModifier {
+    let canPresent: () -> Bool
+    let present: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        #if canImport(ActivityKit) && os(iOS)
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .liveActivityStartedFromApp)) { _ in
+                consider(.liveActivityStarted, after: .seconds(2.5))
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { consider(.liveActivityRunning, after: .seconds(1.5)) }
+            }
+            // A cold launch arrives already active; give the launch sheets time to claim it.
+            .task { consider(.liveActivityRunning, after: .seconds(3)) }
+        #else
+        content
+        #endif
+    }
+
+    #if canImport(ActivityKit) && os(iOS)
+    private func consider(_ trigger: UpsellTrigger, after delay: Duration) {
+        guard !SubscriptionManager.shared.isPro else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            guard UIApplication.shared.applicationState == .active,
+                  canPresent(),
+                  LiveActivityUpsellPolicy.hasStylableActivityRunning else { return }
+            UpsellCoordinator.shared.requestLiveActivityMoment(trigger, present: present)
+        }
+    }
+    #endif
+}
+
 #if os(macOS)
 enum MacSidebarItem: Hashable {
     case games          // All Sports
@@ -356,6 +396,7 @@ struct ContentView: View {
             // The notification primer waits until the launch sheets (What's New,
             // the paywall) are gone, so the system prompt never covers them.
             .modifier(OnSheetsCleared(isClear: sheetType == nil, action: offerNotificationPrimer))
+            .modifier(LiveActivityUpsellTriggers(canPresent: { sheetType == nil }, present: { sheetType = .paywall }))
             .onChange(of: scenePhase) { oldPhase, newPhase in
                 if newPhase == .active {
                     // Throttled (skips if the last fetch was < 2 min ago) and runs as a
@@ -449,7 +490,7 @@ struct ContentView: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .liveActivityStartedFromApp)) { _ in
-                MonetizationTelemetry.firstLiveActivity()
+                MonetizationTelemetry.firstLiveActivity(source: "follow")
             }
             .modifier(RatingPromptTriggers(moment: requestReviewAfterMoment, appBecameActive: {
                 RatingsManager.shared.noteActiveDay()
@@ -532,6 +573,8 @@ struct ContentView: View {
     /// A cold launch has neither feed yet, so the id gets a few seconds to resolve. One
     /// that never does just leaves the Games tab showing, rather than "Game not found".
     private func openGame(eventID: String, fixture: GameLinkFixture?, token: String) {
+        // They came to see a game: no Live Activity prompt on top of it.
+        UpsellCoordinator.shared.noteGameOpenedExternally()
         let open = {
             guard SceneEventClaim.claim(token) else { return }
             dismissSheetForNavigation()

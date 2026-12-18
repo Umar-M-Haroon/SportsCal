@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SportsCalModel
+import TipKit
 import Sentry
 #if canImport(ActivityKit) && os(iOS)
 import ActivityKit
@@ -42,6 +43,63 @@ struct LiveActivityFollowMenu: View {
                 Label("Turn On Live Activities", systemImage: "clock.badge.exclamationmark")
             }
         }
+    }
+}
+
+/// The game detail's "Follow" action for a live game: one tap puts it on the Lock
+/// Screen (and another takes it off). It used to open a menu holding a second
+/// Follow button, so following a live game took two taps nobody went looking for.
+/// When Live Activities are off, the tap opens Settings instead.
+struct LiveFollowActionButton: View {
+    var game: Game
+    var homeTeam: Team
+    var awayTeam: Team
+    @Environment(GameViewModel.self) private var viewModel
+    /// `Activity.activities` isn't observable: mirrored here, refreshed on appear and tap.
+    @State private var isFollowing = false
+    private let tip = FollowLiveGameTip()
+
+    var body: some View {
+        Button(action: toggle) {
+            VStack(spacing: 4) {
+                Image(systemName: isFollowing ? "clock.badge.checkmark.fill" : "clock.badge")
+                    .font(.title3)
+                    .foregroundColor(isFollowing ? .appAccent : .secondary)
+                Text(isFollowing ? "Following" : "Follow")
+                    .font(.caption2)
+                    .foregroundColor(isFollowing ? .appAccent : .secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .popoverTip(tip, arrowEdge: .bottom)
+        .sensoryFeedback(.success, trigger: isFollowing) { _, now in now }
+        .accessibilityLabel(isFollowing ? "Stop following on the Lock Screen" : "Follow live on the Lock Screen")
+        .onAppear(perform: refresh)
+    }
+
+    private var existing: Activity<LiveSportActivityAttributes>? {
+        Activity<LiveSportActivityAttributes>.activities.first { $0.attributes.eventID == game.idEvent }
+    }
+
+    private func refresh() {
+        isFollowing = existing != nil
+    }
+
+    private func toggle() {
+        tip.invalidate(reason: .actionPerformed)
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+            return
+        }
+        if let activity = existing {
+            isFollowing = false
+            Task { await activity.end(using: activity.contentState, dismissalPolicy: .immediate) }
+            return
+        }
+        isFollowing = true
+        viewModel.requestActivity(game: game, homeTeam: homeTeam, awayTeam: awayTeam)
     }
 }
 

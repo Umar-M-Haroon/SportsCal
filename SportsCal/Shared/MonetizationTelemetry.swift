@@ -25,6 +25,9 @@ import SportsCalModel
 import StoreKit
 import Sentry
 import UserNotifications
+#if canImport(ActivityKit) && os(iOS)
+import ActivityKit
+#endif
 #if canImport(WidgetKit)
 import WidgetKit
 #endif
@@ -263,6 +266,13 @@ enum MonetizationTelemetry {
             }
         }
         #endif
+        #if canImport(ActivityKit) && os(iOS)
+        // Push-to-start activities (auto-follow, Big Games) start without the app.
+        if !defaults.bool(forKey: "telemetry.once.\(Event.activationFirstLiveActivity)"),
+           !Activity<LiveSportActivityAttributes>.activities.isEmpty {
+            firstLiveActivity(source: "running")
+        }
+        #endif
     }
 
     /// One flag for both outcomes: the first decision observed wins.
@@ -290,8 +300,11 @@ enum MonetizationTelemetry {
         recordOncePerInstall(Event.activationFirstReminderSet)
     }
 
-    static func firstLiveActivity() {
-        recordOncePerInstall(Event.activationFirstLiveActivity)
+    /// `source`: `follow` (started from the app's Follow) or `running` (found on
+    /// screen at a foreground: auto-follow, Big Games and other push-to-start ones,
+    /// which never pass through the app's Follow). Before 3.7 only `follow` counted.
+    static func firstLiveActivity(source: String) {
+        recordOncePerInstall(Event.activationFirstLiveActivity, ["source": source])
     }
 
     static func firstGameDetailOpened() {

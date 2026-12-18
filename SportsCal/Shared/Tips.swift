@@ -31,6 +31,19 @@ struct LiveActivityTip: Tip {
     }
 }
 
+/// On a live game's Follow button: following a game in progress is one tap.
+struct FollowLiveGameTip: Tip {
+    var title: Text {
+        Text("Put This Game on Your Lock Screen")
+    }
+    var message: Text? {
+        Text("Follow it live with a Live Activity: the score and clock, without opening the app.")
+    }
+    var image: Image? {
+        Image(systemName: "clock.badge")
+    }
+}
+
 struct SportFilterTip: Tip {
     var title: Text {
         Text("Filter by Sport")

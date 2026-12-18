@@ -41,6 +41,17 @@ enum UpsellTrigger: String {
     case customAlertCap = "custom_alert_cap"
     /// Tapped custom fantasy scoring or league import in the Fantasy hub.
     case fantasy = "fantasy"
+    /// Started a Live Activity from the app (Follow on a live game): the game just
+    /// landed on their Lock Screen. Contextual, throttled.
+    case liveActivityStarted = "live_activity_started"
+    /// Came back to the app while a Live Activity is running (usually one that
+    /// auto-follow or Big Games started by push). Contextual, throttled.
+    case liveActivityRunning = "live_activity_running"
+    /// Turned on a Big Games auto-follow (NFL playoffs, the CFP, prime time) in
+    /// Settings › Notifications. Contextual, throttled.
+    case bigGamesEnabled = "big_games_enabled"
+    /// Tapped a locked Live Activity style in Settings › Themes (explicit).
+    case liveActivityStyle = "live_activity_style"
 
     // Direct opens: the user went looking for Pro. No throttling applies.
     /// Settings → Scoreline Pro.
@@ -58,6 +69,8 @@ enum UpsellTrigger: String {
     var featured: PaywallFeature? {
         switch self {
         case .theme: return .themes
+        case .liveActivityStarted, .liveActivityRunning, .bigGamesEnabled, .liveActivityStyle:
+            return .liveActivityStyles
         case .customAlertCap: return .customAlerts
         case .fantasy: return .fantasy
         case .freeReminderCapHit: return .reminders
@@ -68,6 +81,17 @@ enum UpsellTrigger: String {
         #else
         case .favoriteLiveGameOpened: return .scoreAlerts
         #endif
+        default: return nil
+        }
+    }
+
+    /// The paywall's header line for this moment, in place of the featured pitch.
+    var headline: String? {
+        switch self {
+        case .liveActivityStarted, .liveActivityRunning:
+            return "Your game's on your Lock Screen. Make it yours."
+        case .bigGamesEnabled:
+            return "Every big game on your Lock Screen, your way."
         default: return nil
         }
     }
@@ -183,4 +207,59 @@ final class UpsellCoordinator {
         defer { pendingTrigger = nil }
         return pendingTrigger ?? .direct
     }
+
+    // MARK: - Live Activity moments
+
+    /// When a notification, Live Activity, widget or link last opened a game.
+    @ObservationIgnored private var lastExternalGameOpen: Date?
+
+    /// A game opened from outside the app (tapping the Live Activity itself, a
+    /// notification, a widget): the Live Activity ask stays out of the way for a bit.
+    func noteGameOpenedExternally(now: Date = Date()) {
+        lastExternalGameOpen = now
+    }
+
+    /// The Live Activity ask (a Live Activity started or running, Big Games turned on):
+    /// the peak-excitement moment, so it leads with the Lock Screen styles. Throttled
+    /// like any contextual ask, and asked at most once per install: every moment is a
+    /// candidate until the throttle lets one through, then none are.
+    @discardableResult
+    func requestLiveActivityMoment(_ trigger: UpsellTrigger, now: Date = Date(), present: () -> Void) -> Bool {
+        let askedKey = "upsell.liveActivityMomentShown"
+        guard LiveActivityUpsellPolicy.mayAsk(
+            alreadyAsked: defaults.bool(forKey: askedKey),
+            lastExternalGameOpen: lastExternalGameOpen,
+            now: now
+        ) else { return false }
+        let shown = request(trigger, now: now, present: present)
+        if shown { defaults.set(true, forKey: askedKey) }
+        return shown
+    }
 }
+
+/// Pure gate for the Live Activity ask, before the shared throttle.
+enum LiveActivityUpsellPolicy {
+    /// How long after opening a game from outside the app the ask holds off.
+    static let externalOpenGrace: TimeInterval = 60
+
+    static func mayAsk(alreadyAsked: Bool, lastExternalGameOpen: Date?, now: Date) -> Bool {
+        guard !alreadyAsked else { return false }
+        if let last = lastExternalGameOpen, now.timeIntervalSince(last) < externalOpenGrace { return false }
+        return true
+    }
+}
+
+#if canImport(ActivityKit) && os(iOS)
+import ActivityKit
+
+extension LiveActivityUpsellPolicy {
+    /// A team-sport Live Activity is on screen: the card the Pro styles restyle
+    /// (races, golf and tennis keep their own cards in every style).
+    @MainActor static var hasStylableActivityRunning: Bool {
+        Activity<LiveSportActivityAttributes>.activities.contains { activity in
+            let state = activity.content.state
+            return activity.activityState == .active && state.race == nil && state.tennis == nil
+        }
+    }
+}
+#endif

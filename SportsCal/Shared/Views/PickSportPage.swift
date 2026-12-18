@@ -523,6 +523,15 @@ struct NotificationPrimerPage: View {
     @Binding var sheetType: SheetType?
     @Environment(UserDefaultStorage.self) private var appStorage
     @Environment(GameViewModel.self) private var viewModel
+    /// Big Games, offered where a new NFL fan will see it: a Live Activity for every
+    /// playoff game is the quickest way to a first one (Settings › Notifications
+    /// turns it off). Push-started, so it needs no notification permission.
+    @State private var followNFLPlayoffs = true
+
+    /// NFL picked, and the playoffs not already on (an iCloud-restored setup).
+    private var offersNFLPlayoffs: Bool {
+        appStorage.shouldShowNFL && !appStorage.autoFollowPlayoffs.contains(.nfl)
+    }
 
     var body: some View {
         VStack(spacing: 28) {
@@ -547,6 +556,21 @@ struct NotificationPrimerPage: View {
                 OnboardingFeatureRow(systemImage: "iphone.gen3.radiowaves.left.and.right", tint: .blue,
                                      title: "Live on your Lock Screen", detail: "Follow a game with a Live Activity without opening the app.")
             }
+            #if os(iOS)
+            if offersNFLPlayoffs {
+                Toggle(isOn: $followNFLPlayoffs) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Follow every NFL playoff game")
+                            .font(.subheadline.weight(.semibold))
+                        Text("Each one starts a Live Activity, whoever's playing.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(12)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            #endif
             Spacer()
         }
         .padding(.horizontal, 24)
@@ -572,10 +596,17 @@ struct NotificationPrimerPage: View {
     }
 
     private func finish(askForNotifications: Bool) {
+        #if os(iOS)
+        // Read before `shouldShowOnboarding` flips, while the toggle is still on screen.
+        if offersNFLPlayoffs, followNFLPlayoffs {
+            appStorage.autoFollowPlayoffs.insert(.nfl)
+        }
+        #endif
         appStorage.shouldShowOnboarding = false
         appStorage.recomputeEnabledSports()
         MonetizationTelemetry.onboardingCompleted(sportCount: appStorage.enabledSports.count)
         viewModel.filterSports(force: true)
+        viewModel.reconcileAutoFollowHelpers()
         if askForNotifications {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
                 if granted {

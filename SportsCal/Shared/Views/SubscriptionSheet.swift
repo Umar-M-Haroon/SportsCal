@@ -47,6 +47,8 @@ struct ProPaywallView: View {
     @State private var trigger: UpsellTrigger = .direct
     @State private var didAppear = false
     @State private var purchased = false
+    /// A Lock Screen style picked in the showcase, applied once Pro is unlocked.
+    @State private var chosenLiveActivityStyle: LiveActivityStyle?
 
     private static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     private static let privacyURL = URL(string: "https://sportscal.app/privacy")!
@@ -145,7 +147,7 @@ struct ProPaywallView: View {
 
             Text("Scoreline Pro")
                 .font(.system(size: 26, weight: .bold))
-            Text(featured?.pitch ?? "More from every game you follow.")
+            Text(headline)
                 .font(.callout)
                 .foregroundStyle(.white.opacity(0.75))
                 .padding(.top, 2)
@@ -159,12 +161,20 @@ struct ProPaywallView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Scoreline Pro")
                         .font(.system(size: 26, weight: .bold))
-                    Text(featured?.pitch ?? "More from every game you follow.")
+                    Text(headline)
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.75))
                 }
             }
             .padding(.trailing, 36) // clear of the close button
+
+            // Lead with what a Live Activity can look like: the moment free users
+            // are most excited is when one is on their Lock Screen.
+            if featured == nil || featured == .liveActivityStyles {
+                LiveActivityStyleShowcase(selection: $chosenLiveActivityStyle)
+                    .padding(.horizontal, -20)
+                    .padding(.top, 16)
+            }
             #endif
 
             VStack(alignment: .leading, spacing: Self.benefitSpacing) {
@@ -206,6 +216,11 @@ struct ProPaywallView: View {
     /// The feature this paywall leads with, from its trigger (a theme tap → Themes).
     private var featured: PaywallFeature? {
         trigger.featured.flatMap { PaywallFeature.forPlatform.contains($0) ? $0 : nil }
+    }
+
+    /// The line under "Scoreline Pro": the moment's own words, else the featured pitch.
+    private var headline: String {
+        trigger.headline ?? featured?.pitch ?? "More from every game you follow."
     }
 
     /// This platform's benefits, the featured one first.
@@ -553,6 +568,7 @@ struct ProPaywallView: View {
             SubscriptionManager.shared.updateProStatus(from: result.customerInfo)
             if SubscriptionManager.shared.isPro {
                 purchased = true
+                applyChosenStyle()
                 onFinish()
             }
         } catch let error as ErrorCode where error == .purchaseCancelledError {
@@ -563,6 +579,14 @@ struct ProPaywallView: View {
         }
     }
 
+    /// Puts the style picked in the showcase on the Lock Screen; running activities
+    /// switch at their next update.
+    private func applyChosenStyle() {
+        guard let style = chosenLiveActivityStyle, SubscriptionManager.shared.canUse(.themes) else { return }
+        ThemeStore.shared.liveActivityStyle = style
+        ThemeStore.shared.publish(isPro: true)
+    }
+
     private func restore() async {
         message = nil
         isRestoring = true
@@ -570,6 +594,7 @@ struct ProPaywallView: View {
         let restored = await SubscriptionManager.shared.restorePurchases()
         MonetizationTelemetry.paywallRestore(restored: restored)
         if restored {
+            applyChosenStyle()
             onFinish()
         } else {
             message = "No active Scoreline Pro purchase was found for this Apple Account."
@@ -590,14 +615,19 @@ enum PaywallFeature: String, CaseIterable {
     case themes
     case fantasy = "fantasyLeagues"
     case proSettings
+    /// The Pro Lock Screen styles (Scorebug, Minimal, Momentum, Team Colours). Gated
+    /// with Themes (`ProFeature.themes`); listed on their own because a Live
+    /// Activity is the moment free users are most excited.
+    case liveActivityStyles
 
     /// What this platform's paywall lists, in order. The Mac has no ads and no
-    /// score alerts (no Live Activities), but has the menu bar.
+    /// score alerts (no Live Activities), but has the menu bar. iOS leads with the
+    /// Live Activity styles.
     static var forPlatform: [PaywallFeature] {
         #if os(macOS)
         return [.menuBar, .customAlerts, .fantasy, .reminders, .themes, .proSettings]
         #else
-        return [.scoreAlerts, .adFree, .customAlerts, .fantasy, .reminders, .themes, .proSettings]
+        return [.liveActivityStyles, .scoreAlerts, .adFree, .customAlerts, .fantasy, .reminders, .themes, .proSettings]
         #endif
     }
 
@@ -611,6 +641,7 @@ enum PaywallFeature: String, CaseIterable {
         case .themes: return "paintpalette"
         case .fantasy: return "football"
         case .proSettings: return "slider.horizontal.3"
+        case .liveActivityStyles: return "platter.filled.bottom.iphone"
         }
     }
 
@@ -624,6 +655,7 @@ enum PaywallFeature: String, CaseIterable {
         case .themes: return ProFeature.themes.displayName
         case .fantasy: return "Fantasy Leagues"
         case .proSettings: return ProFeature.proSettings.displayName
+        case .liveActivityStyles: return "Live Activity Styles"
         }
     }
 
@@ -637,6 +669,7 @@ enum PaywallFeature: String, CaseIterable {
         case .themes: return "Accent colors, team colors and app icons."
         case .fantasy: return "Your Sleeper or ESPN league's scoring and roster, live."
         case .proSettings: return ProFeature.proSettings.blurb
+        case .liveActivityStyles: return "Scorebug, Momentum, Team Colours and Minimal on your Lock Screen."
         }
     }
 
@@ -651,9 +684,207 @@ enum PaywallFeature: String, CaseIterable {
         case .themes: return "Make Scoreline yours."
         case .fantasy: return "Your fantasy league, scored live."
         case .proSettings: return "Shape the schedule the way you like it."
+        case .liveActivityStyles: return "Your games, styled on your Lock Screen."
         }
     }
 }
+
+#if os(iOS)
+// MARK: - Live Activity style showcase
+
+/// The Pro Lock Screen styles as small sample cards, at the top of the iOS paywall.
+/// Tapping one picks it, and buying Pro from here puts it on the Lock Screen (else a
+/// purchase at a Live Activity moment would change nothing they can see). Drawn
+/// here: the real cards live in the widget extension, which the app can't render.
+/// Shapes follow `LiveSportActivityWidget`'s styles.
+struct LiveActivityStyleShowcase: View {
+    @Binding var selection: LiveActivityStyle?
+
+    private static let home = (code: "KC", score: 24, color: Color(accentHex: 0xE31837))
+    private static let away = (code: "BUF", score: 21, color: Color(accentHex: 0x00338D))
+    private static let clock = "Q4 2:14"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    sample(.scorebug) { scorebug }
+                    sample(.momentum) { momentum }
+                    sample(.teamColours) { teamColours }
+                    sample(.minimal) { minimal }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 2)
+            }
+            .scrollClipDisabled()
+            Text(selection.map { "\($0.displayName) goes on your Lock Screen with Pro." }
+                 ?? "Tap a style to use it with Pro.")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.75))
+                .padding(.horizontal, 20)
+                .contentTransition(.opacity)
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func sample(_ style: LiveActivityStyle, @ViewBuilder card: () -> some View) -> some View {
+        let isSelected = selection == style
+        return Button {
+            selection = isSelected ? nil : style
+        } label: {
+            VStack(spacing: 6) {
+                card()
+                    .frame(width: 168, height: 72)
+                    .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(.white.opacity(isSelected ? 1 : 0.15), lineWidth: isSelected ? 2 : 0.5)
+                    )
+                HStack(spacing: 3) {
+                    if isSelected { Image(systemName: "checkmark.circle.fill") }
+                    Text(style.displayName)
+                }
+                .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.white.opacity(isSelected ? 1 : 0.85))
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(style.displayName) Live Activity style")
+        .accessibilityHint(style.blurb)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var scorebug: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 0) {
+                slab(Self.away)
+                Text(Self.clock)
+                    .font(.system(size: 9, weight: .bold).monospacedDigit())
+                    .padding(.horizontal, 5)
+                    .frame(maxHeight: .infinity)
+                    .background(.black)
+                slab(Self.home)
+            }
+            .frame(height: 34)
+            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text("3rd & 4 at the BUF 32")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.white.opacity(0.8))
+                .lineLimit(1)
+        }
+        .padding(8)
+    }
+
+    private func slab(_ side: (code: String, score: Int, color: Color)) -> some View {
+        HStack {
+            Text(side.code).font(.system(size: 11, weight: .heavy))
+            Spacer(minLength: 2)
+            Text("\(side.score)").font(.system(size: 16, weight: .bold).monospacedDigit())
+        }
+        .padding(.horizontal, 7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(side.color)
+    }
+
+    private var momentum: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("\(Self.away.code) \(Self.away.score)")
+                Spacer()
+                Text(Self.clock).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                Spacer()
+                Text("\(Self.home.score) \(Self.home.code)")
+            }
+            .font(.system(size: 11, weight: .bold).monospacedDigit())
+            MomentumSparkline(values: [0, 7, 7, 0, -3, -10, -3, 3, 3, 0, 3],
+                              up: Self.home.color, down: Self.away.color)
+        }
+        .padding(10)
+    }
+
+    private var teamColours: some View {
+        HStack(spacing: 0) {
+            half(Self.away, alignment: .leading)
+            half(Self.home, alignment: .trailing)
+        }
+        .overlay {
+            Text(Self.clock)
+                .font(.system(size: 9, weight: .bold).monospacedDigit())
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(.black.opacity(0.45), in: Capsule())
+        }
+    }
+
+    private func half(_ side: (code: String, score: Int, color: Color), alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 0) {
+            Text(side.code).font(.system(size: 11, weight: .heavy))
+            Text("\(side.score)").font(.system(size: 26, weight: .bold).monospacedDigit())
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment == .leading ? .leading : .trailing)
+        .background(side.color)
+    }
+
+    private var minimal: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 0) {
+                Text(Self.away.code).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                Spacer()
+                Text("\(Self.away.score)  \(Self.home.score)").font(.system(size: 22, weight: .semibold).monospacedDigit())
+                Spacer()
+                Text(Self.home.code).font(.system(size: 12, weight: .semibold))
+            }
+            Capsule().fill(Self.home.color).frame(height: 2)
+            Text(Self.clock).font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+        }
+        .padding(.horizontal, 14)
+    }
+}
+
+/// The score margin over time, above the midline for one side and below for the other.
+private struct MomentumSparkline: View {
+    let values: [Int]
+    let up: Color
+    let down: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let peak = CGFloat(max(values.map { abs($0) }.max() ?? 1, 1))
+            let step = size.width / CGFloat(max(values.count - 1, 1))
+            let point = { (index: Int) in
+                CGPoint(x: CGFloat(index) * step, y: size.height / 2 - CGFloat(values[index]) / peak * size.height / 2)
+            }
+            ZStack {
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: size.height / 2))
+                    path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+                }
+                .stroke(.white.opacity(0.2), lineWidth: 0.5)
+                Path { path in
+                    path.move(to: point(0))
+                    for index in values.indices.dropFirst() { path.addLine(to: point(index)) }
+                }
+                .stroke(
+                    LinearGradient(stops: [.init(color: up, location: 0.5), .init(color: down, location: 0.5)],
+                                   startPoint: .top, endPoint: .bottom),
+                    style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
+                )
+            }
+        }
+    }
+}
+
+#Preview("Live Activity styles") {
+    @Previewable @State var selection: LiveActivityStyle? = .momentum
+    LiveActivityStyleShowcase(selection: $selection)
+        .foregroundStyle(.white)
+        .padding(.vertical)
+        .background(Color.accentColor.mix(with: .black, by: 0.55))
+}
+#endif
 
 #Preview {
     SubscriptionSheet(subscriptionPresented: .constant(true))
