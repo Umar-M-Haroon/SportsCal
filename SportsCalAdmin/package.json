@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prod": "set -a; . ~/.config/sportscal/ops.env; set +a; ADMIN_TARGET=https://api.sportscal.app vite --open /admin/"
   },
   "keywords": [
     "sportscal",
