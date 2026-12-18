@@ -17,6 +17,9 @@ public enum AppLinkRoute: Equatable, Sendable {
     /// Browse › Fantasy (the Fantasy sidebar item on the Mac).
     case fantasy
     case worldCupBracket
+    /// A league's playoff bracket (`Leagues` raw value: the NFL, the College Football
+    /// Playoff), from the Playoff Picture widget.
+    case playoffBracket(league: Int)
 }
 
 /// The teams (and, when known, league and start) of a linked game.
@@ -85,6 +88,11 @@ public enum AppLink {
 
     public static let fantasyURL = URL(string: "\(scheme)://fantasy")!
 
+    /// `scoreline://bracket/<leagueID>`: a league's playoff bracket.
+    public static func bracketURL(league: Int) -> URL {
+        URL(string: "\(scheme)://bracket/\(league)")!
+    }
+
     /// `scoreline://game/<id>?home=…&away=…&league=…&t=<unix>`: the id, plus the fixture
     /// so the app can find the game under its other id.
     public static func gameURL(id: String, fixture: GameLinkFixture? = nil) -> URL? {
@@ -130,6 +138,9 @@ public enum AppLink {
             return .worldCupBracket
         case "fantasy":
             return .fantasy
+        case "bracket":
+            guard parts.count >= 2, let league = Int(parts[1]) else { return nil }
+            return .playoffBracket(league: league)
         default:
             return nil
         }

@@ -20,6 +20,10 @@ final class AppLinkTests: XCTestCase {
         XCTAssertEqual(AppLink.parse(URL(string: "scoreline://fantasy")!), .fantasy)
         XCTAssertEqual(AppLink.parse(URL(string: "scoreline://fantasy/")!), .fantasy)
         XCTAssertEqual(AppLink.parse(AppLink.fantasyURL), .fantasy)
+        XCTAssertEqual(AppLink.parse(AppLink.bracketURL(league: 4391)), .playoffBracket(league: 4391))
+        XCTAssertEqual(AppLink.parse(URL(string: "scoreline://bracket/102")!), .playoffBracket(league: 102))
+        XCTAssertNil(AppLink.parse(URL(string: "scoreline://bracket")!))
+        XCTAssertNil(AppLink.parse(URL(string: "scoreline://bracket/nfl")!))
         XCTAssertEqual(AppLink.parse(URL(string: "https://sportscal.app/fantasy")!), .fantasy)
     }
 

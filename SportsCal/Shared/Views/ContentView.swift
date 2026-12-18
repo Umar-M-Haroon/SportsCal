@@ -544,6 +544,16 @@ struct ContentView: View {
         #endif
     }
 
+    /// A league's bracket in Browse (`scoreline://bracket/<id>`, the Playoff Picture
+    /// widget). On the Mac it's pushed over whatever the sidebar shows.
+    private func openPlayoffBracket(_ league: Leagues) {
+        dismissSheetForNavigation()
+        browseTeamPath = NavigationPath([BrowseRoute.playoffBracket(league)])
+        #if !os(macOS)
+        selectedTab = 2
+        #endif
+    }
+
     /// A sheet would cover the screen a link opens. Onboarding stays: it has to finish.
     private func dismissSheetForNavigation() {
         if let sheetType, case .onboarding = sheetType { return }
@@ -758,6 +768,10 @@ struct ContentView: View {
                         BrowseSportView(sport: sport)
                             .environment(viewModel)
                             .environment(storage)
+                            .environment(favorites)
+                    case .playoffBracket(let league):
+                        PlayoffBracketScreen(league: league)
+                            .environment(viewModel)
                             .environment(favorites)
                     }
                 }
@@ -1109,6 +1123,10 @@ struct ContentView: View {
                         .environment(viewModel)
                         .environment(storage)
                         .environment(favorites)
+                case .playoffBracket(let league):
+                    PlayoffBracketScreen(league: league)
+                        .environment(viewModel)
+                        .environment(favorites)
                 }
             }
         }
@@ -1224,6 +1242,10 @@ struct ContentView: View {
             openGame(eventID: id, fixture: fixture, token: "link-\(url.absoluteString)-\(Date().timeIntervalSince1970.rounded())")
         case .fantasy:
             openFantasy()
+        case .playoffBracket(let leagueID):
+            if let league = Leagues(rawValue: leagueID), league.hasPlayoffBracket {
+                openPlayoffBracket(league)
+            }
         case .worldCupBracket:
             storage.shouldShowWorldCup = true
             storage.recomputeEnabledSports()

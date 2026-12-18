@@ -173,6 +173,7 @@ struct SportsWidgetBundle: WidgetBundle {
 //        F1WeekendWidget()
 //        GolfLeaderboardWidget()
         TeamFixtureWidget()
+        PlayoffPictureWidget()
         #endif
     }
 }

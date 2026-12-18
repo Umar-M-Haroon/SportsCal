@@ -20,6 +20,8 @@ enum BrowseRoute: Hashable {
     /// One sport's browse page — pushed from the Mac's sport sidebar, which shows Home's
     /// board rather than the Browse grid.
     case sport(SportType)
+    /// A league's playoff bracket on its own screen (the Playoff Picture widget's link).
+    case playoffBracket(Leagues)
 }
 
 struct BrowsePage: View {

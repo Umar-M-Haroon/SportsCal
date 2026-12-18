@@ -62,7 +62,7 @@ enum DeepLink {
         switch AppLink.parse(url) {
         case .game(let id, _): return .game(idEvent: id)
         case .worldCupBracket: return .worldCupBracket
-        case .fantasy, .none: return nil
+        case .fantasy, .playoffBracket, .none: return nil
         }
     }
 }
