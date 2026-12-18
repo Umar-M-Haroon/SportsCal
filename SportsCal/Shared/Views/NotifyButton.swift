@@ -184,8 +184,9 @@ struct NotifyButton: View {
             if let feature = decision.blockedFeature {
                 MonetizationTelemetry.gateHit(feature)
             }
-            // Route through the coordinator so the prompt is throttled + tracked.
-            UpsellCoordinator.shared.request(.freeReminderCapHit) {
+            // A tapped bell always gets an answer: the throttled request swallowed
+            // every one of these for 3 days after the post-onboarding paywall.
+            UpsellCoordinator.shared.requestExplicit(.freeReminderCapHit) {
                 shouldShowSportsCalProAlert = true
             }
             return
@@ -223,7 +224,7 @@ struct NotifyButton: View {
             if let feature = decision.blockedFeature {
                 MonetizationTelemetry.gateHit(feature)
             }
-            UpsellCoordinator.shared.request(.freeReminderCapHit) {
+            UpsellCoordinator.shared.requestExplicit(.freeReminderCapHit) {
                 shouldShowSportsCalProAlert = true
             }
             return
