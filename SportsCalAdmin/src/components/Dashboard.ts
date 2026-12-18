@@ -12,6 +12,13 @@ import { Parity } from './Parity'
 import { WorldCupStatus } from './WorldCupStatus'
 import { MonetizationFunnel } from './MonetizationFunnel'
 
+declare const __ADMIN_REMOTE__: boolean
+
+/** Tabs that only make sense against a local dev server: they drive the local
+ *  Vapor process (Server, Logs), compare local to prod (Parity), or fire debug
+ *  pushes (Debug Tools), which against production would reach real devices. */
+const LOCAL_ONLY_VIEWS = ['debug', 'server', 'logs', 'parity']
+
 export class Dashboard {
   private currentView: string = ''
   private components: Map<string, any> = new Map()
@@ -35,8 +42,21 @@ export class Dashboard {
     this.components.set('worldcup', new WorldCupStatus())
     this.components.set('funnel', new MonetizationFunnel())
 
+    const remote = typeof __ADMIN_REMOTE__ !== 'undefined' && __ADMIN_REMOTE__
+    if (remote) {
+      for (const view of LOCAL_ONLY_VIEWS) {
+        this.components.delete(view)
+        document.querySelector(`.nav-btn[data-view="${view}"]`)?.remove()
+      }
+      const badge = document.createElement('span')
+      badge.textContent = 'PRODUCTION'
+      badge.style.cssText = 'margin-left:12px;padding:2px 8px;border-radius:6px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;letter-spacing:.05em'
+      document.querySelector('header h1, h1')?.appendChild(badge)
+      document.title = 'PROD · ' + document.title
+    }
+
     this.setupNavigation()
-    this.showView('health')
+    this.showView(remote ? 'funnel' : 'health')
   }
 
   private setupNavigation() {
