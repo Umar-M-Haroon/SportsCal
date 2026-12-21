@@ -63,6 +63,41 @@ enum CrashReporting {
     }
 }
 
+#if os(macOS)
+import AppKit
+
+extension CrashReporting {
+    /// Mac app-hang reports were almost all from a backgrounded app as the Mac
+    /// slept or woke (SPORTS-CAL-A9): the main thread blocks in a Core Animation
+    /// commit while the GPU powers down or up, with the display off. Nobody sees
+    /// those, so hang tracking pauses from sleep (system or display) until a few
+    /// seconds after wake. A hang once the Mac is awake is still reported.
+    static func pauseHangTrackingWhileAsleep() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                wakeGeneration += 1
+                SentrySDK.pauseAppHangTracking()
+            }
+        }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                wakeGeneration += 1
+                let generation = wakeGeneration
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                    // A sleep in the meantime keeps it paused.
+                    guard generation == wakeGeneration else { return }
+                    SentrySDK.resumeAppHangTracking()
+                }
+            }
+        }
+    }
+
+    // Only touched on the main queue.
+    nonisolated(unsafe) private static var wakeGeneration = 0
+}
+#endif
+
 extension Notification.Name {
     /// Posted when the user taps a game notification; userInfo carries "eventID".
     static let openGameFromNotification = Notification.Name("OpenGameFromNotification")
@@ -260,6 +295,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         CustomAlertActions.registerCategories()
 
         CrashReporting.start()
+        CrashReporting.pauseHangTrackingWhileAsleep()
     }
 
     func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
