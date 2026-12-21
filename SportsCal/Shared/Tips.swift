@@ -123,3 +123,64 @@ struct FantasyGameTip: Tip {
         Image(systemName: "chart.bar.fill")
     }
 }
+
+// MARK: - Playoff Picture widget (3.7)
+
+/// Games tab, through the college and pro football playoffs: points football fans
+/// at the Playoff Picture widget until they add one (or close the tip). Almost
+/// nobody finds Home Screen widgets on their own.
+struct PlayoffWidgetTip: Tip {
+    @Parameter static var isEligible: Bool = false
+
+    var title: Text {
+        Text("The Playoffs on Your Home Screen")
+    }
+    var message: Text? {
+        Text("Add the Playoff Picture widget for this round's games, live scores and your team's path. Touch and hold the Home Screen, tap Edit › Add Widget, then search Scoreline.")
+    }
+    var image: Image? {
+        Image(systemName: "trophy.fill")
+    }
+    var rules: [Rule] {
+        #Rule(Self.$isEligible) { $0 == true }
+    }
+}
+
+#if os(iOS) && canImport(WidgetKit)
+import WidgetKit
+
+extension PlayoffWidgetTip {
+    /// The widget's kind in SportsWidget/PlayoffPictureWidget.swift.
+    static let widgetKind = "PlayoffPictureWidget"
+
+    /// Eligible while a playoff is on, football is turned on, and no Playoff
+    /// Picture widget is on the Home Screen yet. Adding one retires the tip for good.
+    static func refreshEligibility(footballOn: Bool, now: Date = .now) {
+        guard footballOn, isPlayoffSeason(now) else {
+            isEligible = false
+            return
+        }
+        WidgetCenter.shared.getCurrentConfigurations { result in
+            let hasWidget = (try? result.get())?.contains { $0.kind == widgetKind } ?? false
+            Task { @MainActor in
+                if hasWidget {
+                    PlayoffWidgetTip().invalidate(reason: .actionPerformed)
+                }
+                isEligible = !hasWidget
+            }
+        }
+    }
+
+    /// Mid-December (CFP first round) through mid-February (the pro final).
+    static func isPlayoffSeason(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        guard let month = parts.month, let day = parts.day else { return false }
+        switch month {
+        case 12: return day >= 15
+        case 1: return true
+        case 2: return day <= 15
+        default: return false
+        }
+    }
+}
+#endif

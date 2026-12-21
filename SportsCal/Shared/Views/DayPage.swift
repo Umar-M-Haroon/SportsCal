@@ -91,6 +91,10 @@ struct DayPage: View {
     @Environment(SubscriptionManager.self) private var subscriptionManager
     #if os(iOS)
     @Environment(NativeAdManager.self) private var adManager
+    #if os(iOS)
+    private let playoffWidgetTip = PlayoffWidgetTip()
+    @State private var showsPlayoffWidgetTip = false
+    #endif
     #endif
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -1046,6 +1050,15 @@ struct DayPage: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
 
+            #if os(iOS)
+            if showsPlayoffWidgetTip && !isSearchActive {
+                Section {
+                    TipView(playoffWidgetTip)
+                        .tipBackground(Color.secondaryGroupedBackground)
+                }
+            }
+            #endif
+
             if !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty {
                 if isSearchActive {
                     searchResultsContent
@@ -1058,6 +1071,13 @@ struct DayPage: View {
         }
         #if os(iOS)
         .listSectionSpacing(.compact)
+        .task {
+            PlayoffWidgetTip.refreshEligibility(footballOn: storage.shouldShowNFL || storage.shouldShowCFB)
+            // Only a live tip gets a row: an ineligible TipView still leaves an empty one.
+            for await status in playoffWidgetTip.statusUpdates {
+                showsPlayoffWidgetTip = status == .available
+            }
+        }
         #endif
         #if os(iOS)
         .searchable(text: $searchString, tokens: $searchTokens, suggestedTokens: .constant(suggestedSearchTokens), placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search games...") { token in
