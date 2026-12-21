@@ -38,6 +38,10 @@ struct ProPaywallView: View {
 
     @State private var packages: [Package] = []
     @State private var selectedID: String?
+    /// Packages whose free trial this Apple Account can still take. Apple gives one
+    /// introductory offer per subscription group, so a returning subscriber who was
+    /// shown "Start Free Trial" got charged full price at the sheet instead.
+    @State private var trialEligibleIDs: Set<String> = []
     @State private var loadFailed = false
     @State private var isLoading = true
     @State private var isPurchasing = false
@@ -492,7 +496,8 @@ struct ProPaywallView: View {
     }
 
     private func freeTrialText(for package: Package) -> String? {
-        guard let intro = package.storeProduct.introductoryDiscount,
+        guard trialEligibleIDs.contains(package.identifier),
+              let intro = package.storeProduct.introductoryDiscount,
               intro.paymentMode == .freeTrial else { return nil }
         let period = intro.subscriptionPeriod
         let unit: String
@@ -544,6 +549,9 @@ struct ProPaywallView: View {
             }
             // Lead with the yearly plan: the best deal for anyone staying past a few months.
             selectedID = (packages.first { $0.packageType == .annual } ?? packages.first)?.identifier
+            let eligibility = await SubscriptionManager.shared.purchases
+                .checkTrialOrIntroDiscountEligibility(packages: packages)
+            trialEligibleIDs = Set(eligibility.filter { $0.value.status == .eligible }.map(\.key.identifier))
         } catch {
             AppLogger.general.error("Mac paywall: offerings failed: \(error.localizedDescription)")
             loadFailed = true
