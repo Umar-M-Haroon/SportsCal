@@ -17,6 +17,7 @@ struct NotifyButton: View {
     @Environment(Favorites.self) private var favorites
     @Environment(UserDefaultStorage.self) private var storage
     @Binding var shouldShowSportsCalProAlert: Bool
+    @Environment(\.requestPaywall) private var requestPaywall
     @Binding var sheetType: SheetType?
     var game: Game
     @State private var scheduledNotifications: Set<NotificationDuration> = []
@@ -186,8 +187,11 @@ struct NotifyButton: View {
             }
             // A tapped bell always gets an answer: the throttled request swallowed
             // every one of these for 3 days after the post-onboarding paywall.
+            // Straight to the paywall, which leads with reminders: the generic
+            // "requires Pro" alert in between lost nearly everyone (29 cap taps
+            // in a day, no paywall).
             UpsellCoordinator.shared.requestExplicit(.freeReminderCapHit) {
-                shouldShowSportsCalProAlert = true
+                requestPaywall()
             }
             return
         }
@@ -224,8 +228,11 @@ struct NotifyButton: View {
             if let feature = decision.blockedFeature {
                 MonetizationTelemetry.gateHit(feature)
             }
+            // Straight to the paywall, which leads with reminders: the generic
+            // "requires Pro" alert in between lost nearly everyone (29 cap taps
+            // in a day, no paywall).
             UpsellCoordinator.shared.requestExplicit(.freeReminderCapHit) {
-                shouldShowSportsCalProAlert = true
+                requestPaywall()
             }
             return
         }
