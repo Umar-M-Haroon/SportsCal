@@ -14,12 +14,22 @@ struct SportColumnView<GameContent: View>: View {
     let favorites: Favorites
     let nextGameDate: Date?
     let onJumpToDate: (Date) -> Void
+    var inlineCard: BoardInlineCard? = nil
     @ViewBuilder let gameContent: (GameWithTeams, Bool) -> GameContent
 
     @State private var isCollapsed: Bool = false
 
     private var totalCount: Int { sections.reduce(0) { $0 + $1.count } }
     private var isEmpty: Bool { totalCount == 0 }
+
+    /// Each section's first game, as an index across the whole column.
+    private var sectionOffsets: [Int] {
+        var running = 0
+        return sections.map { section in
+            defer { running += section.count }
+            return running
+        }
+    }
 
     /// Per-sport persisted collapse state (survives relaunch).
     private var collapseKey: String { "board.column.collapsed.\(sport.rawValue)" }
@@ -44,20 +54,25 @@ struct SportColumnView<GameContent: View>: View {
 
     private var gamesBody: some View {
         ScrollView(.vertical, showsIndicators: true) {
+            let offsets = sectionOffsets
+            let cardRow = inlineCard.map { min($0.afterRow, totalCount - 1) }
             LazyVStack(spacing: 8) {
-                ForEach(sections) { section in
+                ForEach(Array(sections.enumerated()), id: \.element.id) { sectionIndex, section in
+                    let offset = offsets[sectionIndex]
                     if let league = section.league {
                         sectionHeader(league, count: section.count)
                     }
-                    ForEach(section.liveGames) { gwt in
+                    ForEach(Array(section.liveGames.enumerated()), id: \.element.id) { index, gwt in
                         BoardGameCard(gameID: gwt.id, isFavorite: favorites.contains(gwt.game), isLive: true) {
                             gameContent(gwt, true)
                         }
+                        if offset + index == cardRow { inlineCard?.content }
                     }
-                    ForEach(section.otherGames) { gwt in
+                    ForEach(Array(section.otherGames.enumerated()), id: \.element.id) { index, gwt in
                         BoardGameCard(gameID: gwt.id, isFavorite: favorites.contains(gwt.game), isLive: false) {
                             gameContent(gwt, false)
                         }
+                        if offset + section.liveGames.count + index == cardRow { inlineCard?.content }
                     }
                 }
             }

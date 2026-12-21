@@ -138,6 +138,14 @@ enum BoardEmptyStyle: String, CaseIterable, Identifiable {
     }
 }
 
+/// A card shown inside a board column after one of its games, scrolling with it.
+struct BoardInlineCard {
+    /// Index of the game (across the column's sections) the card follows;
+    /// past the end, the card goes last.
+    let afterRow: Int
+    let content: AnyView
+}
+
 struct GameBoardLayout<GameContent: View>: View {
     let columns: [BoardColumn]
     let favorites: Favorites
@@ -147,6 +155,8 @@ struct GameBoardLayout<GameContent: View>: View {
     var onMoveSport: ((SportType, SportType) -> Void)? = nil
     /// Turns a sport off from an empty rail/chip's context menu.
     var onHideSport: ((SportType) -> Void)? = nil
+    /// Extra cards placed inside a sport's column (the iOS board's ads).
+    var inlineCards: [SportType: BoardInlineCard] = [:]
     @ViewBuilder let gameContent: (GameWithTeams, Bool) -> GameContent
 
     #if os(macOS)
@@ -247,6 +257,7 @@ struct GameBoardLayout<GameContent: View>: View {
                                 favorites: favorites,
                                 nextGameDate: column.nextGameDate,
                                 onJumpToDate: onJumpToDate,
+                                inlineCard: inlineCards[column.sport],
                                 gameContent: gameContent
                             )
                             .frame(width: columnWidth)

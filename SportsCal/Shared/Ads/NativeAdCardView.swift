@@ -39,6 +39,19 @@ struct NativeAdCardView: View {
     }
 }
 
+/// The native ad as a board card: column width, on the same rounded surface as
+/// the game cards around it (`listRowBackground` does nothing outside a List).
+struct BoardAdCard: View {
+    let nativeAd: NativeAd
+
+    var body: some View {
+        NativeAdCardView(nativeAd: nativeAd)
+            .padding(.horizontal, 4)
+            .padding(.bottom, 6)
+            .background(.background, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
 // MARK: - UIViewRepresentable
 
 private struct NativeAdRepresentable: UIViewRepresentable {

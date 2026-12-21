@@ -862,16 +862,6 @@ struct DayPage: View {
                 ContentUnavailableView.search(text: searchString)
                 Spacer()
             } else if !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty {
-                #if os(iOS)
-                // The board's one ad: a lead card above the columns, as the list has.
-                if let slot = classicAdPlan.slot(region: "lead", row: 0), let ad = adManager.adForSlot(slot) {
-                    NativeAdCardView(nativeAd: ad)
-                        .frame(maxWidth: 480)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal)
-                        .padding(.bottom, 8)
-                }
-                #endif
                 GameBoardLayout(
                     columns: boardColumns,
                     favorites: favorites,
@@ -885,7 +875,8 @@ struct DayPage: View {
                     },
                     onHideSport: { sport in
                         withAnimation { storage.toggleSport(sport, enabled: false) }
-                    }
+                    },
+                    inlineCards: boardAdCards
                 ) { gwt, isLive in
                     boardGameRow(for: gwt, isLive: isLive)
                 }
@@ -2008,9 +1999,38 @@ struct DayPage: View {
         }
         return planner.plan
     }
+
+    /// The board's ads (unfolded iPhone Duo, iPad), as cards inside the columns so
+    /// they scroll with the games instead of sitting pinned above every column.
+    /// The first goes after the third game of the longest column; a second, if the
+    /// per-screen cap allows, deep in the next-longest column when it runs to the
+    /// list's minimum length. Same budget and no repeated creative, as the list.
+    private var boardAdCards: [SportType: BoardInlineCard] {
+        guard !subscriptionManager.isPro, AdConfiguration.isEnabled else { return [:] }
+        let columns = boardColumns
+            .map { (sport: $0.sport, count: $0.liveGames.count + $0.otherGames.count) }
+            .filter { $0.count > 0 }
+            .sorted { $0.count > $1.count }
+        var cards: [SportType: BoardInlineCard] = [:]
+        var slot = 0
+        for (rank, column) in columns.enumerated() where slot < AdConfiguration.maxAdsPerScreen {
+            let afterRow: Int
+            if rank == 0 {
+                afterRow = 2
+            } else {
+                guard column.count >= 8 else { break }
+                afterRow = AdConfiguration.adaptiveInterval(forGameCount: column.count) - 1
+            }
+            guard let ad = adManager.adForSlot(slot) else { break }
+            cards[column.sport] = BoardInlineCard(afterRow: afterRow, content: AnyView(BoardAdCard(nativeAd: ad)))
+            slot += 1
+        }
+        return cards
+    }
     #else
     /// macOS has no AdMob SDK — the day feed never shows ads, so the plan is empty.
     private var classicAdPlan: FeedAdPlan { FeedAdPlan() }
+    private var boardAdCards: [SportType: BoardInlineCard] { [:] }
     #endif
 }
 
