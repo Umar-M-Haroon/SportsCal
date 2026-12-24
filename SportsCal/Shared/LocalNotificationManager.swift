@@ -40,24 +40,24 @@ struct NotificationManager {
 
         switch duration {
         case .gameStarting:
-            notiContent.title = item.isRace ? "Starting Now!" : "Game Starting Now!"
-            notiContent.body = "\(title) is about to begin"
+            notiContent.title = item.isRace ? String(localized: "Starting Now!") : String(localized: "Game Starting Now!")
+            notiContent.body = String(localized: "\(title) is about to begin")
             // Fire 1 minute before game start
             guard let notificationDate = Calendar.current.date(byAdding: .minute, value: -1, to: date) else { return }
             interval = notificationDate.timeIntervalSince(Date())
         case .thirtyMinutes:
-            notiContent.title = "Upcoming \(kind) Event"
-            notiContent.body = "Check out \(title) in 30 minutes"
+            notiContent.title = String(localized: "Upcoming \(kind) Event")
+            notiContent.body = String(localized: "Check out \(title) in 30 minutes")
             guard let notificationDate = Calendar.current.date(byAdding: .minute, value: -30, to: date) else { return }
             interval = notificationDate.timeIntervalSince(Date())
         case .oneHour:
-            notiContent.title = "Upcoming \(kind) Event"
-            notiContent.body = "Check out \(title) in 1 hour"
+            notiContent.title = String(localized: "Upcoming \(kind) Event")
+            notiContent.body = String(localized: "Check out \(title) in 1 hour")
             guard let notificationDate = Calendar.current.date(byAdding: .hour, value: -1, to: date) else { return }
             interval = notificationDate.timeIntervalSince(Date())
         case .twoHour:
-            notiContent.title = "Upcoming \(kind) Event"
-            notiContent.body = "Check out \(title) in 2 hours"
+            notiContent.title = String(localized: "Upcoming \(kind) Event")
+            notiContent.body = String(localized: "Check out \(title) in 2 hours")
             guard let notificationDate = Calendar.current.date(byAdding: .hour, value: -2, to: date) else { return }
             interval = notificationDate.timeIntervalSince(Date())
         }
@@ -97,7 +97,7 @@ struct NotificationManager {
     static public func scheduleFinalScoreNotification(item: Game, homeScore: Int, awayScore: Int) {
         requestNotificationAccessIfNeeded()
         let notiContent = UNMutableNotificationContent()
-        notiContent.title = "Final Score"
+        notiContent.title = String(localized: "Final Score")
         notiContent.body = "\(item.strAwayTeam) \(awayScore) - \(item.strHomeTeam) \(homeScore)"
         notiContent.sound = .default
         notiContent.categoryIdentifier = NotificationType.finalScore.rawValue
@@ -231,8 +231,8 @@ enum TeamAlertScheduler {
                 if pending.contains(manualID) { continue }
 
                 let content = UNMutableNotificationContent()
-                content.title = item.game.isRace ? "Starting Now!" : "Game Starting Now!"
-                content.body = "\(item.game.eventTitle()) is about to begin"
+                content.title = item.game.isRace ? String(localized: "Starting Now!") : String(localized: "Game Starting Now!")
+                content.body = String(localized: "\(item.game.eventTitle()) is about to begin")
                 content.sound = .default
                 content.categoryIdentifier = NotificationType.gameReminder.rawValue
                 content.userInfo = NotificationManager.tapUserInfo(for: item.game)

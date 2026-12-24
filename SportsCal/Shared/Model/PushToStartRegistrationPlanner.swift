@@ -47,9 +47,9 @@ enum PrimetimeSlot: String, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .thursday: return "Thursday Night Football"
-        case .sunday: return "Sunday Night Football"
-        case .monday: return "Monday Night Football"
+        case .thursday: return String(localized: "Thursday Night Football")
+        case .sunday: return String(localized: "Sunday Night Football")
+        case .monday: return String(localized: "Monday Night Football")
         }
     }
 
@@ -116,8 +116,8 @@ enum PlayoffFollow: String, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .nfl: return "NFL Playoffs"
-        case .cfp: return "College Football Playoff"
+        case .nfl: return String(localized: "NFL Playoffs")
+        case .cfp: return String(localized: "College Football Playoff")
         }
     }
 

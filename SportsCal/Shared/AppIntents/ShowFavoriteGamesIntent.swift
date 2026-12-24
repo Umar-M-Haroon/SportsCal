@@ -31,6 +31,6 @@ struct ShowFavoriteGamesIntent: AppIntent {
         }
 
         let count = favoriteGames.count
-        return .result(dialog: "Opening Scoreline with \(count) upcoming game\(count == 1 ? "" : "s") for your favorites.")
+        return .result(dialog: "Opening Scoreline with \(count) upcoming games for your favorites.")
     }
 }

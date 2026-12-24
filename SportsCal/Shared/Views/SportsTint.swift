@@ -98,23 +98,23 @@ extension SportType {
     var displayName: String {
         switch self {
         case .soccer:
-            return "Soccer"
+            return String(localized: "Soccer")
         case .basketball:
-            return "Basketball"
+            return String(localized: "Basketball")
         case .hockey:
-            return "Hockey"
+            return String(localized: "Hockey")
         case .mlb:
-            return "Baseball"
+            return String(localized: "Baseball")
         case .nfl:
-            return "Football"
+            return String(localized: "Football")
         case .golf:
-            return "Golf"
+            return String(localized: "Golf")
         case .tennis:
-            return "Tennis"
+            return String(localized: "Tennis")
         case .racing:
-            return "Racing"
+            return String(localized: "Racing")
         case .cricket:
-            return "Cricket"
+            return String(localized: "Cricket")
         }
     }
 }

@@ -159,7 +159,7 @@ extension Game {
             return "AET"
         // TheSportsDB's "AP" (after penalties) is a shootout in hockey.
         case "ap":
-            return sportType == .hockey ? "Final (SO)" : "Final (Pens)"
+            return sportType == .hockey ? String(localized: "Final (SO)") : String(localized: "Final (Pens)")
         case "pen", "pens", "ft-pens", "ft-pen", "final/pens", "final (pens)", "status_final_pen":
             return "Final (Pens)"
         case "aot", "final/ot", "final ot":
@@ -186,7 +186,7 @@ extension Game {
         // "Final/2OT", "Final/3OT" → "Final (2OT)".
         if lower.hasPrefix("final/") {
             let suffix = trimmed.dropFirst("final/".count).uppercased()
-            return suffix.isEmpty ? "Final" : "Final (\(suffix))"
+            return suffix.isEmpty ? String(localized: "Final") : String(localized: "Final (\(suffix))")
         }
         return trimmed
     }
@@ -238,7 +238,7 @@ extension Game {
     /// Long-form display name for a session type abbreviation ("SR" → "Sprint"). Delegates
     /// to `EventSession` so sprint codes and NASCAR's "practice" read the same everywhere.
     func sessionDisplayName(_ type: String) -> String {
-        guard !type.isEmpty else { return "Session" }
+        guard !type.isEmpty else { return String(localized: "Session") }
         return EventSession(sessionType: type, sessionName: type).displayName
     }
 

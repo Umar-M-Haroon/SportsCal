@@ -134,9 +134,9 @@ struct ScoringSummaryView: View {
         guard period <= regulation else { return label == "SO" ? "Shootout" : label }
         let ordinal = ClutchMoment.ordinal(period)
         switch game.sportType {
-        case .mlb: return "\(ordinal) Inning"
-        case .hockey: return "\(ordinal) Period"
-        default: return "\(ordinal) Quarter"
+        case .mlb: return String(localized: "\(ordinal) Inning")
+        case .hockey: return String(localized: "\(ordinal) Period")
+        default: return String(localized: "\(ordinal) Quarter")
         }
     }
 
@@ -234,14 +234,14 @@ private struct EntryRow: View {
         if let player = entry.player { parts.append(player) }
         parts.append(entry.text)
         if let assists = entry.assists, !assists.isEmpty {
-            parts.append("assisted by " + assists.joined(separator: " and "))
+            parts.append(String(localized: "assisted by ") + assists.joined(separator: " and "))
         }
         for tag in entry.tags ?? [] { parts.append(Self.spokenTag(tag)) }
         if let halfLabel { parts.append(halfLabel == "Bot" ? "bottom half" : "top half") }
         if let clock = entry.clock, !clock.isEmpty { parts.append("at \(clock)") }
         if let minutes = entry.penaltyMinutes { parts.append("\(minutes) minutes") }
         if !entry.isPenalty, !entry.isShootout, let away = entry.awayScore, let home = entry.homeScore {
-            parts.append("score \(away) to \(home)")
+            parts.append(String(localized: "score \(away) to \(home)"))
         }
         return parts.joined(separator: ", ")
     }

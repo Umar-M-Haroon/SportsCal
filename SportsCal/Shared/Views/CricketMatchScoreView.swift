@@ -22,7 +22,7 @@ struct CricketMatchScoreView: View {
 
     private var accessibilityLabel: String {
         var parts: [String] = []
-        if isLive { parts.append("Live") }
+        if isLive { parts.append(String(localized: "Live")) }
         parts.append("\(game.strHomeTeam) vs \(game.strAwayTeam)")
         if let context = game.cricketContext { parts.append(context) }
         for (side, name) in [(GameSituation.Side.home, game.strHomeTeam), (.away, game.strAwayTeam)] {

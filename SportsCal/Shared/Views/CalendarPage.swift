@@ -207,7 +207,7 @@ struct CalendarPage: View {
 
     private static func title(for day: DateComponents) -> String {
         guard let date = Calendar.current.date(from: day) else { return "" }
-        if Calendar.current.isDateInToday(date) { return "Today" }
+        if Calendar.current.isDateInToday(date) { return String(localized: "Today") }
         return date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
 
@@ -232,7 +232,7 @@ struct CalendarPage: View {
                     .tag(SportChipFilter.all)
                 ForEach(enabledSports, id: \.self) { sport in
                     let liveCount = viewModel.liveGameCountsBySport[sport] ?? 0
-                    Label(liveCount > 0 ? "\(sport.capitalized) (\(liveCount) live)" : sport.capitalized,
+                    Label(liveCount > 0 ? String(localized: "\(sport.capitalized) (\(liveCount) live)") : sport.capitalized,
                           systemImage: sport.systemImage)
                         .tag(SportChipFilter.sport(sport))
                 }

@@ -23,7 +23,7 @@ enum SportChipFilter: Equatable, Hashable {
     /// The active filter as VoiceOver reads it on the filter buttons.
     var accessibilityName: String {
         switch self {
-        case .all: return "All sports"
+        case .all: return String(localized: "All sports")
         case .sport(let sport): return sport.displayName
         }
     }

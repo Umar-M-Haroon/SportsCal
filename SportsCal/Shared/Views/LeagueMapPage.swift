@@ -479,7 +479,7 @@ struct LeagueMapPage: View {
         } label: {
             HStack(spacing: 6) {
                 Text("🌐 Worldwide").fontWeight(.semibold).foregroundStyle(.primary)
-                Text(followed > 0 ? "\(followed) followed" : "World Cup, F1, tennis…")
+                Text(followed > 0 ? "\(followed) followed" : String(localized: "World Cup, F1, tennis…"))
                     .foregroundStyle(.secondary)
             }
             .font(.subheadline)
@@ -997,7 +997,7 @@ private struct LeagueMapPanel: View {
                     Text(subtitle(followed: followed)).font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(allOn ? "Clear" : "Follow all", action: toggleAll)
+                Button(allOn ? String(localized: "Clear") : String(localized: "Follow all"), action: toggleAll)
                     // Swap the word, don't cross-fade two on top of each other.
                     .contentTransition(.identity)
                     .font(.subheadline.weight(.semibold))
@@ -1032,7 +1032,7 @@ private struct LeagueMapPanel: View {
 
     private func subtitle(followed: Int) -> String {
         let count = "\(hub.leagues.count) \(hub.leagues.count == 1 ? "league" : "leagues")"
-        return followed > 0 ? "\(count) · \(followed) followed" : count
+        return followed > 0 ? String(localized: "\(count) · \(followed) followed") : count
     }
 
     private func row(_ entry: LeagueMapEntry) -> some View {
@@ -1070,7 +1070,7 @@ private struct LeagueMapPanel: View {
         .buttonStyle(.plain)
         .overlay(alignment: .top) { Divider().opacity(0.6) }
         .accessibilityLabel(isLive ? "\(entry.name), live now" : entry.name)
-        .accessibilityValue(on ? "Following" : "Not following")
+        .accessibilityValue(on ? String(localized: "Following") : String(localized: "Not following"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

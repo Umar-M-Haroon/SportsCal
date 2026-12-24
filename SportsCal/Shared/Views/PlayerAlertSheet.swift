@@ -138,7 +138,7 @@ struct PlayerAlertSheet: View {
         } label: {
             HStack(spacing: 4) {
                 if isOn { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
-                Text(type.title)
+                Text(type.title.appLocalized)
             }
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 12)
@@ -305,6 +305,6 @@ struct PlayerAlertBell: View {
         Image(systemName: isOn ? "bell.fill" : "bell")
             .font(.caption2)
             .foregroundStyle(isOn ? Color.appAccent : Color.secondary.opacity(0.6))
-            .accessibilityLabel(isOn ? "Alerts on" : "Set alerts")
+            .accessibilityLabel(isOn ? String(localized: "Alerts on") : String(localized: "Set alerts"))
     }
 }

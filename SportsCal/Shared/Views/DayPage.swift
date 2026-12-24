@@ -844,7 +844,7 @@ struct DayPage: View {
                     Image(systemName: "calendar.badge.clock")
                         .font(.largeTitle)
                         .foregroundStyle(.secondary)
-                    Text(isToday ? "No games scheduled for today" : "No games scheduled for \(formattedSelectedDate)")
+                    Text(isToday ? String(localized: "No games scheduled for today") : String(localized: "No games scheduled for \(formattedSelectedDate)"))
                         .foregroundStyle(.secondary)
                     if let nextDate = viewModel.nextDateWithGames(after: selectedDate) {
                         nextGamesHint(
@@ -909,7 +909,7 @@ struct DayPage: View {
         return macBoardChrome(board)
         #else
         return board
-            .searchable(text: $searchString, tokens: $searchTokens, suggestedTokens: .constant(suggestedSearchTokens), placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search games...") { token in
+            .searchable(text: $searchString, tokens: $searchTokens, suggestedTokens: .constant(suggestedSearchTokens), placement: .navigationBarDrawer(displayMode: .automatic), prompt: String(localized: "Search games...")) { token in
                 token.label
             }
         #endif
@@ -966,7 +966,7 @@ struct DayPage: View {
                     } label: {
                         Image(systemName: "sidebar.right")
                     }
-                    .help(boardInspectorVisible ? "Hide game details" : "Show game details")
+                    .help(boardInspectorVisible ? String(localized: "Hide game details") : String(localized: "Show game details"))
                 }
             }
             .modifier(MacCommandRelay(
@@ -990,7 +990,7 @@ struct DayPage: View {
                 suggestedTokens: .constant(suggestedSearchTokens),
                 isPresented: $boardSearchPresented,
                 placement: .toolbar,
-                prompt: "Search games..."
+                prompt: String(localized: "Search games...")
             ) { token in
                 token.label
             }
@@ -1079,7 +1079,7 @@ struct DayPage: View {
         }
         #endif
         #if os(iOS)
-        .searchable(text: $searchString, tokens: $searchTokens, suggestedTokens: .constant(suggestedSearchTokens), placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search games...") { token in
+        .searchable(text: $searchString, tokens: $searchTokens, suggestedTokens: .constant(suggestedSearchTokens), placement: .navigationBarDrawer(displayMode: .automatic), prompt: String(localized: "Search games...")) { token in
             token.label
         }
         #else
@@ -1102,7 +1102,7 @@ struct DayPage: View {
             tokens: $searchTokens,
             suggestedTokens: .constant(suggestedSearchTokens),
             isPresented: $boardSearchPresented,
-            prompt: "Search games..."
+            prompt: String(localized: "Search games...")
         ) { token in
             token.label
         }
@@ -1250,12 +1250,12 @@ struct DayPage: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: showHiddenGames ? "eye.slash" : "eye")
-                                Text(showHiddenGames ? "Hide filtered games" : "Peek at hidden games")
+                                Text(showHiddenGames ? String(localized: "Hide filtered games") : String(localized: "Peek at hidden games"))
                             }
                             .font(.subheadline)
                         }
                     } else {
-                        Text(isToday ? "No games scheduled for today" : "No games scheduled for \(formattedSelectedDate)")
+                        Text(isToday ? String(localized: "No games scheduled for today") : String(localized: "No games scheduled for \(formattedSelectedDate)"))
                             .foregroundColor(.secondary)
                         // Next game hint when a specific sport is filtered
                         if case .sport(let activeSport) = sportFilter,
@@ -1299,7 +1299,7 @@ struct DayPage: View {
                                 Text("\(visibleCountForDay) of \(totalCountForDay) games")
                                 Image(systemName: showHiddenGames ? "eye.slash" : "eye")
                                     .font(.caption)
-                                Text(showHiddenGames ? "Hide filtered" : "Peek at \(hiddenCount) hidden")
+                                Text(showHiddenGames ? String(localized: "Hide filtered") : String(localized: "Peek at \(hiddenCount) hidden"))
                             }
                             .font(.caption)
                             .foregroundColor(.appAccent)
@@ -1793,7 +1793,7 @@ struct DayPage: View {
     }
 
     private var formattedSelectedDate: String {
-        DateFormatters.formatter(for: "EEEE, MMM d").string(from: selectedDate)
+        DateFormatters.localized(template: "EEEEMMMd").string(from: selectedDate)
     }
 
     private func nextGameHint(sport: SportType, date: Date) -> some View {

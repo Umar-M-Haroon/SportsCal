@@ -175,7 +175,7 @@ struct ShareCardModel {
             if lower.contains("championship") {
                 return PlayoffRound(label: conference + "Championship", isFinal: false)
             }
-            return PlayoffRound(label: "Playoffs", isFinal: false)
+            return PlayoffRound(label: String(localized: "Playoffs"), isFinal: false)
         case .cfp:
             let stage: String
             var isFinal = false

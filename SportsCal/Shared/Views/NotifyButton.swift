@@ -210,8 +210,8 @@ struct NotifyButton: View {
 
     /// "Qualifying · Sat 3:00 PM".
     private func sessionLabel(_ session: EventSession) -> String {
-        guard let start = session.startDate else { return session.displayName }
-        return "\(session.displayName) · \(start.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
+        guard let start = session.startDate else { return session.displayName.appLocalized }
+        return String(localized: "\(session.displayName.appLocalized) · \(start.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
     }
 
     /// One "starting now" reminder per extra session; gated like a game-start reminder.

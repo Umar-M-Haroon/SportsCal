@@ -176,11 +176,11 @@ struct LeagueMapSelection: Equatable {
 
     /// "Continue · 1 team, 8 leagues", or the nudge when nothing is picked.
     var continueTitle: String {
-        guard !isEmpty else { return "Pick a League to Continue" }
+        guard !isEmpty else { return String(localized: "Pick a League to Continue") }
         var parts: [String] = []
         if !teams.isEmpty { parts.append("\(teams.count) \(teams.count == 1 ? "team" : "teams")") }
         parts.append("\(leagues.count) \(leagues.count == 1 ? "league" : "leagues")")
-        return "Continue · " + parts.joined(separator: ", ")
+        return String(localized: "Continue · ") + parts.joined(separator: ", ")
     }
 }
 

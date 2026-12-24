@@ -51,7 +51,7 @@ struct TennisMatchScoreView: View {
     /// Home player first, matching the visual row order.
     private var accessibilityLabel: String {
         var parts: [String] = []
-        if isLive { parts.append("Live") }
+        if isLive { parts.append(String(localized: "Live")) }
         if let stoppage = game.tennisStoppageText { parts.append(stoppage) }
         parts.append("\(game.strHomeTeam) vs \(game.strAwayTeam)")
         if showsTournament, let tournament = game.tournamentName { parts.append(tournament) }

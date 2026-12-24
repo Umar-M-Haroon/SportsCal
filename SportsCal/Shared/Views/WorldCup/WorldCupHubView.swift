@@ -140,16 +140,16 @@ struct WorldCupHubView: View {
 
     private static let dayLabelFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "EEEE, MMM d"
+        f.setLocalizedDateFormatFromTemplate("EEEEMMMd")
         return f
     }()
 
     /// Day-header label matching Browse: Today / Tomorrow / Yesterday / weekday + date.
     private static func dayLabel(_ date: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Today" }
-        if cal.isDateInTomorrow(date) { return "Tomorrow" }
-        if cal.isDateInYesterday(date) { return "Yesterday" }
+        if cal.isDateInToday(date) { return String(localized: "Today") }
+        if cal.isDateInTomorrow(date) { return String(localized: "Tomorrow") }
+        if cal.isDateInYesterday(date) { return String(localized: "Yesterday") }
         return dayLabelFormatter.string(from: date)
     }
 

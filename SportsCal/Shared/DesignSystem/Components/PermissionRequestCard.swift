@@ -24,23 +24,23 @@ public struct PermissionRequestCard: View {
         }
         var title: String {
             switch self {
-            case .notifications: return "Stay on top of game time"
-            case .calendar:      return "Add games to your calendar"
-            case .liveActivity:  return "Watch live in your Dynamic Island"
+            case .notifications: return String(localized: "Stay on top of game time")
+            case .calendar:      return String(localized: "Add games to your calendar")
+            case .liveActivity:  return String(localized: "Watch live in your Dynamic Island")
             }
         }
         var defaultBody: String {
             switch self {
-            case .notifications: return "Allow notifications to get a ping when your favorites tip off, score, or finish."
-            case .calendar:      return "We can drop a calendar event for any upcoming game so it lives next to the rest of your day."
-            case .liveActivity:  return "Live Activities surface scores on your Lock Screen and Dynamic Island while a game is in progress."
+            case .notifications: return String(localized: "Allow notifications to get a ping when your favorites tip off, score, or finish.")
+            case .calendar:      return String(localized: "We can drop a calendar event for any upcoming game so it lives next to the rest of your day.")
+            case .liveActivity:  return String(localized: "Live Activities surface scores on your Lock Screen and Dynamic Island while a game is in progress.")
             }
         }
         var ctaLabel: String {
             switch self {
-            case .notifications: return "Allow notifications"
-            case .calendar:      return "Allow calendar access"
-            case .liveActivity:  return "Enable Live Activities"
+            case .notifications: return String(localized: "Allow notifications")
+            case .calendar:      return String(localized: "Allow calendar access")
+            case .liveActivity:  return String(localized: "Enable Live Activities")
             }
         }
     }

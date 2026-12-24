@@ -347,10 +347,11 @@ struct DayTimelineView: View {
     // MARK: - Helpers
 
     private func hourLabel(_ hour: Int) -> String {
-        let adjustedHour = hour % 12
-        let displayHour = adjustedHour == 0 ? 12 : adjustedHour
-        let period = hour < 12 ? "AM" : "PM"
-        return "\(displayHour) \(period)"
+        // Locale-aware hour ("7 PM" / "19 Uhr" / "19 h").
+        var components = DateComponents()
+        components.hour = hour
+        guard let date = Calendar.current.date(from: components) else { return "\(hour)" }
+        return date.formatted(.dateTime.hour())
     }
 
     // MARK: - Scroll
@@ -423,7 +424,7 @@ struct DayTimelineView: View {
 
     private var formattedSelectedDate: String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE, MMM d"
+        formatter.setLocalizedDateFormatFromTemplate("EEEEMMMd")
         return formatter.string(from: selectedDate)
     }
 }

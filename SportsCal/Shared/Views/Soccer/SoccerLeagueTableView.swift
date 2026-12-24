@@ -137,7 +137,7 @@ struct SoccerLeagueTableView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel(row) + (isFavorite ? ", your team" : ""))
+        .accessibilityLabel(accessibilityLabel(row) + (isFavorite ? String(localized: ", your team") : ""))
     }
 
     @ViewBuilder
@@ -196,7 +196,7 @@ struct SoccerLeagueTableView: View {
                 ForEach([SoccerResult.win, .draw, .loss], id: \.self) { result in
                     HStack(spacing: 4) {
                         RoundedRectangle(cornerRadius: 2).fill(Self.color(for: result)).frame(width: 8, height: 8)
-                        Text(result == .win ? "Won" : result == .draw ? "Drew" : "Lost")
+                        Text(result == .win ? String(localized: "Won") : result == .draw ? String(localized: "Drew") : String(localized: "Lost"))
                     }
                 }
                 Text("· last five, latest on the right")
@@ -209,7 +209,7 @@ struct SoccerLeagueTableView: View {
 
     private func accessibilityLabel(_ row: SoccerTableRow) -> String {
         var parts = ["\(row.rank). \(row.teamName)", "\(row.points) points", "played \(row.played)",
-                     "goal difference \(row.goalDifference)"]
+                     String(localized: "goal difference \(row.goalDifference)")]
         if let zone = row.zone { parts.append(zone.description) }
         if !row.form.isEmpty {
             parts.append("form " + row.form.map(\.rawValue).joined(separator: " "))

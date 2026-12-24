@@ -53,7 +53,7 @@ struct TeamsListView: View {
                         }
                     }
 
-                    Section(search.isEmpty ? "All Teams" : "Results") {
+                    Section(search.isEmpty ? String(localized: "All Teams") : String(localized: "Results")) {
                         ForEach(filtered, id: \.self) { row($0) }
                     }
 
@@ -67,7 +67,7 @@ struct TeamsListView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .searchable(text: $search, prompt: "Search teams")
+        .searchable(text: $search, prompt: String(localized: "Search teams"))
         .task { TeamsManager.shared.refreshIfStale() }
         .onReceive(NotificationCenter.default.publisher(for: .teamsManagerDidUpdate)) { _ in
             teams = TeamsListView.sortedTeams()
@@ -79,7 +79,7 @@ struct TeamsListView: View {
         NavigationLink(value: team) {
             HStack(spacing: 12) {
                 badge(team.strTeamBadge)
-                Text(team.strTeam ?? "Team")
+                Text(team.strTeam ?? String(localized: "Team"))
                     .font(.body)
                     .lineLimit(1)
                 Spacer(minLength: 4)

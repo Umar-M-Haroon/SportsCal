@@ -148,7 +148,7 @@ struct SoccerShotMapView: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
-                Text(shot.playerName ?? "Unknown player")
+                Text(shot.playerName ?? String(localized: "Unknown player"))
                     .font(.subheadline)
                     .fontWeight(.semibold)
                 Text("\(Self.outcomeText(shot.outcome)) · \(Self.howText(shot))")
@@ -188,27 +188,27 @@ struct SoccerShotMapView: View {
 
     private static func outcomeText(_ outcome: SoccerShotOutcome) -> String {
         switch outcome {
-        case .goal: return "Goal"
-        case .saved: return "Saved"
-        case .missed: return "Missed"
-        case .blocked: return "Blocked"
-        case .woodwork: return "Hit the woodwork"
+        case .goal: return String(localized: "Goal")
+        case .saved: return String(localized: "Saved")
+        case .missed: return String(localized: "Missed")
+        case .blocked: return String(localized: "Blocked")
+        case .woodwork: return String(localized: "Hit the woodwork")
         }
     }
 
     private static func howText(_ shot: SoccerShot) -> String {
         let body: String
         switch shot.bodyPart {
-        case .rightFoot: body = "Right foot"
-        case .leftFoot: body = "Left foot"
-        case .head: body = "Header"
-        case .other: body = "Shot"
+        case .rightFoot: body = String(localized: "Right foot")
+        case .leftFoot: body = String(localized: "Left foot")
+        case .head: body = String(localized: "Header")
+        case .other: body = String(localized: "Shot")
         }
         switch shot.situation {
-        case .penalty: return "Penalty"
-        case .directFreeKick: return "\(body), direct free kick"
-        case .setPiece: return "\(body), from a set piece"
-        case .fastBreak: return "\(body), fast break"
+        case .penalty: return String(localized: "Penalty")
+        case .directFreeKick: return String(localized: "\(body), direct free kick")
+        case .setPiece: return String(localized: "\(body), from a set piece")
+        case .fastBreak: return String(localized: "\(body), fast break")
         case .openPlay: return body
         }
     }

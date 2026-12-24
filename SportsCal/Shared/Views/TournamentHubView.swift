@@ -198,7 +198,7 @@ struct TournamentHubView: View {
                                 matchRow(game)
                             }
                         } header: {
-                            Label(pinned.contains(where: \.isTennisMatchLive) ? "Live & Following" : "Following",
+                            Label(pinned.contains(where: \.isTennisMatchLive) ? String(localized: "Live & Following") : String(localized: "Following"),
                                   systemImage: pinned.contains(where: \.isTennisMatchLive) ? "dot.radiowaves.left.and.right" : "star.fill")
                         }
                     }

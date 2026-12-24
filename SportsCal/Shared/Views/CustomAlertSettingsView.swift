@@ -40,8 +40,8 @@ struct CustomAlertsSettingsSection: View {
         let situations = CustomAlertStore.shared.situationPrefs.hasAny
         switch (players, situations) {
         case (0, false): return ""
-        case (0, true): return "Game alerts on"
-        case (1, _): return "1 player"
+        case (0, true): return String(localized: "Game alerts on")
+        case (1, _): return String(localized: "1 player")
         default: return "\(players) players"
         }
     }
@@ -122,7 +122,7 @@ struct CustomAlertSettingsView: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.name).foregroundStyle(.primary)
-                Text(rules.isEmpty ? "Following, no alerts" : CustomAlertCatalog.summary(of: rules, sport: player.sport))
+                Text(rules.isEmpty ? String(localized: "Following, no alerts") : CustomAlertCatalog.summary(of: rules, sport: player.sport))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -146,8 +146,8 @@ struct CustomAlertSettingsView: View {
     private var lockedPreviewSection: some View {
         Section {
             CustomAlertPreviewCard(
-                title: "Lakers vs Celtics: one-possession game, under 2 minutes",
-                detail: "4th Quarter · Celtics 104, Lakers 102"
+                title: String(localized: "Lakers vs Celtics: one-possession game, under 2 minutes"),
+                detail: String(localized: "4th Quarter · Celtics 104, Lakers 102")
             )
             .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
             Button {
@@ -356,10 +356,10 @@ struct GameFollowToolbarButton: View {
                     GameFollowPaywall.request { showPaywall = true }
                 }
             } label: {
-                Label(rule == nil ? "Follow Game" : "Following Game",
+                Label(rule == nil ? String(localized: "Follow Game") : String(localized: "Following Game"),
                       systemImage: rule == nil ? "bell" : "bell.fill")
             }
-            .help(rule == nil ? "Get alerts for this game" : "Change this game's alerts")
+            .help(rule == nil ? String(localized: "Get alerts for this game") : String(localized: "Change this game's alerts"))
             .sheet(isPresented: $showSheet) {
                 GameFollowSheet(game: game)
             }
@@ -496,7 +496,7 @@ struct GameFollowSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isFollowing ? "Save" : "Follow") {
+                    Button(isFollowing ? String(localized: "Save") : String(localized: "Follow")) {
                         let wasFollowing = isFollowing
                         store.setGameFollow(game, moments: moments)
                         if !wasFollowing, !moments.isEmpty { GameFollowPaywall.followed(game) }

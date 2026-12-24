@@ -177,7 +177,7 @@ struct ScheduleDisplaySettingsSections: View {
         @Bindable var bindableAppStorage = appStorage
 
         Section {
-            ProGatedRow(title: "Show games up to",
+            ProGatedRow(title: String(localized: "Show games up to"),
                         value: "\(appStorage.durations.rawValue) ahead",
                         feature: .proSettings,
                         showPaywall: $showPaywall) {
@@ -187,7 +187,7 @@ struct ScheduleDisplaySettingsSections: View {
                     }
                 }
             }
-            ProGatedRow(title: "Past games",
+            ProGatedRow(title: String(localized: "Past games"),
                         value: pastGamesLabel(appStorage.hidePastEvents ? nil : appStorage.hidePastGamesDuration),
                         feature: .proSettings,
                         showPaywall: $showPaywall) {
@@ -198,8 +198,8 @@ struct ScheduleDisplaySettingsSections: View {
                     }
                 }
             }
-            ProGatedRow(title: "Countdown to start",
-                        value: appStorage.showStartTime ? "On" : "Off",
+            ProGatedRow(title: String(localized: "Countdown to start"),
+                        value: appStorage.showStartTime ? String(localized: "On") : String(localized: "Off"),
                         feature: .proSettings,
                         showPaywall: $showPaywall) {
                 Toggle("Countdown to start", isOn: $bindableAppStorage.showStartTime)
@@ -255,7 +255,7 @@ struct ScheduleDisplaySettingsSections: View {
     }
 
     private func pastGamesLabel(_ duration: Durations?) -> String {
-        guard let duration else { return "Hide" }
+        guard let duration else { return String(localized: "Hide") }
         return "Last \(duration.rawValue.lowercased())"
     }
 
@@ -264,9 +264,9 @@ struct ScheduleDisplaySettingsSections: View {
     }
 
     private func previewCaption(for date: Date) -> String {
-        if Calendar.current.isDateInToday(date) { return "Today" }
-        if Calendar.current.isDateInTomorrow(date) { return "Tomorrow" }
-        return "In 3 days"
+        if Calendar.current.isDateInToday(date) { return String(localized: "Today") }
+        if Calendar.current.isDateInTomorrow(date) { return String(localized: "Tomorrow") }
+        return String(localized: "In 3 days")
     }
 
     private func formatted(_ date: Date) -> String {
@@ -398,8 +398,8 @@ struct NotificationPermissionSection: View {
             if permission.isDenied {
                 Section {
                     banner(systemImage: "bell.slash.fill",
-                           title: "Notifications are off",
-                           detail: "Scoreline can't alert you about your games until notifications are on in \(settingsName).")
+                           title: String(localized: "Notifications are off"),
+                           detail: String(localized: "Scoreline can't alert you about your games until notifications are on in \(settingsName)."))
                     Button("Open \(settingsName)") {
                         if let url = NotificationPermission.systemSettingsURL { openURL(url) }
                     }
@@ -407,8 +407,8 @@ struct NotificationPermissionSection: View {
             } else if permission.isNotDetermined {
                 Section {
                     banner(systemImage: "bell.badge.fill",
-                           title: "Notifications aren't on yet",
-                           detail: "Turn them on to hear when your teams play and when games get close.")
+                           title: String(localized: "Notifications aren't on yet"),
+                           detail: String(localized: "Turn them on to hear when your teams play and when games get close."))
                     Button("Allow Notifications") {
                         NotificationPrimer.markShown()
                         showPrimer = true
@@ -425,9 +425,9 @@ struct NotificationPermissionSection: View {
 
     private var settingsName: String {
         #if os(iOS)
-        "Settings"
+        String(localized: "Settings")
         #else
-        "System Settings"
+        String(localized: "System Settings")
         #endif
     }
 
@@ -508,7 +508,7 @@ struct BigGamesSection: View {
     }
 
     private var footer: String {
-        var text = "Starts a Live Activity for every game you pick, even when you don't follow either team."
+        var text = String(localized: "Starts a Live Activity for every game you pick, even when you don't follow either team.")
         if !appStorage.shouldShowNFL {
             text += " Turn on the NFL in Sports & Leagues to follow its playoff and night games."
         }
@@ -638,7 +638,7 @@ struct SoccerAlertSettingsSection: View {
     var body: some View {
         Section {
             ForEach(SoccerAlertKind.allCases, id: \.self) { kind in
-                Toggle(kind.title, isOn: Binding(
+                Toggle(kind.title.appLocalized, isOn: Binding(
                     get: { kinds.contains(kind) },
                     set: { isOn in
                         if isOn { kinds.insert(kind) } else { kinds.remove(kind) }
@@ -672,7 +672,7 @@ struct GolfAlertSettingsSection: View {
     var body: some View {
         Section {
             ForEach(GolfAlertKind.allCases, id: \.self) { kind in
-                Toggle(kind.title, isOn: Binding(
+                Toggle(kind.title.appLocalized, isOn: Binding(
                     get: { kinds.contains(kind) },
                     set: { isOn in
                         if isOn { kinds.insert(kind) } else { kinds.remove(kind) }
@@ -755,7 +755,7 @@ struct FantasySettingsPage: View {
                 let ids = offsets.map { settings.leagues[$0].id }
                 ids.forEach(settings.removeLeague(id:))
             }
-            ProGatedRow(title: "Import League", value: "", feature: .fantasyLeagues, showPaywall: $showPaywall) {
+            ProGatedRow(title: String(localized: "Import League"), value: "", feature: .fantasyLeagues, showPaywall: $showPaywall) {
                 Button {
                     showImport = true
                 } label: {
@@ -772,7 +772,7 @@ struct FantasySettingsPage: View {
     }
 
     private func leagueSubtitle(_ league: FantasyLeague) -> String {
-        if league.isDemo { return "Demo league" }
+        if league.isDemo { return String(localized: "Demo league") }
         return [league.provider.displayName, league.myTeam?.name].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -785,10 +785,10 @@ struct FantasySettingsPage: View {
                     scoringSport = sport
                 } label: {
                     HStack {
-                        Text(Self.scoringSports.count > 1 ? "\(sport.displayName) scoring" : "Scoring")
+                        Text(Self.scoringSports.count > 1 ? "\(sport.displayName) scoring" : String(localized: "Scoring"))
                             .foregroundStyle(.primary)
                         Spacer()
-                        Text(settings.scoring(for: sport)?.name ?? "Default")
+                        Text(settings.scoring(for: sport)?.name ?? String(localized: "Default"))
                             .foregroundStyle(.secondary)
                         Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
@@ -857,8 +857,8 @@ struct FantasySettingsPage: View {
     /// The hub row's summary: "2 leagues" or "Not connected".
     static func summary(_ settings: FantasySettings) -> String {
         switch settings.leagues.count {
-        case 0: return "Not connected"
-        case 1: return "1 league"
+        case 0: return String(localized: "Not connected")
+        case 1: return String(localized: "1 league")
         case let n: return "\(n) leagues"
         }
     }

@@ -56,7 +56,7 @@ struct LeagueHubLink: View {
                     .foregroundStyle(Color.app(sport))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(league.leagueName).font(.headline)
-                    Text(league.isSoccer ? "Table · Matches · Top Scorers"
+                    Text(league.isSoccer ? String(localized: "Table · Matches · Top Scorers")
                          : league.hasPollRankings ? "Rankings · Bracket · Standings · Schedule"
                          : league.hasPlayoffBracket ? "Standings · Bracket · Schedule" : "Standings · Schedule")
                         .font(.caption).foregroundStyle(.secondary)
@@ -280,7 +280,7 @@ private struct TeamLeagueHub: View {
                 conferencePicker
             }
             if !live.isEmpty {
-                dayCard(title: "Live", games: live, isLive: true)
+                dayCard(title: String(localized: "Live"), games: live, isLive: true)
             }
             if !weeks.isEmpty {
                 LazyVStack(alignment: .leading, spacing: .appSpace4) {
@@ -289,7 +289,7 @@ private struct TeamLeagueHub: View {
                     }
                 }
             } else if days.isEmpty {
-                Text(showsResults ? "No results yet" : "No upcoming games")
+                Text(showsResults ? String(localized: "No results yet") : String(localized: "No upcoming games"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -341,7 +341,7 @@ private struct TeamLeagueHub: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
-                Text(conference?.displayName ?? "All Conferences")
+                Text(conference?.displayName ?? String(localized: "All Conferences"))
                 Image(systemName: "chevron.down").imageScale(.small)
             }
             .font(.subheadline.weight(.medium))
@@ -453,9 +453,9 @@ private struct TeamLeagueHub: View {
 
     private func dayTitle(_ day: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "Today" }
-        if calendar.isDateInTomorrow(day) { return "Tomorrow" }
-        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        if calendar.isDateInToday(day) { return String(localized: "Today") }
+        if calendar.isDateInTomorrow(day) { return String(localized: "Tomorrow") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
 

@@ -130,7 +130,7 @@ struct F1TitleFightCard: View {
     @ViewBuilder
     private func outlook(_ fight: F1TitleFight) -> some View {
         if let champion = fight.champion {
-            Label("\(displayName(champion)) \(fight.remainingRaces > 0 ? "has clinched" : "won") the \(kind == .drivers ? "drivers'" : "constructors'") title",
+            Label("\(displayName(champion)) \(fight.remainingRaces > 0 ? String(localized: "has clinched") : String(localized: "won")) the \(kind == .drivers ? "drivers'" : "constructors'") title",
                   systemImage: "trophy.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.orange)
@@ -159,7 +159,7 @@ struct F1TitleFightCard: View {
     }
 
     private var nextRoundPhrase: String {
-        guard let name = standings.nextRoundName else { return "next round" }
+        guard let name = standings.nextRoundName else { return String(localized: "next round") }
         return "at the \(name.replacingOccurrences(of: "Grand Prix", with: "GP"))"
     }
 

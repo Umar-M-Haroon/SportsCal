@@ -24,7 +24,7 @@ struct MacCalendarGridView: View {
 
     private static let monthTitleFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "MMMM yyyy"
+        f.setLocalizedDateFormatFromTemplate("MMMMyyyy")
         return f
     }()
 

@@ -31,7 +31,7 @@ struct WatchGameDetailView: View {
                     HStack(spacing: 4) {
                         Image(systemName: isTracking ? "checkmark.circle.fill" : "hand.tap")
                             .font(.system(size: 10))
-                        Text(isTracking ? "Tracking" : "Double-tap to track")
+                        Text(isTracking ? String(localized: "Tracking") : String(localized: "Double-tap to track"))
                             .font(.system(size: 10))
                     }
                     .foregroundStyle(isTracking ? .green : .secondary)
@@ -411,9 +411,9 @@ struct WatchGameDetailView: View {
     }
 
     private var statusTitle: String {
-        if isLive { return "Live" }
+        if isLive { return String(localized: "Live") }
         if game.isCompleted == true { return "Final" }
-        return "Upcoming"
+        return String(localized: "Upcoming")
     }
 
     private var homeAbbr: String {

@@ -50,8 +50,8 @@ struct BaseDiamond: View {
 
     static func accessibilityText(first: Bool, second: Bool, third: Bool) -> String {
         switch (first, second, third) {
-        case (false, false, false): return "Bases empty"
-        case (true, true, true): return "Bases loaded"
+        case (false, false, false): return String(localized: "Bases empty")
+        case (true, true, true): return String(localized: "Bases loaded")
         default:
             let on = [(first, "first"), (second, "second"), (third, "third")].filter(\.0).map(\.1)
             return "Runner\(on.count > 1 ? "s" : "") on " + ListFormatter.localizedString(byJoining: on)
@@ -74,7 +74,7 @@ struct OutsIndicator: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(outs) out\(outs == 1 ? "" : "s")")
+        .accessibilityLabel("\(outs) outs")
     }
 }
 
@@ -211,7 +211,7 @@ extension GameSituation {
         var parts: [String] = []
         if sport == .mlb, hasBaseballState {
             if let next = dueUpSide {
-                parts.append("\(name(next)) due up")
+                parts.append(String(localized: "\(name(next)) due up"))
             } else {
                 if let outs { parts.append("\(outs) out\(outs == 1 ? "" : "s")") }
                 parts.append(BaseDiamond.accessibilityText(first: onFirst == true, second: onSecond == true, third: onThird == true))

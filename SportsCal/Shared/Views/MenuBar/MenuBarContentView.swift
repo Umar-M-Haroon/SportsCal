@@ -346,7 +346,7 @@ struct MenuBarContentView: View {
 
     private static let upNextDateFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "EEEE 'at' h:mm a"
+        f.setLocalizedDateFormatFromTemplate("EEEEjmm")
         return f
     }()
 
@@ -404,7 +404,7 @@ struct MenuBarContentView: View {
 
     private static let nextDateShortFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "EEEE, MMM d"
+        f.setLocalizedDateFormatFromTemplate("EEEEMMMd")
         return f
     }()
 
@@ -474,7 +474,7 @@ struct MenuBarContentView: View {
         .contextMenu {
             Button("Open Game") { open(game) }
             if !isGameCompleted(game) {
-                Button(MenuBarFollows.contains(game.id, in: followedRaw) ? "Unfollow in Menu Bar" : "Follow in Menu Bar") {
+                Button(MenuBarFollows.contains(game.id, in: followedRaw) ? String(localized: "Unfollow in Menu Bar") : String(localized: "Follow in Menu Bar")) {
                     followedRaw = MenuBarFollows.toggled(game.id, in: followedRaw)
                 }
             }

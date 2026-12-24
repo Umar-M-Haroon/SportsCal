@@ -45,15 +45,15 @@ public enum ProFeature: String, CaseIterable, Sendable {
     /// Human-facing feature name for paywall copy.
     public var displayName: String {
         switch self {
-        case .adFree:             return "Ad-Free"
-        case .proSettings:        return "Pro Settings"
-        case .goalAlerts:         return "Goal & Score Alerts"
-        case .preGameReminders:   return "Advance Reminders"
-        case .unlimitedReminders: return "Unlimited Reminders"
-        case .calendarExport:     return "Calendar Export"
-        case .customAlerts:       return "Player & Game Alerts"
-        case .themes:             return "Themes"
-        case .fantasyLeagues:     return "Fantasy Leagues & Custom Scoring"
+        case .adFree:             return String(localized: "Ad-Free")
+        case .proSettings:        return String(localized: "Pro Settings")
+        case .goalAlerts:         return String(localized: "Goal & Score Alerts")
+        case .preGameReminders:   return String(localized: "Advance Reminders")
+        case .unlimitedReminders: return String(localized: "Unlimited Reminders")
+        case .calendarExport:     return String(localized: "Calendar Export")
+        case .customAlerts:       return String(localized: "Player & Game Alerts")
+        case .themes:             return String(localized: "Themes")
+        case .fantasyLeagues:     return String(localized: "Fantasy Leagues & Custom Scoring")
         }
     }
 
@@ -61,23 +61,23 @@ public enum ProFeature: String, CaseIterable, Sendable {
     public var blurb: String {
         switch self {
         case .adFree:
-            return "Remove ads across the app."
+            return String(localized: "Remove ads across the app.")
         case .proSettings:
-            return "Fine-tune how games are shown and filtered."
+            return String(localized: "Fine-tune how games are shown and filtered.")
         case .goalAlerts:
-            return "Feel every goal — live score alerts on your lock screen."
+            return String(localized: "Feel every goal — live score alerts on your lock screen.")
         case .preGameReminders:
-            return "Get reminded 30 minutes, an hour, or two hours before kickoff."
+            return String(localized: "Get reminded 30 minutes, an hour, or two hours before kickoff.")
         case .unlimitedReminders:
-            return "Set game-start reminders for every team you follow."
+            return String(localized: "Set game-start reminders for every team you follow.")
         case .calendarExport:
-            return "Add games straight to your Apple Calendar."
+            return String(localized: "Add games straight to your Apple Calendar.")
         case .customAlerts:
-            return "Know the moment your player scores, or reaches a milestone."
+            return String(localized: "Know the moment your player scores, or reaches a milestone.")
         case .themes:
-            return "Make Scoreline yours with accent colors and app icons."
+            return String(localized: "Make Scoreline yours with accent colors and app icons.")
         case .fantasyLeagues:
-            return "Import your Sleeper or ESPN league and score every player your league's way."
+            return String(localized: "Import your Sleeper or ESPN league and score every player your league's way.")
         }
     }
 }

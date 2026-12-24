@@ -41,19 +41,19 @@ enum AppAccent: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .systemBlue:     return "System Blue"
-        case .pitchGreen:     return "Pitch Green"
-        case .gridironOrange: return "Gridiron Orange"
-        case .ice:            return "Ice"
-        case .crimson:        return "Crimson"
-        case .gold:           return "Gold"
-        case .purple:         return "Purple"
-        case .teal:           return "Teal"
-        case .pink:           return "Pink"
-        case .graphite:       return "Graphite"
-        case .mint:           return "Mint"
-        case .team:           return "Team Colors"
-        case .custom:         return "Custom"
+        case .systemBlue:     return String(localized: "System Blue")
+        case .pitchGreen:     return String(localized: "Pitch Green")
+        case .gridironOrange: return String(localized: "Gridiron Orange")
+        case .ice:            return String(localized: "Ice")
+        case .crimson:        return String(localized: "Crimson")
+        case .gold:           return String(localized: "Gold")
+        case .purple:         return String(localized: "Purple")
+        case .teal:           return String(localized: "Teal")
+        case .pink:           return String(localized: "Pink")
+        case .graphite:       return String(localized: "Graphite")
+        case .mint:           return String(localized: "Mint")
+        case .team:           return String(localized: "Team Colors")
+        case .custom:         return String(localized: "Custom")
         }
     }
 
@@ -158,21 +158,21 @@ enum LiveActivityStyle: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .standard: return "Standard"
-        case .scorebug: return "Scorebug"
-        case .minimal: return "Minimal"
-        case .momentum: return "Momentum"
-        case .teamColours: return "Team Colours"
+        case .standard: return String(localized: "Standard")
+        case .scorebug: return String(localized: "Scorebug")
+        case .minimal: return String(localized: "Minimal")
+        case .momentum: return String(localized: "Momentum")
+        case .teamColours: return String(localized: "Team Colours")
         }
     }
 
     var blurb: String {
         switch self {
-        case .standard: return "Logos, names and a team-colour wash."
-        case .scorebug: return "A TV-style score strip in team colours."
-        case .minimal: return "Just codes and scores, calm next to notifications."
-        case .momentum: return "How the game has swung, as win probability or the lead over time."
-        case .teamColours: return "The whole card in both teams' colours."
+        case .standard: return String(localized: "Logos, names and a team-colour wash.")
+        case .scorebug: return String(localized: "A TV-style score strip in team colours.")
+        case .minimal: return String(localized: "Just codes and scores, calm next to notifications.")
+        case .momentum: return String(localized: "How the game has swung, as win probability or the lead over time.")
+        case .teamColours: return String(localized: "The whole card in both teams' colours.")
         }
     }
 }

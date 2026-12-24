@@ -33,7 +33,7 @@ struct RaceScoreView: View {
         }
         if hasSessionStrip {
             switch game.raceWeekendStatus {
-            case .finished: return "Final"
+            case .finished: return String(localized: "Final")
             case .live(let name):
                 // F1 laps when the feed has them ("Race · Lap 23/57").
                 if let state = game.liveSessionEntry?.raceState, state.lap > 0 {
@@ -42,7 +42,7 @@ struct RaceScoreView: View {
                 return nil
             case .upcoming(let label, let date):
                 // When the next session starts; the strip only marks which one it is.
-                return "Next: \(label) \(Self.startText(date))"
+                return String(localized: "Next: \(label) \(Self.startText(date))")
             case .none: return nil
             }
         }
@@ -50,9 +50,9 @@ struct RaceScoreView: View {
         case .live(let name):
             return "\(name) LIVE"
         case .finished:
-            return "Final"
+            return String(localized: "Final")
         case .upcoming(let label, let date):
-            return "\(label) · \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
+            return String(localized: "\(label) · \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
         case .none:
             return game.displayStatus
         }
@@ -84,7 +84,7 @@ struct RaceScoreView: View {
     /// qualifying, "Leader" while a race runs.
     private var leaderLabel: String {
         if let source = topThreeSource { return source.leaderTitle }
-        return game.displayStatus == "Final" ? "Winner" : "Leader"
+        return game.displayStatus == "Final" ? String(localized: "Winner") : String(localized: "Leader")
     }
 
     /// One VoiceOver sentence: "Monaco Grand Prix, live, Monte Carlo, Monaco,
@@ -97,7 +97,7 @@ struct RaceScoreView: View {
         if let status = raceStatusText { parts.append(status) }
         let entries = topThree
         if !entries.isEmpty {
-            if let source = topThreeSource { parts.append("\(source.displayName) top three") }
+            if let source = topThreeSource { parts.append(String(localized: "\(source.displayName) top three")) }
             for (index, entry) in entries.enumerated() {
                 let gap = index == 0 ? leaderLabel.lowercased() : (entry.gap ?? entry.score)
                 parts.append("\(entry.position) \(entry.name), \(gap)")

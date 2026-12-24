@@ -23,16 +23,16 @@ struct Tentpole: Identifiable, Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
 
     static let all: [Tentpole] = [
-        Tentpole(id: "thanksgiving", title: "Thanksgiving football", emoji: "🦃", leagues: [.nfl, .ncaaf]) {
+        Tentpole(id: "thanksgiving", title: String(localized: "Thanksgiving football"), emoji: "🦃", leagues: [.nfl, .ncaaf]) {
             $0.month == 11 && $0.weekday == 5 && nthWeekday($0) == 4
         },
-        Tentpole(id: "christmas", title: "Christmas Day", emoji: "🎄", leagues: [.nba, .nfl]) {
+        Tentpole(id: "christmas", title: String(localized: "Christmas Day"), emoji: "🎄", leagues: [.nba, .nfl]) {
             $0.month == 12 && $0.day == 25
         },
-        Tentpole(id: "new-years-day", title: "New Year's Day bowls", emoji: "🏈", leagues: [.ncaaf]) {
+        Tentpole(id: "new-years-day", title: String(localized: "New Year's Day bowls"), emoji: "🏈", leagues: [.ncaaf]) {
             $0.month == 1 && $0.day == 1
         },
-        Tentpole(id: "mlk-day", title: "MLK Day basketball", emoji: "🏀", leagues: [.nba]) {
+        Tentpole(id: "mlk-day", title: String(localized: "MLK Day basketball"), emoji: "🏀", leagues: [.nba]) {
             $0.month == 1 && $0.weekday == 2 && nthWeekday($0) == 3
         },
     ]

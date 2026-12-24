@@ -162,7 +162,7 @@ struct RaceDetailView: View {
     }
 
     private var headerTitle: String {
-        guard let selectedSession else { return isGameCompleted(game) ? "Winner" : "Leader" }
+        guard let selectedSession else { return isGameCompleted(game) ? String(localized: "Winner") : String(localized: "Leader") }
         return "\(selectedSession.displayName) · \(selectedSession.leaderTitle)"
     }
 
@@ -352,7 +352,7 @@ struct RaceDetailView: View {
                         addToCalendar(session: session)
                     } label: {
                         if let start = session.startDate {
-                            Text("\(session.displayName) · \(start.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
+                            Text("\(session.displayName.appLocalized) · \(start.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
                         }
                     }
                 }
@@ -391,7 +391,7 @@ struct RaceDetailView: View {
                     Image(systemName: isFollowing ? "clock.badge.checkmark.fill" : "clock.badge")
                         .font(.title3)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
-                    Text(isFollowing ? "Following" : "Follow")
+                    Text(isFollowing ? String(localized: "Following") : String(localized: "Follow"))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -424,7 +424,7 @@ struct RaceDetailView: View {
                     Image(systemName: isFollowing ? "clock.badge.fill" : "clock.badge")
                         .font(.title3)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
-                    Text(isFollowing ? "Following" : "Auto-Follow")
+                    Text(isFollowing ? String(localized: "Following") : String(localized: "Auto-Follow"))
                         .font(.caption2)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
                 }
@@ -488,7 +488,7 @@ struct RaceDetailView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text("Constructor")
                         .frame(width: 90, alignment: .leading)
-                    Text(session.isTimedLapSession ? "Time" : "Time/Gap")
+                    Text(session.isTimedLapSession ? String(localized: "Time") : String(localized: "Time/Gap"))
                         .frame(width: 80, alignment: .trailing)
                 }
                 .font(.caption2)
@@ -655,7 +655,7 @@ struct RaceDetailView: View {
                             .fill(sessionStatusColor(session.status))
                             .frame(width: 8, height: 8)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(session.displayName)
+                            Text(session.displayName.appLocalized)
                                 .font(.subheadline)
                             if let sessionDate = session.startDate {
                                 GameTimeLabel(date: sessionDate, includeDate: true)
@@ -665,7 +665,7 @@ struct RaceDetailView: View {
                         }
                         Spacer()
                         if let status = session.status {
-                            Text(status == "post" ? "Complete" : (status == "in" ? "In Progress" : "Upcoming"))
+                            Text(status == "post" ? String(localized: "Complete") : (status == "in" ? String(localized: "In Progress") : String(localized: "Upcoming")))
                                 .font(.caption)
                                 .foregroundColor(sessionStatusColor(status))
                         }
@@ -806,7 +806,7 @@ struct RaceDetailView: View {
                                         .foregroundColor(.secondary)
                                         .frame(width: 64, alignment: .leading)
                                 }
-                                Text("\(driver.pitStops.count) stop\(driver.pitStops.count == 1 ? "" : "s")")
+                                Text("\(driver.pitStops.count) stops")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
                                 Spacer()
@@ -871,7 +871,7 @@ struct RaceDetailView: View {
 
     /// "Stops: L18 2.4s · L40 2.6s".
     private func pitStopSummary(_ stops: [F1PitStop]) -> String {
-        "Stops: " + stops.map { stop in
+        String(localized: "Stops: ") + stops.map { stop in
             stop.pitDuration.map { "L\(stop.lapNumber) \(String(format: "%.1f", $0))s" } ?? "L\(stop.lapNumber)"
         }.joined(separator: " · ")
     }
@@ -1097,6 +1097,6 @@ struct PositionChangeBadge: View {
         Text("\(change > 0 ? "▲" : "▼")\(abs(change))")
             .font(.caption2.weight(.semibold).monospacedDigit())
             .foregroundStyle(change > 0 ? .green : .red)
-            .accessibilityLabel(change > 0 ? "gained \(change) places" : "lost \(-change) places")
+            .accessibilityLabel(change > 0 ? String(localized: "gained \(change) places") : String(localized: "lost \(-change) places"))
     }
 }

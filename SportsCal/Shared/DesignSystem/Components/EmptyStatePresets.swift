@@ -20,9 +20,9 @@ public extension EmptyStateView {
     static func firstLaunch(onPickFavorites: @escaping () -> Void) -> EmptyStateView {
         EmptyStateView(
             symbol: "star.bubble",
-            headline: "Pick a few teams",
-            message: "We'll start you with games from the teams you follow. Add more anytime from Browse.",
-            cta: CTA(label: "Pick favorites", action: onPickFavorites)
+            headline: String(localized: "Pick a few teams"),
+            message: String(localized: "We'll start you with games from the teams you follow. Add more anytime from Browse."),
+            cta: CTA(label: String(localized: "Pick favorites"), action: onPickFavorites)
         )
     }
 
@@ -36,9 +36,9 @@ public extension EmptyStateView {
         }()
         return EmptyStateView(
             symbol: "sportscourt",
-            headline: "Quiet day",
+            headline: String(localized: "Quiet day"),
             message: body,
-            cta: onPeekTomorrow.map { CTA(label: "Tomorrow's games", action: $0) }
+            cta: onPeekTomorrow.map { CTA(label: String(localized: "Tomorrow's games"), action: $0) }
         )
     }
 
@@ -46,9 +46,9 @@ public extension EmptyStateView {
     static func noFavorites(onPickFavorites: @escaping () -> Void) -> EmptyStateView {
         EmptyStateView(
             symbol: "heart.slash",
-            headline: "No favorites yet",
-            message: "Add teams to your favorites to surface their games at the top.",
-            cta: CTA(label: "Pick favorites", action: onPickFavorites)
+            headline: String(localized: "No favorites yet"),
+            message: String(localized: "Add teams to your favorites to surface their games at the top."),
+            cta: CTA(label: String(localized: "Pick favorites"), action: onPickFavorites)
         )
     }
 
@@ -56,9 +56,9 @@ public extension EmptyStateView {
     static func favoritesIdle(otherGameCount: Int, onShowAll: @escaping () -> Void) -> EmptyStateView {
         EmptyStateView(
             symbol: "clock.badge.questionmark",
-            headline: "Your teams have the day off",
+            headline: String(localized: "Your teams have the day off"),
             message: "But there are \(otherGameCount) other game\(otherGameCount == 1 ? "" : "s") on tap. Want to peek?",
-            cta: CTA(label: "Show all games", action: onShowAll)
+            cta: CTA(label: String(localized: "Show all games"), action: onShowAll)
         )
     }
 
@@ -66,8 +66,8 @@ public extension EmptyStateView {
     static func allPreGame(firstKickoff: String) -> EmptyStateView {
         EmptyStateView(
             symbol: "clock.arrow.circlepath",
-            headline: "Tipoff at \(firstKickoff)",
-            message: "Nothing live yet — first game starts shortly. We'll surface it the moment it goes live."
+            headline: String(localized: "Tipoff at \(firstKickoff)"),
+            message: String(localized: "Nothing live yet — first game starts shortly. We'll surface it the moment it goes live.")
         )
     }
 
@@ -75,7 +75,7 @@ public extension EmptyStateView {
     static func allFinal(count: Int) -> EmptyStateView {
         EmptyStateView(
             symbol: "trophy",
-            headline: "All wrapped up",
+            headline: String(localized: "All wrapped up"),
             message: "All \(count) game\(count == 1 ? "" : "s") on the slate are final. Tap a card below to see results."
         )
     }
@@ -88,7 +88,7 @@ public extension EmptyStateView {
         }()
         return EmptyStateView(
             symbol: "moon.zzz",
-            headline: "\(sport.displayName) · off-season",
+            headline: String(localized: "\(sport.displayName) · off-season"),
             message: suffix
         )
     }
@@ -99,7 +99,7 @@ public extension EmptyStateView {
         let body = reason ?? "The game has been postponed. We'll update once the league sets a new time."
         return EmptyStateView(
             symbol: "cloud.rain",
-            headline: "\(matchup) · postponed",
+            headline: String(localized: "\(matchup) · postponed"),
             message: body
         )
     }
@@ -108,9 +108,9 @@ public extension EmptyStateView {
     static func connectionLost(onRetry: @escaping () -> Void) -> EmptyStateView {
         EmptyStateView(
             symbol: "wifi.slash",
-            headline: "Offline",
-            message: "We can't reach the scores feed right now. Check your connection and try again.",
-            cta: CTA(label: "Retry", action: onRetry)
+            headline: String(localized: "Offline"),
+            message: String(localized: "We can't reach the scores feed right now. Check your connection and try again."),
+            cta: CTA(label: String(localized: "Retry"), action: onRetry)
         )
     }
 
@@ -124,8 +124,8 @@ public extension EmptyStateView {
     static func searchEmpty(query: String) -> EmptyStateView {
         EmptyStateView(
             symbol: "magnifyingglass",
-            headline: "No matches",
-            message: "We didn't find anything for \"\(query)\". Try a team name or league."
+            headline: String(localized: "No matches"),
+            message: String(localized: "We didn't find anything for \"\(query)\". Try a team name or league.")
         )
     }
 
@@ -133,34 +133,34 @@ public extension EmptyStateView {
         let names = disabledSports.map(\.displayName).joined(separator: ", ")
         return EmptyStateView(
             symbol: "line.3.horizontal.decrease.circle",
-            headline: "All filtered out",
-            message: "Today's games are in sports you've turned off (\(names)). Re-enable to see them.",
-            cta: CTA(label: "Re-enable", action: onReenable)
+            headline: String(localized: "All filtered out"),
+            message: String(localized: "Today's games are in sports you've turned off (\(names)). Re-enable to see them."),
+            cta: CTA(label: String(localized: "Re-enable"), action: onReenable)
         )
     }
 
     static func suspendedInProgress(matchup: String, sinceLabel: String) -> EmptyStateView {
         EmptyStateView(
             symbol: "exclamationmark.triangle",
-            headline: "\(matchup) · suspended",
-            message: "Play has been halted since \(sinceLabel). We'll resume scoring once it picks back up."
+            headline: String(localized: "\(matchup) · suspended"),
+            message: String(localized: "Play has been halted since \(sinceLabel). We'll resume scoring once it picks back up.")
         )
     }
 
     static func apiError(onRetry: @escaping () -> Void) -> EmptyStateView {
         EmptyStateView(
             symbol: "wifi.exclamationmark",
-            headline: "Something went sideways",
-            message: "The scores feed returned an error. We'll retry automatically — or kick it off now.",
-            cta: CTA(label: "Retry now", action: onRetry)
+            headline: String(localized: "Something went sideways"),
+            message: String(localized: "The scores feed returned an error. We'll retry automatically — or kick it off now."),
+            cta: CTA(label: String(localized: "Retry now"), action: onRetry)
         )
     }
 
     static func watchReachabilityLost() -> EmptyStateView {
         EmptyStateView(
             symbol: "iphone.gen3.slash",
-            headline: "Open SportsCal on iPhone",
-            message: "Your watch can't reach your phone. Open the iPhone app to refresh."
+            headline: String(localized: "Open SportsCal on iPhone"),
+            message: String(localized: "Your watch can't reach your phone. Open the iPhone app to refresh.")
         )
     }
 }

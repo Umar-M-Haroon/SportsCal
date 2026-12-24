@@ -1,0 +1,92 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "shouldTranslate": false
+    },
+    "NSCalendarsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline benötigt Zugriff auf den Kalender, um Sportereignisse zu deinem Kalender hinzuzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline requests Calendar access to add sports events to your calendar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline solicita acceso al Calendario para añadir eventos deportivos a tu calendario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline demande l’accès au Calendrier pour ajouter des événements sportifs à votre calendrier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline richiede l’accesso al Calendario per aggiungere eventi sportivi al tuo calendario"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Scoreline pede acesso ao Calendário para adicionar eventos esportivos ao seu calendário"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline nutzt den Zugriff auf das lokale Netzwerk, um sich zu Testzwecken mit Entwicklungsservern zu verbinden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline uses local network access to connect to development servers for testing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline usa el acceso a la red local para conectarse a servidores de desarrollo durante las pruebas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline utilise l’accès au réseau local pour se connecter à des serveurs de développement lors des tests."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline usa l’accesso alla rete locale per connettersi ai server di sviluppo durante i test."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Scoreline usa o acesso à rede local para se conectar a servidores de desenvolvimento durante os testes."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

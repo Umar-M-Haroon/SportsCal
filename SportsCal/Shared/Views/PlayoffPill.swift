@@ -90,7 +90,7 @@ struct PlayoffPill: View {
         if lowered.contains("semifinal") { return "Semifinals" }
         if lowered.contains("super bowl") { return "Super Bowl" }
         if lowered.contains("nba finals") || lowered.contains("stanley cup final") || lowered == "world series" || lowered.hasSuffix(" finals") {
-            return "Finals"
+            return String(localized: "Finals")
         }
         // Fall back to original if short enough, else truncate to a reasonable length.
         return raw.count <= 20 ? raw : String(raw.prefix(18)) + "…"

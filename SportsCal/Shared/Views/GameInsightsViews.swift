@@ -197,7 +197,7 @@ struct LiveSituationPanel: View {
         return HStack(spacing: 10) {
             Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(color)
             if let fouls {
-                Text("\(fouls) foul\(fouls == 1 ? "" : "s")").font(.subheadline.monospacedDigit())
+                Text("\(fouls) fouls").font(.subheadline.monospacedDigit())
             }
             if let bonus {
                 Text(bonus).font(.caption2.weight(.heavy)).foregroundStyle(.orange)
@@ -302,7 +302,7 @@ struct LiveSituationPanel: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(count) timeout\(count == 1 ? "" : "s") left")
+        .accessibilityLabel("\(name), \(count) timeouts left")
     }
 }
 
@@ -470,11 +470,11 @@ struct WinProbabilityChart: View {
     }
 
     private var accessibilitySummary: String {
-        guard let last = series.home.last else { return "Win probability chart" }
+        guard let last = series.home.last else { return String(localized: "Win probability chart") }
         let peakHome = Int(((series.home.max() ?? 0.5) * 100).rounded())
         let peakAway = Int(((1 - (series.home.min() ?? 0.5)) * 100).rounded())
         let leader = last >= 0.5 ? homeName : awayName
-        return "Win probability chart. \(homeName) peaked at \(peakHome) percent, \(awayName) at \(peakAway) percent. Now \(leader) \(Int((max(last, 1 - last) * 100).rounded())) percent."
+        return String(localized: "Win probability chart. \(homeName) peaked at \(peakHome) percent, \(awayName) at \(peakAway) percent. Now \(leader) \(Int((max(last, 1 - last) * 100).rounded())) percent.")
     }
 }
 
@@ -586,7 +586,7 @@ struct TeamRankCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(stats.isPreviousSeason ? "\(stats.season) season (last season)" : "\(stats.season) season")
+            Text(stats.isPreviousSeason ? String(localized: "\(stats.season) season (last season)") : "\(stats.season) season")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {

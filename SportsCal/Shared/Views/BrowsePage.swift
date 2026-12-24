@@ -45,7 +45,7 @@ struct BrowsePage: View {
                         .environment(favorites)
                 } label: {
                     BrowseBanner(systemImage: "soccerball", title: "FIFA World Cup 2026",
-                                 subtitle: viewModel.worldCup?.topScorers.isEmpty == false ? "Groups · Bracket · Golden Boot" : "Groups · Bracket", tint: Color.app(.soccer))
+                                 subtitle: viewModel.worldCup?.topScorers.isEmpty == false ? String(localized: "Groups · Bracket · Golden Boot") : String(localized: "Groups · Bracket"), tint: Color.app(.soccer))
                 }
                 .buttonStyle(.plain)
                 .padding([.horizontal, .top])
@@ -57,7 +57,7 @@ struct BrowsePage: View {
                             .environment(favorites)
                     } label: {
                         BrowseBanner(systemImage: "trophy.fill", title: "Knockout Bracket",
-                                     subtitle: "Round of 32 → Final", tint: Color.app(.soccer))
+                                     subtitle: String(localized: "Round of 32 → Final"), tint: Color.app(.soccer))
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal)
@@ -73,7 +73,7 @@ struct BrowsePage: View {
 
             NavigationLink(value: BrowseRoute.teams) {
                 BrowseBanner(systemImage: "person.3.fill", title: "Teams",
-                             subtitle: "Browse & follow any team", tint: .secondary,
+                             subtitle: String(localized: "Browse & follow any team"), tint: .secondary,
                              background: Color.secondaryGroupedBackground)
             }
             .buttonStyle(.plain)
@@ -82,7 +82,7 @@ struct BrowsePage: View {
 
             NavigationLink(value: BrowseRoute.injuries) {
                 BrowseBanner(systemImage: "cross.case.fill", title: "Injuries",
-                             subtitle: "Who's out and when they're back", tint: .red,
+                             subtitle: String(localized: "Who's out and when they're back"), tint: .red,
                              background: Color.secondaryGroupedBackground)
             }
             .buttonStyle(.plain)
@@ -92,7 +92,7 @@ struct BrowsePage: View {
             if storage.enabledSports.contains(.nfl) {
                 NavigationLink(value: BrowseRoute.fantasy) {
                     BrowseBanner(systemImage: "football.fill", title: "Fantasy",
-                                 subtitle: "Studs, stinkers and your team, live", tint: Color.app(.nfl),
+                                 subtitle: String(localized: "Studs, stinkers and your team, live"), tint: Color.app(.nfl),
                                  background: Color.secondaryGroupedBackground)
                 }
                 .buttonStyle(.plain)
@@ -266,13 +266,13 @@ struct BrowsePage: View {
             if let best = next?.standardDate, best <= date { continue }
             next = game
         }
-        guard let next, let start = next.standardDate else { return "Offseason" }
+        guard let next, let start = next.standardDate else { return String(localized: "Offseason") }
         let when = start.formatted(.dateTime.month(.abbreviated).day())
         if start.timeIntervalSinceNow < 14 * 86_400 {
-            return "Next: \(start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))"
+            return String(localized: "Next: \(start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
         }
-        guard next.isPreseason else { return "Season starts \(when)" }
-        return sport == .mlb ? "Spring training starts \(when)" : "Preseason starts \(when)"
+        guard next.isPreseason else { return String(localized: "Season starts \(when)") }
+        return sport == .mlb ? String(localized: "Spring training starts \(when)") : String(localized: "Preseason starts \(when)")
     }
 }
 
@@ -319,13 +319,13 @@ struct BigEvent: Identifiable {
 
     var dateText: String {
         let calendar = Calendar.current
-        if isLive { return "On now" }
-        if calendar.isDateInToday(start) { return "Today" }
-        if calendar.isDateInTomorrow(start) { return "Tomorrow" }
+        if isLive { return String(localized: "On now") }
+        if calendar.isDateInToday(start) { return String(localized: "Today") }
+        if calendar.isDateInTomorrow(start) { return String(localized: "Tomorrow") }
         if calendar.isDate(start, inSameDayAs: end) {
             return start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         }
-        return "\(start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))"
+        return String(localized: "\(start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))")
     }
 
     /// How far ahead the rail looks.
@@ -914,7 +914,7 @@ struct BrowseSportView: View {
                     }
                 }
             } label: {
-                Label(showing.map { Game.seasonDisplayName($0.season) } ?? "Season",
+                Label(showing.map { Game.seasonDisplayName($0.season) } ?? String(localized: "Season"),
                       systemImage: "calendar.badge.clock")
             }
             .accessibilityLabel("Season")
@@ -1049,7 +1049,7 @@ struct BrowseSportView: View {
         let now = Date()
         if let start = tournament.startDate, start <= now, !tournament.games.isEmpty,
            (tournament.endDate ?? .distantFuture) >= Calendar.current.startOfDay(for: now) {
-            return "Started \(start.formatted(.dateTime.month(.abbreviated).day()))"
+            return String(localized: "Started \(start.formatted(.dateTime.month(.abbreviated).day()))")
         }
         return dateRangeText(tournament.startDate, tournament.endDate)
     }
@@ -1063,7 +1063,7 @@ struct BrowseSportView: View {
         if cal.component(.month, from: start) == cal.component(.month, from: end) {
             return "\(start.formatted(.dateTime.month(.abbreviated).day()))–\(cal.component(.day, from: end))"
         }
-        return "\(start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))"
+        return String(localized: "\(start.formatted(.dateTime.month(.abbreviated).day())) – \(end.formatted(.dateTime.month(.abbreviated).day()))")
     }
 
     // MARK: - Golf
@@ -1179,10 +1179,10 @@ struct BrowseSportView: View {
             return name
         }()
         if GolfTourBoard.isLive(game), let leader {
-            if let score = game.intAwayScore, !score.isEmpty { return "Leader: \(leader) (\(score))" }
-            return "Leader: \(leader)"
+            if let score = game.intAwayScore, !score.isEmpty { return String(localized: "Leader: \(leader) (\(score))") }
+            return String(localized: "Leader: \(leader)")
         }
-        if game.hasDoneStatus, let leader { return "Winner: \(leader)" }
+        if game.hasDoneStatus, let leader { return String(localized: "Winner: \(leader)") }
         return game.venueName
     }
 
@@ -1226,9 +1226,9 @@ struct BrowseSportView: View {
 
     private func dayLabel(_ day: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(day) { return "Today" }
-        if cal.isDateInTomorrow(day) { return "Tomorrow" }
-        if cal.isDateInYesterday(day) { return "Yesterday" }
+        if cal.isDateInToday(day) { return String(localized: "Today") }
+        if cal.isDateInTomorrow(day) { return String(localized: "Tomorrow") }
+        if cal.isDateInYesterday(day) { return String(localized: "Yesterday") }
         let sameYear = cal.component(.year, from: day) == cal.component(.year, from: Date())
         if sameYear {
             return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
@@ -1281,13 +1281,13 @@ struct BrowseSportView: View {
             if hasStandings {
                 Section {
                     if !standingsRows.isEmpty {
-                        RacingStandingsPreview(title: "\(seriesName) Standings", rows: standingsRows)
+                        RacingStandingsPreview(title: String(localized: "\(seriesName) Standings"), rows: standingsRows)
                     }
                     NavigationLink {
                         RacingStandingsScreen(series: racingSeries, f1: viewModel.f1Standings,
                                               standings: seriesStandings)
                     } label: {
-                        Text(standingsRows.isEmpty ? "\(seriesName) Standings" : "Full Standings")
+                        Text(standingsRows.isEmpty ? String(localized: "\(seriesName) Standings") : String(localized: "Full Standings"))
                             .font(.subheadline)
                     }
                 } header: {
@@ -1534,7 +1534,7 @@ private struct RacingStandingsScreen: View {
         let cardShowsPicker = f1.titleFight(f1Kind).map { $0.remainingRaces > 0 || $0.champion != nil } ?? false
         if !f1.driverStandings.isEmpty || !f1.constructorStandings.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text(f1Kind == .drivers ? "Drivers' Championship" : "Constructors' Championship")
+                Text(f1Kind == .drivers ? String(localized: "Drivers' Championship") : String(localized: "Constructors' Championship"))
                     .font(.headline)
                 if !cardShowsPicker {
                     Picker("Championship", selection: $f1Kind) {

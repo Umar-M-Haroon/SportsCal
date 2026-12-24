@@ -34,7 +34,7 @@ public struct LiveTag: View {
     }
 
     private var label: String {
-        if let clock { return "Live · \(period) · \(clock)" }
-        return "Live · \(period)"
+        if let clock { return String(localized: "Live · \(period) · \(clock)") }
+        return String(localized: "Live · \(period)")
     }
 }

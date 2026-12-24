@@ -678,7 +678,7 @@ struct ContentView: View {
                                 Image(systemName: calendarShowFavoritesOnly ? "star.fill" : "star")
                                     .foregroundColor(calendarShowFavoritesOnly ? .yellow : .gray)
                             }
-                            .accessibilityLabel(calendarShowFavoritesOnly ? "Show all teams" : "Show favorites only")
+                            .accessibilityLabel(calendarShowFavoritesOnly ? String(localized: "Show all teams") : String(localized: "Show favorites only"))
                         }
                     }
             }
@@ -898,7 +898,7 @@ struct ContentView: View {
         return HStack(spacing: 8) {
             sidebarTeamBadge(team.strTeamBadge)
             VStack(alignment: .leading, spacing: 1) {
-                Text(team.strTeam ?? "Team")
+                Text(team.strTeam ?? String(localized: "Team"))
                     .lineLimit(1)
                 if let next, let date = next.standardDate {
                     Text(Calendar.current.isDateInToday(date)
@@ -995,7 +995,7 @@ struct ContentView: View {
                 set: { setFavoritesOnly(sport, $0) }
             )) {
                 Text("All Games").tag(false)
-                Text(FavoriteReach.hasTeams(sport) ? "Only My Teams" : "Only Who I Follow").tag(true)
+                Text(FavoriteReach.hasTeams(sport) ? String(localized: "Only My Teams") : String(localized: "Only Who I Follow")).tag(true)
             }
             .pickerStyle(.inline)
             Divider()
@@ -1113,13 +1113,13 @@ struct ContentView: View {
 
     private var macDetailTitle: String {
         switch sidebarSelection ?? .games {
-        case .games:        return "All Sports"
-        case .liveNow:      return "Live Now"
-        case .favorites:    return "Favorites"
+        case .games:        return String(localized: "All Sports")
+        case .liveNow:      return String(localized: "Live Now")
+        case .favorites:    return String(localized: "Favorites")
         case .sport(let s): return s.displayName
-        case .team(let id): return TeamsManager.shared.team(byID: id)?.strTeam ?? "Team"
-        case .injuries:     return "Injuries"
-        case .fantasy:      return "Fantasy"
+        case .team(let id): return TeamsManager.shared.team(byID: id)?.strTeam ?? String(localized: "Team")
+        case .injuries:     return String(localized: "Injuries")
+        case .fantasy:      return String(localized: "Fantasy")
         }
     }
     #endif

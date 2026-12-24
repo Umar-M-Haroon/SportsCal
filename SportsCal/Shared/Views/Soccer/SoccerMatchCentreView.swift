@@ -187,7 +187,7 @@ struct SoccerMatchCentreView: View {
     private func shootoutKickRow(_ kick: SoccerShootoutKick, tally: SoccerScore) -> some View {
         let isHome = kick.side == .home
         return sideColumns(isHome: isHome) {
-            Text(kick.player ?? (kick.scored ? "Scored" : "Missed"))
+            Text(kick.player ?? (kick.scored ? String(localized: "Scored") : String(localized: "Missed")))
                 .font(.subheadline)
                 .foregroundStyle(kick.scored ? .primary : .secondary)
                 .lineLimit(1)
@@ -502,7 +502,7 @@ struct SoccerMatchCentreView: View {
         let home = match.expectedGoals(.home)
         let away = match.expectedGoals(.away)
         let xG = SoccerTeamStat(
-            name: "xG", label: "xG (est.)",
+            name: "xG", label: String(localized: "xG (est.)"),
             homeDisplay: String(format: "%.2f", home), awayDisplay: String(format: "%.2f", away),
             homeValue: home, awayValue: away
         )
@@ -607,11 +607,11 @@ struct SoccerMatchCentreView: View {
 
     private func formAccessibilityLabel(_ result: SoccerFormMatch) -> String {
         let outcome = switch result.result {
-        case .win: "Won"
-        case .draw: "Drew"
-        case .loss: "Lost"
+        case .win: String(localized: "Won")
+        case .draw: String(localized: "Drew")
+        case .loss: String(localized: "Lost")
         }
-        let venue = result.isHome ? "at home to" : "away at"
+        let venue = result.isHome ? String(localized: "at home to") : String(localized: "away at")
         return "\(outcome) \(result.goalsFor)–\(result.goalsAgainst) \(venue) \(result.opponentName)"
     }
 
@@ -674,7 +674,7 @@ struct SoccerMatchCentreView: View {
                 }
             }
             if entries.count > Self.collapsedCommentaryCount {
-                Button(showsAllCommentary ? "Show less" : "Show all \(entries.count) updates") {
+                Button(showsAllCommentary ? String(localized: "Show less") : String(localized: "Show all \(entries.count) updates")) {
                     withAnimation(.snappy) { showsAllCommentary.toggle() }
                 }
                 .font(.subheadline)

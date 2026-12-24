@@ -55,7 +55,7 @@ struct FantasyMatchupCard: View {
 
     /// "Semifinal · Week 16 · Office League", "Week 14 · Office League".
     private var title: String {
-        let week = matchup.playoff?.label ?? "Week \(matchup.week)"
+        let week = matchup.playoff?.label ?? String(localized: "Week \(matchup.week)")
         return "\(week) · \(league.name)"
     }
 
@@ -73,9 +73,9 @@ struct FantasyMatchupCard: View {
                 column(opponent, fallbackName: "Opponent", alignment: .trailing, isAhead: opponent.total > board.me.total)
             } else {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(matchup.playoff?.state == .bye ? "Bye this round" : "No matchup")
+                    Text(matchup.playoff?.state == .bye ? String(localized: "Bye this round") : String(localized: "No matchup"))
                         .font(.subheadline.weight(.semibold))
-                    Text(matchup.playoff?.state == .bye ? "Through to the next round" : "Nothing to play this week")
+                    Text(matchup.playoff?.state == .bye ? String(localized: "Through to the next round") : String(localized: "Nothing to play this week"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -117,10 +117,10 @@ struct FantasyMatchupCard: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             if !me.playingNow.isEmpty {
-                namesLine(label: "Playing now", names: me.playingNow.map { Self.shortName($0) }, color: Color.appLive)
+                namesLine(label: String(localized: "Playing now"), names: me.playingNow.map { Self.shortName($0) }, color: Color.appLive)
             }
             if !me.yetToPlay.isEmpty {
-                namesLine(label: "Still to play", names: me.yetToPlay.map { Self.shortName($0) }, color: .secondary)
+                namesLine(label: String(localized: "Still to play"), names: me.yetToPlay.map { Self.shortName($0) }, color: .secondary)
             }
             if let opponent = board.opponent, !opponent.playingNow.isEmpty || !opponent.yetToPlay.isEmpty {
                 Text("\(teamName(opponent) ?? "Opponent"): \(opponent.playingNow.count) playing, \(opponent.yetToPlay.count) to play")
@@ -158,7 +158,7 @@ struct FantasyMatchupCard: View {
         let parts = score.name.split(separator: " ")
         guard parts.count > 1 else { return score.name }
         // "Amon-Ra St. Brown" → "St. Brown"; drop "Jr." / "III".
-        let suffixes: Set<String> = ["Jr.", "Sr.", "II", "III", "IV", "V"]
+        let suffixes: Set<String> = ["Jr.", String(localized: "Sr."), "II", "III", "IV", "V"]
         var tail = parts.dropFirst().filter { !suffixes.contains(String($0)) }
         if tail.isEmpty { tail = Array(parts.dropFirst()) }
         return tail.joined(separator: " ")
@@ -239,7 +239,7 @@ struct FantasyMatchupDetailView: View {
     private var footer: String {
         var parts = ["Points are \(league.provider.displayName)'s where it has them; otherwise counted with \(league.scoring.name). Projections add each player's season average for the part of the game still to play."]
         if hasEliminated {
-            parts.append("OUT: the player's NFL team is out of playoff contention.")
+            parts.append(String(localized: "OUT: the player's NFL team is out of playoff contention."))
         }
         return parts.joined(separator: " ")
     }
@@ -322,10 +322,10 @@ struct FantasyMatchupDetailView: View {
         let team = score.line?.teamAbbreviation ?? score.player.teamAbbreviation
         let status: String
         switch score.status {
-        case .playing: status = score.line?.gameStatus ?? "Playing"
-        case .done: status = "Final"
-        case .yetToPlay(let date): status = date?.formatted(.dateTime.weekday(.abbreviated).hour().minute()) ?? "Yet to play"
-        case .noGame: status = score.line == nil && score.player.officialPoints == nil ? "No game" : "Bye"
+        case .playing: status = score.line?.gameStatus ?? String(localized: "Playing")
+        case .done: status = String(localized: "Final")
+        case .yetToPlay(let date): status = date?.formatted(.dateTime.weekday(.abbreviated).hour().minute()) ?? String(localized: "Yet to play")
+        case .noGame: status = score.line == nil && score.player.officialPoints == nil ? String(localized: "No game") : String(localized: "Bye")
         }
         let position = score.position
         return [position, team, status].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")

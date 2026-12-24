@@ -21,11 +21,11 @@ enum MenuBarRotation: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .favoritesThenAll: "Favorites, then all live games"
-        case .allLive: "All live games"
-        case .favoritesOnly: "Favorite teams only"
-        case .followed: "Followed games only"
-        case .iconOnly: "Just the icon"
+        case .favoritesThenAll: String(localized: "Favorites, then all live games")
+        case .allLive: String(localized: "All live games")
+        case .favoritesOnly: String(localized: "Favorite teams only")
+        case .followed: String(localized: "Followed games only")
+        case .iconOnly: String(localized: "Just the icon")
         }
     }
 }
@@ -40,9 +40,9 @@ enum MenuBarIdleDisplay: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .nextFavorite: "Countdown to your next favorite"
-        case .todayCount: "Number of games today"
-        case .icon: "Just the icon"
+        case .nextFavorite: String(localized: "Countdown to your next favorite")
+        case .todayCount: String(localized: "Number of games today")
+        case .icon: String(localized: "Just the icon")
         }
     }
 }
@@ -260,14 +260,18 @@ struct MenuBarLabel: View {
         }
         let hours = Int(remaining) / 3600
         let minutes = (Int(remaining) % 3600) / 60
-        return hours > 0 ? "⭑ \(name) in \(hours)h \(minutes)m" : "⭑ \(name) in \(minutes)m"
+        return hours > 0 ? String(localized: "⭑ \(name) in \(hours)h \(minutes)m") : String(localized: "⭑ \(name) in \(minutes)m")
     }
 
     private static let shortTimeFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "h:mma"
-        f.amSymbol = "a"
-        f.pmSymbol = "p"
+        // Compact "7:30p" where the locale uses a 12-hour clock; "19:30" elsewhere.
+        f.setLocalizedDateFormatFromTemplate("jmm")
+        if f.dateFormat.contains("a") {
+            f.dateFormat = "h:mma"
+            f.amSymbol = "a"
+            f.pmSymbol = "p"
+        }
         return f
     }()
 }
@@ -326,7 +330,7 @@ struct MenuBarFollowButton: View {
                         .overlay(alignment: .topTrailing) {
                             if !isPro { ProBadge().offset(x: 16, y: -6) }
                         }
-                    Text(isFollowing ? "In Menu Bar" : "Menu Bar")
+                    Text(isFollowing ? String(localized: "In Menu Bar") : String(localized: "Menu Bar"))
                         .font(.caption2)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
                 }
@@ -392,11 +396,11 @@ struct MenuBarSettingsSection: View {
     }
 
     private func footer(isPro: Bool) -> String {
-        if !isPro { return "Without Pro, the menu bar shows only the Scoreline icon." }
+        if !isPro { return String(localized: "Without Pro, the menu bar shows only the Scoreline icon.") }
         if rotation == .followed {
-            return "Follow a game with Menu Bar on its page, or right-click it in the menu bar list. A pinned game always shows."
+            return String(localized: "Follow a game with Menu Bar on its page, or right-click it in the menu bar list. A pinned game always shows.")
         }
-        return "A game pinned from the menu bar list always shows on its own."
+        return String(localized: "A game pinned from the menu bar list always shows on its own.")
     }
 }
 #endif

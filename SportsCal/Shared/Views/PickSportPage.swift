@@ -103,7 +103,7 @@ struct PickSportPage: View {
                 viewModel.getInfo()
                 teamsPresented = true
             } label: {
-                Text(selected.isEmpty && !worldCup ? "Pick a Sport" : "Continue")
+                Text(selected.isEmpty && !worldCup ? String(localized: "Pick a Sport") : String(localized: "Continue"))
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(6)
@@ -253,8 +253,8 @@ struct PickTeamsPage: View {
     /// Teams starred on the map are favorites already, so they count as a pick too.
     private var finishTitle: String {
         if onDone != nil { return "Done" }
-        if !picked.isEmpty { return "Done · \(picked.count) \(picked.count == 1 ? "Team" : "Teams")" }
-        return favorites.teams.isEmpty ? "Skip for Now" : "Continue"
+        if !picked.isEmpty { return "Done · \(picked.count) \(picked.count == 1 ? String(localized: "Team") : String(localized: "Teams"))" }
+        return favorites.teams.isEmpty ? String(localized: "Skip for Now") : String(localized: "Continue")
     }
     /// Built once per schedule/teams/sports change, not on every body pass: each
     /// keystroke and star toggle used to re-group the whole schedule.
@@ -332,7 +332,7 @@ struct PickTeamsPage: View {
                 }
             }
         }
-        .searchable(text: $search, prompt: "Search teams")
+        .searchable(text: $search, prompt: String(localized: "Search teams"))
         .navigationTitle(onlyLeague?.leagueName ?? onlySport.map { "\($0.displayName) Teams" } ?? "Your Teams")
         .navigationDestination(isPresented: $primerPresented) {
             NotificationPrimerPage(sheetType: $sheetType)
@@ -419,8 +419,8 @@ struct PickTeamsPage: View {
             }
         }
         .accessibilityLabel(team.strTeam ?? "")
-        .accessibilityValue(isPicked ? "Following" : "Not following")
-        .accessibilityHint(isPicked ? "Unfollow this team" : "Follow this team")
+        .accessibilityValue(isPicked ? String(localized: "Following") : String(localized: "Not following"))
+        .accessibilityHint(isPicked ? String(localized: "Unfollow this team") : String(localized: "Follow this team"))
     }
 
     private func teamCompetitions(_ team: Team) -> [Leagues] {
@@ -566,15 +566,15 @@ struct NotificationPrimerPage: View {
             }
             VStack(alignment: .leading, spacing: 18) {
                 OnboardingFeatureRow(systemImage: "clock.badge", tint: .orange,
-                                     title: "Kickoff reminders", detail: "A heads-up before your teams play.")
+                                     title: String(localized: "Kickoff reminders"), detail: String(localized: "A heads-up before your teams play."))
                 OnboardingFeatureRow(systemImage: "sportscourt.fill", tint: .green,
-                                     title: "Scores as they happen", detail: "Goals, touchdowns and finals for the teams you follow.")
+                                     title: String(localized: "Scores as they happen"), detail: String(localized: "Goals, touchdowns and finals for the teams you follow."))
                 #if os(macOS)
                 OnboardingFeatureRow(systemImage: "rectangle.3.group.fill", tint: .blue,
-                                     title: "Widgets on your desktop", detail: "Add Scoreline from Edit Widgets for your next games and scores.")
+                                     title: String(localized: "Widgets on your desktop"), detail: String(localized: "Add Scoreline from Edit Widgets for your next games and scores."))
                 #else
                 OnboardingFeatureRow(systemImage: "iphone.gen3.radiowaves.left.and.right", tint: .blue,
-                                     title: "Live on your Lock Screen", detail: "Follow a game with a Live Activity without opening the app.")
+                                     title: String(localized: "Live on your Lock Screen"), detail: String(localized: "Follow a game with a Live Activity without opening the app."))
                 #endif
             }
             #if os(macOS)
@@ -735,12 +735,12 @@ struct PickPlayersPage: View {
             }
             let rest = matching.filter { query.isEmpty ? !followedAtStart.contains($0) : true }
             if !rest.isEmpty {
-                Section(query.isEmpty ? "From recent events" : "Results") {
+                Section(query.isEmpty ? String(localized: "From recent events") : String(localized: "Results")) {
                     ForEach(rest, id: \.self, content: row)
                 }
             }
         }
-        .searchable(text: $search, prompt: "Search \(noun)")
+        .searchable(text: $search, prompt: String(localized: "Search \(noun)"))
         .navigationTitle(league?.leagueName ?? "\(sport.displayName) \(noun.capitalized)")
         .task {
             names = Self.leaderboardNames(viewModel.gamesDict[sport] ?? [], league: league)
@@ -773,7 +773,7 @@ struct PickPlayersPage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(isFollowed ? "Following" : "Not following")
+        .accessibilityValue(isFollowed ? String(localized: "Following") : String(localized: "Not following"))
     }
 
     /// Every leaderboard name in these events, most appearances first. Pure for tests.

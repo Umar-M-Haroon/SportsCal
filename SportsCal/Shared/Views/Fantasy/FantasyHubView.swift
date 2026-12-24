@@ -424,7 +424,7 @@ struct FantasyHubView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(model.slate?.label ?? model.week.map { "Week \($0)" } ?? "This week")
+                Text(model.slate?.label ?? model.week.map { "Week \($0)" } ?? String(localized: "This week"))
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
                 if weeks.count > 1 {
@@ -448,7 +448,7 @@ struct FantasyHubView: View {
         Section {
             if studs.isEmpty {
                 emptyRow("No points yet", systemImage: "hourglass",
-                         message: "Players show up here once their games kick off.")
+                         message: String(localized: "Players show up here once their games kick off."))
             } else {
                 ForEach(Array(studs.enumerated()), id: \.element.id) { index, evaluation in
                     row(evaluation, rank: index + 1)
@@ -463,7 +463,7 @@ struct FantasyHubView: View {
         Section {
             if stinkers.isEmpty {
                 emptyRow("No stinkers", systemImage: "hand.thumbsup",
-                         message: "Nobody's well short of their usual output. Players are judged once their game is half done.")
+                         message: String(localized: "Nobody's well short of their usual output. Players are judged once their game is half done."))
             } else {
                 ForEach(stinkers) { row($0) }
             }
@@ -488,7 +488,7 @@ struct FantasyHubView: View {
         if ids.isEmpty {
             Section {
                 emptyRow("No players yet", systemImage: "person.crop.circle.badge.plus",
-                         message: "Import your fantasy league from the scoring menu, or follow players from a game's box score.")
+                         message: String(localized: "Import your fantasy league from the scoring menu, or follow players from a game's box score."))
                 Button("Import a league…") { showScoringPicker = true }
             }
         } else if !starters.isEmpty {
@@ -589,15 +589,15 @@ struct FantasyHubView: View {
     private func footer(_ slate: FantasySlate) -> String {
         var parts = ["Scored with \(scoring.name)."]
         if !settings.isSelectionInEffect(for: sport) {
-            parts.append("Your custom or league scoring needs Scoreline Pro; showing \(scoring.name).")
+            parts.append(String(localized: "Your custom or league scoring needs Scoreline Pro; showing \(scoring.name)."))
         }
         if segment == .myTeam, !model.eliminatedTeams.isEmpty {
             let ids = myIDs
             if slate.players.contains(where: { ids.contains($0.athleteID) && model.eliminatedTeams.contains($0.teamID) }) {
-                parts.append("OUT: the player's NFL team is out of playoff contention.")
+                parts.append(String(localized: "OUT: the player's NFL team is out of playoff contention."))
             }
         }
-        parts.append("Updated \(slate.generatedAt.formatted(.relative(presentation: .named))).")
+        parts.append(String(localized: "Updated \(slate.generatedAt.formatted(.relative(presentation: .named)))."))
         return parts.joined(separator: " ")
     }
 }
@@ -670,7 +670,7 @@ struct FantasyPlayerRow: View {
     }
 
     private var accessibilityText: String {
-        var text = "\(line.name), \(Self.matchup(line)). \(FantasyScoring.format(evaluation.points)) points"
+        var text = String(localized: "\(line.name), \(Self.matchup(line)). \(FantasyScoring.format(evaluation.points)) points")
         if let delta = evaluation.delta {
             text += ", \(FantasyScoring.format(abs(delta))) \(delta >= 0 ? "above" : "below") average"
         }
@@ -949,7 +949,7 @@ struct FantasyBreakdownSheet: View {
         if item.stat == FantasyStatKey.NFL.dstPointsAllowed {
             return "\(label) (\(FantasyScoring.format(item.value)))"
         }
-        return "\(label) \(FantasyScoring.format(rule.min))+ bonus"
+        return String(localized: "\(label) \(FantasyScoring.format(rule.min))+ bonus")
     }
 
     static func signed(_ points: Double) -> String {
@@ -1000,7 +1000,7 @@ extension FantasySlate {
                  average: [K.fieldGoalsMade: 2, K.fieldGoalAttempts: 2.3, K.extraPointsMade: 2.4, K.extraPointAttempts: 2.5],
                  state: "post", progress: 1, status: "Final"),
         ]
-        return FantasySlate(sport: .nfl, season: 2026, week: 13, label: "Week 13",
+        return FantasySlate(sport: .nfl, season: 2026, week: 13, label: String(localized: "Week 13"),
                             generatedAt: Date().addingTimeInterval(-90), players: players,
                             availableWeeks: Array(1...13))
     }

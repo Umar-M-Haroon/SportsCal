@@ -50,36 +50,36 @@ enum CustomAlertCatalog {
 
     static func title(_ kind: ClutchMoment.Kind) -> String {
         switch kind {
-        case .crunchTime: return "Crunch time"
-        case .scoringRun: return "Big run late"
-        case .favoriteFlipped: return "Momentum swing"
-        case .redZone: return "Red zone, late and close"
-        case .tyingRunAtPlate: return "Tying run at the plate"
-        case .goAheadRunInScoringPosition: return "Go-ahead run in scoring position"
-        case .basesLoaded: return "Bases loaded late"
-        case .finalMinutesOneGoal: return "One-goal game, final 2 minutes"
-        case .tiedLate: return "Tied late"
-        case .goaliePulled: return "Goalie pulled"
-        case .suddenDeathOvertime: return "Sudden-death overtime"
-        case .shootout: return "Shootout"
+        case .crunchTime: return String(localized: "Crunch time")
+        case .scoringRun: return String(localized: "Big run late")
+        case .favoriteFlipped: return String(localized: "Momentum swing")
+        case .redZone: return String(localized: "Red zone, late and close")
+        case .tyingRunAtPlate: return String(localized: "Tying run at the plate")
+        case .goAheadRunInScoringPosition: return String(localized: "Go-ahead run in scoring position")
+        case .basesLoaded: return String(localized: "Bases loaded late")
+        case .finalMinutesOneGoal: return String(localized: "One-goal game, final 2 minutes")
+        case .tiedLate: return String(localized: "Tied late")
+        case .goaliePulled: return String(localized: "Goalie pulled")
+        case .suddenDeathOvertime: return String(localized: "Sudden-death overtime")
+        case .shootout: return String(localized: "Shootout")
         }
     }
 
     /// One line under the toggle: when it fires.
     static func detail(_ kind: ClutchMoment.Kind) -> String {
         switch kind {
-        case .crunchTime: return "One-possession game in the final 2 minutes"
-        case .scoringRun: return "A 10-0 run in the 4th that makes it a game"
-        case .favoriteFlipped: return "Late on, the team more likely to win changes"
-        case .redZone: return "4th quarter, one-score game, offense inside the 20"
-        case .tyingRunAtPlate: return "9th inning or later"
-        case .goAheadRunInScoringPosition: return "Tied in the 9th or later"
-        case .basesLoaded: return "7th inning or later, within 3 runs"
-        case .finalMinutesOneGoal: return "3rd period, under 2 minutes left"
-        case .tiedLate: return "Under 5 minutes left in the 3rd"
-        case .goaliePulled: return "The trailing team goes for the extra attacker"
-        case .suddenDeathOvertime: return "Next goal wins"
-        case .shootout: return "Decided by penalty shots"
+        case .crunchTime: return String(localized: "One-possession game in the final 2 minutes")
+        case .scoringRun: return String(localized: "A 10-0 run in the 4th that makes it a game")
+        case .favoriteFlipped: return String(localized: "Late on, the team more likely to win changes")
+        case .redZone: return String(localized: "4th quarter, one-score game, offense inside the 20")
+        case .tyingRunAtPlate: return String(localized: "9th inning or later")
+        case .goAheadRunInScoringPosition: return String(localized: "Tied in the 9th or later")
+        case .basesLoaded: return String(localized: "7th inning or later, within 3 runs")
+        case .finalMinutesOneGoal: return String(localized: "3rd period, under 2 minutes left")
+        case .tiedLate: return String(localized: "Under 5 minutes left in the 3rd")
+        case .goaliePulled: return String(localized: "The trailing team goes for the extra attacker")
+        case .suddenDeathOvertime: return String(localized: "Next goal wins")
+        case .shootout: return String(localized: "Decided by penalty shots")
         }
     }
 
@@ -96,7 +96,7 @@ enum CustomAlertCatalog {
                 break
             }
         }
-        guard !parts.isEmpty else { return "No alerts yet" }
+        guard !parts.isEmpty else { return String(localized: "No alerts yet") }
         if parts.count == 1 { return parts[0] }
         return parts.dropLast().joined(separator: ", ") + " or " + parts.last!
     }
@@ -104,20 +104,20 @@ enum CustomAlertCatalog {
     /// "4th quarter or later" for the final-period filter's label.
     static func finalPeriodLabel(sport: SportType) -> String {
         switch sport {
-        case .basketball, .nfl: return "Only in the 4th quarter or overtime"
-        case .hockey: return "Only in the 3rd period or overtime"
-        case .mlb: return "Only in the 9th inning or later"
-        case .soccer: return "Only in the second half"
-        case .golf, .tennis, .racing, .cricket: return "Only late in the game"
+        case .basketball, .nfl: return String(localized: "Only in the 4th quarter or overtime")
+        case .hockey: return String(localized: "Only in the 3rd period or overtime")
+        case .mlb: return String(localized: "Only in the 9th inning or later")
+        case .soccer: return String(localized: "Only in the second half")
+        case .golf, .tennis, .racing, .cricket: return String(localized: "Only late in the game")
         }
     }
 
     static func closeGameLabel(sport: SportType) -> String {
         switch sport {
-        case .basketball, .nfl: return "Only when it's within 8 points"
-        case .mlb: return "Only when it's within 2 runs"
-        case .hockey, .soccer: return "Only when it's within a goal"
-        case .golf, .tennis, .racing, .cricket: return "Only when it's close"
+        case .basketball, .nfl: return String(localized: "Only when it's within 8 points")
+        case .mlb: return String(localized: "Only when it's within 2 runs")
+        case .hockey, .soccer: return String(localized: "Only when it's within a goal")
+        case .golf, .tennis, .racing, .cricket: return String(localized: "Only when it's close")
         }
     }
 }
@@ -383,13 +383,13 @@ enum GameFollowRules {
     /// "Start, close late and final" for a settings row.
     static func summary(_ rule: AlertRule) -> String {
         let moments = GameAlertMoment.allCases.filter { (rule.moments ?? []).contains($0) }
-        guard !moments.isEmpty else { return "No alerts" }
+        guard !moments.isEmpty else { return String(localized: "No alerts") }
         if moments.count == GameAlertMoment.allCases.count { return "Start, close finish, overtime and final" }
         let names = moments.map { moment -> String in
             switch moment {
             case .start: return "start"
-            case .close: return "close finish"
-            case .overtime: return rule.sport == .mlb ? "extra innings" : (rule.sport == .soccer ? "extra time" : "overtime")
+            case .close: return String(localized: "close finish")
+            case .overtime: return rule.sport == .mlb ? "extra innings" : (rule.sport == .soccer ? String(localized: "extra time") : String(localized: "overtime"))
             case .final: return "final"
             }
         }

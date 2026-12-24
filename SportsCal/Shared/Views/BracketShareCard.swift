@@ -78,10 +78,10 @@ struct BracketShareCardModel {
 
     /// The round being played or up next ("Divisional"), or the champion.
     var statusText: String {
-        if let champion = bracket.champion { return "Champions: \(champion.displayName)" }
+        if let champion = bracket.champion { return String(localized: "Champions: \(champion.displayName)") }
         switch bracket.phase {
-        case .tbd: return "The field isn't set yet"
-        case .projected: return "Projected field"
+        case .tbd: return String(localized: "The field isn't set yet")
+        case .projected: return String(localized: "Projected field")
         case .set, .live, .complete:
             let index = bracket.currentRoundIndex
             guard bracket.rounds.indices.contains(index) else { return "" }
@@ -110,7 +110,7 @@ struct BracketShareCardModel {
         let lost = best.matchup.state == .final && best.matchup.advancing.map { $0.id != best.team.id } == true
         if lost {
             let isTitleGame = best.round == bracket.rounds.count - 1
-            return isTitleGame ? "\(name) · Runners-up" : "\(name) · Out in the \(Self.roundPhrase(roundName))"
+            return isTitleGame ? String(localized: "\(name) · Runners-up") : String(localized: "\(name) · Out in the \(Self.roundPhrase(roundName))")
         }
         return "\(name) · \(Self.roundPhrase(roundName))"
     }
@@ -122,7 +122,7 @@ struct BracketShareCardModel {
             || lower.contains("championship") || lower == "conference" {
             return lower == "conference" ? "Conference Championship" : name
         }
-        return "\(name) Round"
+        return String(localized: "\(name) Round")
     }
 
     /// The share message lead: "NFL Playoffs bracket · Divisional Round · Live".
@@ -349,7 +349,7 @@ struct BracketShareCardView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "trophy.fill").font(.system(size: 11, weight: .bold))
-                Text((matchup.title ?? model.finalRoundName ?? "Final").uppercased())
+                Text((matchup.title ?? model.finalRoundName ?? String(localized: "Final")).uppercased())
                     .font(.system(size: 12, weight: .heavy))
                     .tracking(1)
                     .lineLimit(1)

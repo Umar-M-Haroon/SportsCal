@@ -219,10 +219,10 @@ struct SoccerCompetitionHubView: View {
             .labelsHidden()
 
             if !live.isEmpty {
-                dayCard(title: "Live", games: live, isLive: true)
+                dayCard(title: String(localized: "Live"), games: live, isLive: true)
             }
             if shown.isEmpty {
-                Text(showsResults ? "No results yet" : "No upcoming matches")
+                Text(showsResults ? String(localized: "No results yet") : String(localized: "No upcoming matches"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -313,9 +313,9 @@ struct SoccerCompetitionHubView: View {
 
     private func dayTitle(_ day: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "Today" }
-        if calendar.isDateInTomorrow(day) { return "Tomorrow" }
-        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        if calendar.isDateInToday(day) { return String(localized: "Today") }
+        if calendar.isDateInTomorrow(day) { return String(localized: "Tomorrow") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         return day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
 

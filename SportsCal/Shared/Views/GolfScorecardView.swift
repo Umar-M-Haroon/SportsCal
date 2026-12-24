@@ -83,12 +83,12 @@ struct GolfScorecardView: View {
 
                 // Legend + glossary
                 HStack(spacing: 12) {
-                    legendItem(color: .yellow, label: "Ace")
-                    legendItem(color: Color(red: 0, green: 0.5, blue: 0.7), label: "Eagle+")
-                    legendItem(color: .green, label: "Birdie")
-                    legendItem(color: Color.gray.opacity(0.3), label: "Par")
-                    legendItem(color: Color(red: 0.85, green: 0.35, blue: 0.15), label: "Bogey")
-                    legendItem(color: Color(red: 0.8, green: 0.15, blue: 0.15), label: "Double+")
+                    legendItem(color: .yellow, label: String(localized: "Ace"))
+                    legendItem(color: Color(red: 0, green: 0.5, blue: 0.7), label: String(localized: "Eagle+"))
+                    legendItem(color: .green, label: String(localized: "Birdie"))
+                    legendItem(color: Color.gray.opacity(0.3), label: String(localized: "Par"))
+                    legendItem(color: Color(red: 0.85, green: 0.35, blue: 0.15), label: String(localized: "Bogey"))
+                    legendItem(color: Color(red: 0.8, green: 0.15, blue: 0.15), label: String(localized: "Double+"))
                     Button {
                         showGlossary = true
                     } label: {

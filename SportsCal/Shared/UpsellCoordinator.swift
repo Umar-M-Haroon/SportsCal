@@ -89,9 +89,9 @@ enum UpsellTrigger: String {
     var headline: String? {
         switch self {
         case .liveActivityStarted, .liveActivityRunning:
-            return "Your game's on your Lock Screen. Make it yours."
+            return String(localized: "Your game's on your Lock Screen. Make it yours.")
         case .bigGamesEnabled:
-            return "Every big game on your Lock Screen, your way."
+            return String(localized: "Every big game on your Lock Screen, your way.")
         default: return nil
         }
     }
