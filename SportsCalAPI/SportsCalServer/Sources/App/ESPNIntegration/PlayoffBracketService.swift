@@ -1,8 +1,9 @@
 //
 //  PlayoffBracketService.swift
 //
-//  `/bracket/:leagueID`: the NFL playoffs and the College Football Playoff, assembled by
-//  `PlayoffBracketBuilder` and cached in Redis so app traffic never reaches ESPN.
+//  `/bracket/:leagueID`: the NFL playoffs, the College Football Playoff (both assembled
+//  by `PlayoffBracketBuilder`) and the men's college basketball tournament
+//  (`TournamentBracketBuilder`), cached in Redis so app traffic never reaches ESPN.
 //
 //  The bracket is rebuilt every 10 minutes, or every minute while a playoff game is on
 //  (a short-lived flag set by the previous build) — the app overlays its own live
@@ -40,6 +41,8 @@ enum PlayoffBracketService {
                 bracket = try await buildNFL(season: season, app: app)
             case .ncaaf:
                 bracket = try await buildCFP(season: season, app: app, isDebug: isDebug)
+            case .ncaaMBBTournament:
+                bracket = try await buildTournament(season: season, app: app, isDebug: isDebug)
             default:
                 throw Abort(.notFound)
             }
@@ -106,6 +109,63 @@ enum PlayoffBracketService {
         let uri = URI(string: "\(site)/college-football/scoreboard?seasontype=3&groups=80&dates=\(year)&limit=300")
         let board = try await ESPNNetworking.performGet(app.client, uri).content.decode(ESPNPostseasonScoreboard.self)
         return CFPBracketBuilder.build(season: year, events: board.allEvents, rankings: rankings)
+    }
+
+    // MARK: College basketball tournament
+
+    private static let basketballSite = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball"
+    private static let basketballCore = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball"
+
+    private static func buildTournament(season: Int?, app: Application, isDebug: Bool) async throws -> PlayoffBracket {
+        let year = season ?? basketballSeason()
+        let uri = URI(string: "\(basketballSite)/scoreboard?dates=\(year)&seasontype=3&groups=100&limit=300")
+        let board = try await ESPNNetworking.performGet(app.client, uri).content.decode(ESPNPostseasonScoreboard.self)
+        let events = board.allEvents
+        let order = await regionOrder(season: year, events: events, app: app, isDebug: isDebug)
+        return TournamentBracketBuilder.build(season: year, events: events, regionOrder: order)
+    }
+
+    /// The regions in bracket order from ESPN's core API: one first-round game per
+    /// region, its `bracketLocation` (1–8 first region, 9–16 second…). Cached for the
+    /// season once all four are known; nil before Selection Sunday or when ESPN fails.
+    private static func regionOrder(season: Int, events: [ESPNPostseasonScoreboard.Event],
+                                    app: Application, isDebug: Bool) async -> [String]? {
+        var sample: [String: String] = [:]
+        for game in PlayoffBracketParsing.games(events) where !game.isPlaceholder {
+            guard let note = TournamentBracketBuilder.parse(game.headline), note.kind == .firstRound,
+                  let region = note.region, sample[region] == nil else { continue }
+            sample[region] = game.eventID
+        }
+        guard sample.count == 4 else { return nil }
+        let names = sample.keys.sorted().joined(separator: ",")
+        let client = app.client
+        let body = try? await UpstreamCache.value(
+            kv: app.kv,
+            key: key("Bracket Regions-\(Leagues.ncaaMBBTournament.rawValue)-\(season)-\(names)", isDebug: isDebug),
+            freshFor: 7 * 24 * 3600,
+            keepFor: 90 * 24 * 3600,
+            logger: app.logger
+        ) {
+            var locations: [String: Int] = [:]
+            for (region, eventID) in sample {
+                let uri = URI(string: "\(basketballCore)/events/\(eventID)/competitions/\(eventID)")
+                let competition = try await ESPNNetworking.performGet(client, uri).content.decode(ESPNTournamentCompetition.self)
+                guard let location = competition.tournamentMatchup?.bracketLocation else {
+                    throw Abort(.badGateway, reason: "No bracket location for \(region)")
+                }
+                locations[region] = location
+            }
+            return TournamentBracketBuilder.regionOrder(locations: locations).joined(separator: "|")
+        }
+        guard let body, !body.isEmpty else { return nil }
+        return body.components(separatedBy: "|")
+    }
+
+    /// ESPN's basketball season is named for the year it ends in: from August on, next year's.
+    private static func basketballSeason(now: Date = Date()) -> Int {
+        let parts = Calendar.usEastern.dateComponents([.year, .month], from: now)
+        let year = parts.year ?? 2027
+        return (parts.month ?? 1) >= 8 ? year + 1 : year
     }
 
     /// Before February the season is last year's.
