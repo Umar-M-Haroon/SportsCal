@@ -295,6 +295,7 @@
 		90D4888459392C9368FDF745 /* LiveSituationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F42FF48D17EC968747E1967 /* LiveSituationViews.swift */; };
 		923B20C641B204275F428EA9 /* SoccerCompetitionHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F931361D04AC3510D8EA5A /* SoccerCompetitionHubView.swift */; };
 		95416E0F80CB7CB09F201A50 /* SoccerAlertRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBDD9230C316D45685E902DA /* SoccerAlertRegistrar.swift */; };
+		9A1F2D570526013A8AE896A5 /* TrialSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B5CD1F09320E7121464AE86 /* TrialSummary.swift */; };
 		9B1E2F4A2F3810A100C1D2E3 /* TournamentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1E2F492F3810A100C1D2E3 /* TournamentDetailView.swift */; };
 		9B8131C89A644284412CEA5E /* SoccerPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DABD7420F4E46BC9B59F86 /* SoccerPlayerView.swift */; };
 		9DA855034B2365F9BF3035B1 /* InjuryTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C9D63563FBE51B02165EDC /* InjuryTextTests.swift */; };
@@ -365,6 +366,7 @@
 		DCEC6FDC74ABB0906C13DFF5 /* LeagueMapRipple.metal in Sources */ = {isa = PBXBuildFile; fileRef = 2360FEF54B8EE94F782C4DA8 /* LeagueMapRipple.metal */; };
 		DD00020100000001 /* MenuBarContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00010100000001 /* MenuBarContentView.swift */; };
 		DD00020200000002 /* MenuBarLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00010200000002 /* MenuBarLabel.swift */; };
+		DE888D5449061327AF392565 /* TrialSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 305F193CEBB7E26EE19E7593 /* TrialSummaryTests.swift */; };
 		ED5C529817849D0D38FECEE8 /* SettingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C01543637862A2C9B7BC38 /* SettingsPages.swift */; };
 		EDB552C98A671985C7F4F16B /* AppAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5829EF105F50959C754A4299 /* AppAccent.swift */; };
 		EE00010100000001 /* GameBoardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE00010200000001 /* GameBoardLayout.swift */; };
@@ -669,6 +671,7 @@
 		240CD03D0AB2EEBF5CB9430D /* MacPrinting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacPrinting.swift; sourceTree = "<group>"; };
 		24D17FEC7646B44F15E5C29E /* PlayerAlertSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerAlertSheet.swift; sourceTree = "<group>"; };
 		2CAC3A225BB9F0AB2744C810 /* TennisDrawView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisDrawView.swift; sourceTree = "<group>"; };
+		305F193CEBB7E26EE19E7593 /* TrialSummaryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrialSummaryTests.swift; sourceTree = "<group>"; };
 		335B393EC9209A0B2D3AA263 /* WhatsNew.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
 		366406A2FC1D27B33F19E89D /* ScheduleSliceSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleSliceSync.swift; sourceTree = "<group>"; };
 		3B839117E0EA41EA254D29D9 /* BrowseComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseComponents.swift; sourceTree = "<group>"; };
@@ -693,6 +696,7 @@
 		9509175976A84F228EF1A955 /* MacCommandRelay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacCommandRelay.swift; sourceTree = "<group>"; };
 		97C3493576A272388F3B1DA3 /* GolfAlertRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolfAlertRegistrar.swift; sourceTree = "<group>"; };
 		9B1E2F492F3810A100C1D2E3 /* TournamentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TournamentDetailView.swift; sourceTree = "<group>"; };
+		9B5CD1F09320E7121464AE86 /* TrialSummary.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrialSummary.swift; sourceTree = "<group>"; };
 		A1B2C3D402000001AABBCCDD /* SubscriptionManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionManagerTests.swift; sourceTree = "<group>"; };
 		A1B2C3D402000002AABBCCDD /* RevenueCatIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueCatIntegrationTests.swift; sourceTree = "<group>"; };
 		A1B2C3D402000003AABBCCDD /* StoreKitIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitIntegrationTests.swift; sourceTree = "<group>"; };
@@ -1029,6 +1033,7 @@
 				EA0FAB18CA9AC06E7D51EFBD /* AdaptiveLayoutTests.swift */,
 				910F6BAE0743C46286477AC4 /* CustomAlertRulesTests.swift */,
 				E4C9D63563FBE51B02165EDC /* InjuryTextTests.swift */,
+				305F193CEBB7E26EE19E7593 /* TrialSummaryTests.swift */,
 			);
 			path = SportsCalTests;
 			sourceTree = "<group>";
@@ -1346,6 +1351,7 @@
 				D66250FFA27F63F5970FB087 /* ThemeStore.swift */,
 				8117358F40EFCF2734873C1B /* CustomAlertRules.swift */,
 				BC7F6133541A88C3FBD69AA1 /* CustomAlertRegistrar.swift */,
+				9B5CD1F09320E7121464AE86 /* TrialSummary.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -1844,6 +1850,7 @@
 				F5252664C33BD40E08D30F26 /* AdaptiveLayoutTests.swift in Sources */,
 				43F5EA830D0515C794437B6A /* CustomAlertRulesTests.swift in Sources */,
 				9DA855034B2365F9BF3035B1 /* InjuryTextTests.swift in Sources */,
+				DE888D5449061327AF392565 /* TrialSummaryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2190,6 +2197,7 @@
 				64BBB7969AC64AA690C8E199 /* InjuryStore.swift in Sources */,
 				B6FAC633EC054C82649D2ACF /* InjuriesView.swift in Sources */,
 				57BFD9AE7B6C517F30F29F5E /* CheckInjuryIntent.swift in Sources */,
+				9A1F2D570526013A8AE896A5 /* TrialSummary.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

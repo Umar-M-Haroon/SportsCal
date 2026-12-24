@@ -16,6 +16,9 @@ public class SubscriptionManager: @unchecked Sendable {
     public static let shared = SubscriptionManager()
 
     public var isPro: Bool = false
+    /// The Pro entitlement's free trial, while it is in one (nil otherwise, and
+    /// until RevenueCat's first CustomerInfo arrives). Drives the trial summary.
+    var trial: TrialStatus?
     private var isTestInstance: Bool = false
 
     /// True when Pro entitlements are managed by an external platform (Setapp)
@@ -154,6 +157,8 @@ public class SubscriptionManager: @unchecked Sendable {
         #endif
         let wasPro = isPro
         isPro = newValue
+        let trialStatus = TrialStatus(entitlement)
+        if trial != trialStatus { trial = trialStatus }
         UserDefaults.standard.set(newValue, forKey: "isSubscribed")
 
         // Emit a funnel event only on a genuine false→true transition within a

@@ -38,6 +38,8 @@ enum SheetType: Identifiable {
             return "whatsNew-\(release.version)"
         case .notificationPrimer:
             return "notificationPrimer"
+        case .trialSummary:
+            return "trialSummary"
         }
     }
     case settings, onboarding
@@ -47,6 +49,7 @@ enum SheetType: Identifiable {
     case paywall
     case whatsNew(WhatsNewRelease)
     case notificationPrimer
+    case trialSummary(TrialSummary)
 }
 
 /// When to check for a rating prompt beyond launch and foreground: right after a happy
@@ -388,6 +391,8 @@ struct ContentView: View {
                         .environment(viewModel)
                 case .notificationPrimer:
                     NotificationPrimerSheet()
+                case .trialSummary(let summary):
+                    TrialSummarySheet(summary: summary)
                 }
             }
             .onChange(of: showPaywall) { _, newValue in
@@ -397,6 +402,7 @@ struct ContentView: View {
             // the paywall) are gone, so the system prompt never covers them.
             .modifier(OnSheetsCleared(isClear: sheetType == nil, action: offerNotificationPrimer))
             .modifier(LiveActivityUpsellTriggers(canPresent: { sheetType == nil }, present: { sheetType = .paywall }))
+            .modifier(TrialSummaryTriggers(canPresent: { sheetType == nil }, present: { sheetType = .trialSummary($0) }))
             .onChange(of: scenePhase) { oldPhase, newPhase in
                 if newPhase == .active {
                     // Throttled (skips if the last fetch was < 2 min ago) and runs as a
@@ -491,6 +497,7 @@ struct ContentView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .liveActivityStartedFromApp)) { _ in
                 MonetizationTelemetry.firstLiveActivity(source: "follow")
+                ProUsageLedger.observeForeground()
             }
             .modifier(RatingPromptTriggers(moment: requestReviewAfterMoment, appBecameActive: {
                 RatingsManager.shared.noteActiveDay()
