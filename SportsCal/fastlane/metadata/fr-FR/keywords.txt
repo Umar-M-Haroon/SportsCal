@@ -1,1 +1,1 @@
-foot,ligue1,classement,match,champions,league,premier,f1,formule1,tennis,golf,nba,nfl,widget,buts
+foot,football,ligue,champions,premier,league,classement,match,f1,formule,tennis,golf,nba,nfl,widget

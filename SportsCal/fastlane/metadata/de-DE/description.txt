@@ -1,4 +1,4 @@
-Live-Ergebnisse auf dem Sperrbildschirm, alle Spiele in einem Kalender und Alarme für deine Teams. Scoreline deckt die Bundesliga, den DFB-Pokal, die Champions League und Fußball weltweit ab, dazu Formel 1, Tennis, Golf und US-Sport, ohne Wetten und ohne Ballast.
+Live-Ergebnisse auf dem Sperrbildschirm, alle Spiele in einem Kalender und Alerts für deine Teams. Scoreline deckt die Bundesliga, den DFB-Pokal, die Champions League und Fußball weltweit ab, dazu Formel 1, Tennis, Golf und US-Sport, ohne Wetten und ohne Ballast.
 
 LIVE, OHNE DIE APP ZU ÖFFNEN
 • Live-Aktivitäten und Dynamic Island für Spiele und F1-Sessions
@@ -29,13 +29,13 @@ SPORTARTEN UND LIGEN
 
 AUSSERDEM
 • Siri, Kurzbefehle und Spotlight-Suche
-• Fokusfilter, um festzulegen, welche Sportarten bei Arbeit oder Freizeit erscheinen
+• Fokusfilter, um festzulegen, welche Sportarten in den Fokus-Modi „Arbeit“ oder „Privat“ erscheinen
 • iPhone, iPad, Apple Watch und Mac
 
 Nur Ergebnisse, Spielpläne und Tabellen. Keine Wetten. Keine Quoten.
 
 SCORELINE PRO
-Pro bietet Alarme für jedes Spiel, Erinnerungen vor Spielbeginn, Tor-, Ergebnis- und Crunchtime-Alarme sowie eine werbefreie App. Pro ist als automatisch verlängertes Monats- oder Jahresabo oder als einmaliger Lifetime-Kauf erhältlich; die Preise werden vor dem Kauf in der App angezeigt. Abos verlängern sich automatisch, sofern sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums deaktiviert werden. Verwalten oder kündigen kannst du jederzeit in den Einstellungen deines App Store-Accounts.
+Pro bietet Alerts für jedes Spiel, Erinnerungen vor Spielbeginn, Tor-, Ergebnis- und Crunchtime-Alerts sowie eine werbefreie App. Pro ist als sich automatisch verlängerndes Monats- oder Jahresabo oder als Einmalkauf mit dauerhaftem Zugang erhältlich; die Preise werden vor dem Kauf in der App angezeigt. Abos verlängern sich automatisch, sofern sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums deaktiviert werden. Verwalten oder kündigen kannst du jederzeit in den Einstellungen deines App-Store-Accounts.
 
 Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Datenschutzerklärung: https://komodollc.com/privacy

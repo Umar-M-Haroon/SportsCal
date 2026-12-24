@@ -1,7 +1,7 @@
 Marcadores en vivo en tu pantalla bloqueada, todos los partidos en un solo calendario y alertas de los equipos que sigues. Scoreline cubre la Liga MX, la Premier League, la Champions, la NFL, la NBA, la MLB, la NHL, la F1, NASCAR, IndyCar, tenis y golf, sin apuestas y sin distracciones.
 
 EN VIVO, SIN ABRIR LA APP
-• Live Activities y Dynamic Island para partidos y sesiones de F1
+• Actividades en vivo y Dynamic Island para partidos y sesiones de F1
 • Marcadores que se actualizan en segundos
 • Probabilidad de victoria y situación del juego, más alertas de momentos clave con Pro
 • Widgets para la pantalla de inicio, la pantalla bloqueada y el Apple Watch

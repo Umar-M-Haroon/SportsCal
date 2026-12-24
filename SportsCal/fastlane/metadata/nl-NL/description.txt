@@ -1,19 +1,19 @@
-Live uitslagen op je toegangsscherm, alle wedstrijden in één kalender en meldingen voor de teams die je volgt. Scoreline volgt de Eredivisie, de Champions League en voetbal wereldwijd, plus F1, tennis, golf en Amerikaanse sporten, zonder gokken en zonder poespas.
+Live-uitslagen op je toegangsscherm, alle wedstrijden in één kalender en meldingen voor de teams die je volgt. Scoreline volgt de Eredivisie, de Champions League en voetbal wereldwijd, plus F1, tennis, golf en Amerikaanse sporten, zonder gokken en zonder poespas.
 
 LIVE, ZONDER DE APP TE OPENEN
-• Live Activity's en Dynamic Island voor wedstrijden en F1-sessies
+• Live-activiteiten en Dynamic Island voor wedstrijden en F1-sessies
 • Uitslagen die binnen seconden worden bijgewerkt
 • Widgets voor het beginscherm, het toegangsscherm en de Apple Watch
 
 PLAN JE WEEK
 • Kalenderweergave van alle wedstrijden, met een kleur per sport
 • Volg je teams voor een persoonlijke feed en herinneringen voor de aftrap
-• Teampagina's met het hele seizoen: programma, uitslagen en resultaten
+• Teampagina's met het hele seizoen: programma, uitslagen en prestaties
 • Standen van competities en toernooien
 
 DIEPER DUIKEN
-• Voetbalwedstrijdcentrum voor elke competitie: opstellingen op het veld, schotkaart, wedstrijdverloop, liveverslag, vorm en onderlinge duels
-• F1: rondegrafiek, gaten, banden, weer, safety cars, coureurs- en constructeursklassement
+• Wedstrijdcentrum voor elke voetbalcompetitie: opstellingen op het veld, schotkaart, wedstrijdverloop, liveverslag, vorm en onderlinge duels
+• F1: rondegrafiek, tijdsverschillen, banden, weer, safety cars, coureurs- en constructeursklassement
 • Golfklassementen en tennisschema's per toernooi
 
 SPORTEN EN COMPETITIES
@@ -29,7 +29,7 @@ SPORTEN EN COMPETITIES
 
 OOK
 • Siri, Opdrachten en zoeken met Spotlight
-• Focusfilters om te kiezen welke sporten je ziet tijdens werk of vrije tijd
+• Focusfilters om te kiezen welke sporten je ziet tijdens de focus Werk of Persoonlijk
 • iPhone, iPad, Apple Watch en Mac
 
 Alleen uitslagen, programma's en standen. Geen gokken. Geen odds.

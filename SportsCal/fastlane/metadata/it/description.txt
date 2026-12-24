@@ -1,8 +1,9 @@
 Risultati in diretta sulla schermata di blocco, tutte le partite in un unico calendario e avvisi per le squadre che segui. Scoreline copre la Serie A, la Champions League e il calcio di tutto il mondo, oltre a F1, tennis, golf e sport americani, senza scommesse e senza fronzoli.
 
 IN DIRETTA, SENZA APRIRE L'APP
-• Attività live e Dynamic Island per partite e sessioni di F1
+• Attività Live e Dynamic Island per partite e sessioni di F1
 • Risultati aggiornati in pochi secondi
+• Probabilità di vittoria e situazione di gioco, più avvisi per i momenti decisivi con Pro
 • Widget per la schermata Home, la schermata di blocco e Apple Watch
 
 ORGANIZZA LA SETTIMANA
@@ -29,13 +30,13 @@ SPORT E COMPETIZIONI
 
 INOLTRE
 • Siri, Comandi Rapidi e ricerca Spotlight
-• Filtri di full immersion per scegliere quali sport vedere al lavoro o nel tempo libero
+• Filtri Full immersion per scegliere quali sport vedere al lavoro o nel tempo libero
 • iPhone, iPad, Apple Watch e Mac
 
 Solo risultati, calendari e classifiche. Niente scommesse. Niente quote.
 
 SCORELINE PRO
-Pro aggiunge avvisi per qualsiasi partita, promemoria prima dell'inizio, avvisi per gol, punteggio e momenti decisivi, e un'app senza pubblicità. È disponibile come abbonamento mensile o annuale con rinnovo automatico, oppure come acquisto unico a vita; i prezzi sono indicati nell'app prima dell'acquisto. Gli abbonamenti si rinnovano automaticamente se non vengono disattivati almeno 24 ore prima della fine del periodo in corso. Puoi gestirli o annullarli in qualsiasi momento nelle impostazioni del tuo account App Store.
+Pro aggiunge avvisi per qualsiasi partita, promemoria prima dell'inizio, avvisi per gol, punteggio e momenti decisivi, e un'app senza pubblicità. È disponibile come abbonamento mensile o annuale con rinnovo automatico, oppure come acquisto unico a vita; i prezzi sono indicati nell'app prima dell'acquisto. Gli abbonamenti si rinnovano automaticamente se non vengono disattivati almeno 24 ore prima della fine del periodo in corso. Puoi gestirli o disdirli in qualsiasi momento nelle impostazioni del tuo account App Store.
 
 Condizioni d'uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Informativa sulla privacy: https://komodollc.com/privacy

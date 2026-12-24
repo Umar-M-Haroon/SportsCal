@@ -8,7 +8,7 @@ EN DIRECT, SANS OUVRIR L'APP
 ORGANISEZ VOTRE SEMAINE
 • Vue calendrier de tous les matchs, avec une couleur par sport
 • Suivez vos équipes pour un fil personnalisé et des rappels avant le coup d'envoi
-• Pages équipes avec toute la saison : calendrier, résultats et bilan
+• Pages d'équipe avec toute la saison : calendrier, résultats et bilan
 • Classements des championnats et des compétitions
 
 ALLEZ PLUS LOIN
@@ -21,7 +21,7 @@ SPORTS ET COMPÉTITIONS
 • Sport automobile : Formule 1, NASCAR Cup Series, IndyCar, IMSA, WEC
 • Tennis : ATP et WTA
 • Golf : PGA Tour, LPGA, DP World Tour, LIV Golf, Korn Ferry et Champions Tour
-• Cricket : Tests, ODI, T20 internationaux, IPL, The Hundred et plus
+• Cricket : Test-matchs, ODI, T20 internationaux, IPL, The Hundred et plus
 • Basket : NBA, WNBA
 • Football américain : NFL et football universitaire
 • Hockey : NHL
@@ -29,7 +29,7 @@ SPORTS ET COMPÉTITIONS
 
 AUSSI
 • Siri, Raccourcis et recherche Spotlight
-• Filtres de concentration pour choisir les sports affichés au travail ou à la maison
+• Filtres de mode Concentration pour choisir les sports affichés en mode Travail ou Personnel
 • iPhone, iPad, Apple Watch et Mac
 
 Rien que des scores, des calendriers et des classements. Pas de paris. Pas de cotes.

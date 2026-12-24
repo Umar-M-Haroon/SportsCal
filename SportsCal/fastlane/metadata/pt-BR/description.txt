@@ -1,4 +1,4 @@
-Placar ao vivo na Tela Bloqueada, todos os jogos em um só calendário e alertas para os times que você segue. O Scoreline cobre a Champions League, a Premier League, a La Liga e o futebol do mundo todo, além de F1, NBA, NFL, tênis e golfe, sem apostas e sem poluição.
+Placar ao vivo na Tela Bloqueada, todos os jogos em um só calendário e alertas para os times que você segue. O Scoreline cobre a Champions League, a Premier League, a La Liga e o futebol do mundo todo, além de F1, NBA, NFL, tênis e golfe, sem apostas e sem distrações.
 
 AO VIVO, SEM ABRIR O APP
 • Atividades ao Vivo e Dynamic Island para jogos e sessões de F1
@@ -14,7 +14,7 @@ PLANEJE SUA SEMANA
 MAIS A FUNDO
 • Central da partida de futebol para cada liga: escalações em campo, mapa de chutes, pressão do jogo, lance a lance, retrospecto recente e confronto direto
 • F1: gráfico de voltas, diferenças, pneus, clima, safety car, classificação de pilotos e construtores
-• Leaderboards de golfe e chaves de tênis agrupadas por torneio
+• Classificações de golfe e chaves de tênis agrupadas por torneio
 
 ESPORTES E LIGAS
 • Futebol: Champions League, Europa League, Conference League, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Copa do Mundo masculina e feminina, Copa América, MLS, Liga MX e mais
@@ -25,14 +25,14 @@ ESPORTES E LIGAS
 • Golfe: PGA Tour, LPGA, DP World Tour, LIV Golf, Korn Ferry e Champions Tour
 • Hóquei: NHL
 • Beisebol: MLB
-• Críquete: Testes, ODI, T20 internacionais, IPL e mais
+• Críquete: Test matches, ODI, T20 internacionais, IPL e mais
 
 TAMBÉM
 • Siri, Atalhos e busca no Spotlight
 • Filtros de Foco para escolher quais esportes aparecem no trabalho ou no tempo livre
 • iPhone, iPad, Apple Watch e Mac
 
-Só placares, calendários e classificações. Sem apostas. Sem odds.
+Só placares, calendários e classificações. Sem apostas. Sem cotações.
 
 SCORELINE PRO
 O Pro adiciona alertas para qualquer jogo, lembretes antes da partida, alertas de gol, placar e momentos decisivos, e um app sem anúncios. Está disponível como assinatura mensal ou anual com renovação automática, ou como compra única vitalícia; os preços são exibidos no app antes da compra. As assinaturas são renovadas automaticamente, a menos que sejam desativadas pelo menos 24 horas antes do fim do período atual. Gerencie ou cancele a qualquer momento nos ajustes da sua conta da App Store.

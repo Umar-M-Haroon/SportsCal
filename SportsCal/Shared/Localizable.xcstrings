@@ -693,7 +693,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ prima"
+            "value": "%@ in avanti"
           }
         },
         "pt-BR": {
@@ -823,13 +823,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ peut décrocher %@"
+            "value": "%@ peut être sacré %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ può chiudere i conti %@"
+            "value": "%@ può conquistare il titolo %@"
           }
         },
         "pt-BR": {
@@ -891,7 +891,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gardien %@ %@ : %@ arrêts sur %@ tirs, pourcentage d'arrêts %@, temps de jeu %@"
+            "value": "Gardien %@ %@ : %@ arrêts sur %@ tirs, pourcentage d'arrêts %@, temps de jeu %@"
           }
         },
         "it": {
@@ -1259,7 +1259,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ está configurado solo con tus equipos, lo que aplica a todas las ligas de aquí."
+            "value": "%@ está configurado solo con tus equipos, lo que se aplica a todas las ligas de aquí."
           }
         },
         "fr": {
@@ -1395,7 +1395,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ganan %lld-%lld"
+            "value": "%@ lidera %lld-%lld"
           }
         },
         "fr": {
@@ -1497,7 +1497,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ con dominio de %@"
+            "value": "%@ ganaba por %@"
           }
         },
         "fr": {
@@ -1976,7 +1976,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ganan la serie %lld-%lld"
+            "value": "%@ gana la serie %lld-%lld"
           }
         },
         "fr": {
@@ -3019,7 +3019,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@/mese, fatturato annualmente"
+            "value": "%@/mese, addebito annuale"
           }
         },
         "pt-BR": {
@@ -3056,7 +3056,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ : %lld en jeu, %lld à jouer"
+            "value": "%@ : %lld en jeu, %lld à jouer"
           }
         },
         "it": {
@@ -4726,13 +4726,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld torneo in diretta"
+                  "value": "%lld evento in diretta"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld tornei in diretta"
+                  "value": "%lld eventi in diretta"
                 }
               }
             }
@@ -5002,7 +5002,7 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "altre %lld oggi"
+                  "value": "altra %lld oggi"
                 }
               },
               "other": {
@@ -5869,7 +5869,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cabeça de chave %lld %@"
+            "value": "Seed %lld %@"
           }
         }
       }
@@ -6342,13 +6342,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld tempo restante"
+                  "value": "%lld pedido de tempo restante"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld tempos restantes"
+                  "value": "%lld pedidos de tempo restantes"
                 }
               }
             }
@@ -7550,7 +7550,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un duel exemple : votre équipe démo contre Gridiron Gang, compté avec %@."
+            "value": "Un duel exemple : votre équipe démo contre Gridiron Gang, compté avec %@."
           }
         },
         "it": {
@@ -7828,7 +7828,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "SEGUI AUTOMATICO"
+            "value": "IN AUTOMATICO"
           }
         },
         "pt-BR": {
@@ -8128,7 +8128,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actif : "
+            "value": "Actif : "
           }
         },
         "it": {
@@ -8162,7 +8162,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actifs : %lld"
+            "value": "Actifs : %lld"
           }
         },
         "it": {
@@ -8230,7 +8230,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouter %@ aux favoris ?"
+            "value": "Ajouter %@ aux favoris ?"
           }
         },
         "it": {
@@ -8848,7 +8848,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ aggiunto ai tuoi preferiti di Scoreline."
+            "value": "Hai aggiunto %@ ai tuoi preferiti di Scoreline."
           }
         },
         "pt-BR": {
@@ -9120,7 +9120,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las alertas llegan desde los servidores de Scoreline, así que no necesitas una Actividad en vivo activa. Si hay una, ella misma cubre el final ajustado."
+            "value": "Las alertas llegan desde los servidores de Scoreline, así que no necesitas una Actividad en vivo activa. Si hay una, ya muestra ella el final ajustado."
           }
         },
         "fr": {
@@ -9250,7 +9250,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hinweise auf deinem Mac"
+            "value": "Alerts auf deinem Mac"
           }
         },
         "es": {
@@ -9284,7 +9284,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier eingerichtete Benachrichtigungen kommen auf diesen Mac. Aktiviere Spielbeginn-Hinweise für ein Team auf seiner Seite und folge einem einzelnen Spiel mit der Glocke in der Symbolleiste."
+            "value": "Hier eingerichtete Alerts kommen auf diesen Mac. Aktiviere Spielbeginn-Alerts für ein Team auf seiner Seite und folge einem einzelnen Spiel mit der Glocke in der Symbolleiste."
           }
         },
         "es": {
@@ -10320,7 +10320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jedes Spiel mit einem Team im Ranking, plus der College Football Playoff. Teams, denen du folgst, siehst du immer."
+            "value": "Jedes Spiel mit einem Team im Ranking, plus das College Football Playoff. Teams, denen du folgst, siehst du immer."
           }
         },
         "es": {
@@ -10503,7 +10503,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto → %@ : "
+            "value": "Auto → %@ : "
           }
         },
         "it": {
@@ -10543,7 +10543,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segui automatico"
+            "value": "Segui in automatico"
           }
         },
         "pt-BR": {
@@ -10611,7 +10611,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segui automatico attivo"
+            "value": "Seguite in automatico"
           }
         },
         "pt-BR": {
@@ -10639,7 +10639,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID d'événements en suivi auto : %lld"
+            "value": "ID d'événements en suivi auto : %lld"
           }
         },
         "it": {
@@ -10747,7 +10747,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segui automatico attivo"
+            "value": "Segui in automatico attivo"
           }
         },
         "pt-BR": {
@@ -11189,7 +11189,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "BOX SCORE"
+            "value": "TABELLINO"
           }
         },
         "pt-BR": {
@@ -11900,13 +11900,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Facturé chaque année"
+            "value": "Facturé annuellement"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fatturato annualmente"
+            "value": "Addebito annuale"
           }
         },
         "pt-BR": {
@@ -12111,7 +12111,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parte bassa"
+            "value": "Bassa"
           }
         },
         "pt-BR": {
@@ -12213,7 +12213,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Box score"
+            "value": "Tabellino"
           }
         },
         "pt-BR": {
@@ -12253,7 +12253,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaveamento"
+            "value": "Chave"
           }
         }
       }
@@ -12694,13 +12694,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Mais il y a %lld autre match. Un coup d'œil ?"
+                  "value": "Mais il y a %lld autre match. Un coup d'œil ?"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Mais il y a %lld autres matchs. Un coup d'œil ?"
+                  "value": "Mais il y a %lld autres matchs. Un coup d'œil ?"
                 }
               }
             }
@@ -13107,7 +13107,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Annulla quando vuoi"
+            "value": "Disdici quando vuoi"
           }
         },
         "pt-BR": {
@@ -13157,7 +13157,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto"
+            "value": "Wagen"
           }
         },
         "es": {
@@ -13191,7 +13191,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto %@%@"
+            "value": "Wagen %@%@"
           }
         },
         "es": {
@@ -13339,7 +13339,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Champions : %@"
+            "value": "Champions : %@"
           }
         },
         "it": {
@@ -14721,7 +14721,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Knappe Spiele, große Momente deiner Teams sowie Fußball- und Golf-Hinweise kommen jetzt auch auf deinen Mac. Einrichten unter Einstellungen › Mitteilungen."
+            "value": "Knappe Spiele, große Momente deiner Teams sowie Fußball- und Golf-Alerts kommen jetzt auch auf deinen Mac. Einrichten unter Einstellungen › Mitteilungen."
           }
         },
         "es": {
@@ -14733,7 +14733,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matchs serrés, grands moments de vos équipes, alertes football et golf : tout arrive désormais aussi sur votre Mac. À configurer dans Réglages › Notifications."
+            "value": "Matchs serrés, grands moments de vos équipes, alertes football et golf : tout arrive désormais aussi sur votre Mac. À configurer dans Réglages › Notifications."
           }
         },
         "it": {
@@ -14937,7 +14937,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football universitaire"
+            "value": "Football US universitaire"
           }
         },
         "it": {
@@ -14971,7 +14971,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football universitaire activé"
+            "value": "Football US universitaire activé"
           }
         },
         "it": {
@@ -15051,7 +15051,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaveamento do College Football Playoff"
+            "value": "Chave do College Football Playoff"
           }
         }
       }
@@ -15447,7 +15447,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conférence : %@"
+            "value": "Conférence : %@"
           }
         },
         "it": {
@@ -16093,7 +16093,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compte : %lld balles, %lld prises"
+            "value": "Compte : %lld balles, %lld prises"
           }
         },
         "it": {
@@ -16183,7 +16183,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur auf diesem Gerät gezählt. Hinweise, die du vor dem nächsten Öffnen von Scoreline gelöscht hast, sind nicht enthalten."
+            "value": "Nur auf diesem Gerät gezählt. Alerts, die du vor dem nächsten Öffnen von Scoreline gelöscht hast, sind nicht enthalten."
           }
         },
         "es": {
@@ -16411,7 +16411,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cricket"
+            "value": "Críquete"
           }
         }
       }
@@ -16643,7 +16643,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "P"
+            "value": "N"
           }
         },
         "pt-BR": {
@@ -17113,7 +17113,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build debug → serveur prod : votre jeton APNs sandbox ne fonctionnera pas avec la clé APNs de production. Push-to-Start et les Activités en direct sembleront s'enregistrer, mais aucun push n'arrivera."
+            "value": "Build debug → serveur prod : votre jeton APNs sandbox ne fonctionnera pas avec la clé APNs de production. Push-to-Start et les Activités en direct sembleront s'enregistrer, mais aucun push n'arrivera."
           }
         },
         "it": {
@@ -17193,7 +17193,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Decidido nos shootouts"
+            "value": "Decidido nos pênaltis"
           }
         }
       }
@@ -17521,7 +17521,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les points indiquent les victoires. Calculé d'après les résultats ; les pénalités peuvent modifier le total officiel."
+            "value": "Les points indiquent les victoires. Calculé d'après les résultats ; les pénalités peuvent modifier le total officiel."
           }
         },
         "it": {
@@ -17609,9 +17609,21 @@
     "Down %lld": {
       "localizations": {
         "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld runter"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Platz runter"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Plätze runter"
+                }
+              }
+            }
           }
         },
         "es": {
@@ -17657,7 +17669,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuls : %lld"
+            "value": "Nuls : %lld"
           }
         },
         "it": {
@@ -18681,7 +18693,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Événement : %@"
+            "value": "Événement : %@"
           }
         },
         "it": {
@@ -18953,7 +18965,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque week-end de course avec les résultats de chaque séance, les classements en direct, les stages NASCAR et le Chase, les catégories et équipages d'endurance, et les classements. Choisissez vos championnats."
+            "value": "Chaque week-end de course avec les résultats de chaque séance, les classements en direct, les segments NASCAR et le Chase, les catégories et équipages d'endurance, et les classements. Choisissez vos championnats."
           }
         },
         "it": {
@@ -19021,7 +19033,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exemple d'alerte : %@. %@"
+            "value": "Exemple d'alerte : %@. %@"
           }
         },
         "it": {
@@ -19247,7 +19259,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "FIFA World Cup"
+            "value": "FIFA WM"
           }
         },
         "es": {
@@ -19281,7 +19293,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "FIFA World Cup 2026"
+            "value": "FIFA WM 2026"
           }
         },
         "es": {
@@ -19457,7 +19469,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "FINAL DEL PARTIDO"
+            "value": "FINAL"
           }
         },
         "fr": {
@@ -19905,7 +19917,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus rapide : %@"
+            "value": "Plus rapide : %@"
           }
         },
         "it": {
@@ -20483,7 +20495,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finale"
+            "value": "Terminé"
           }
         },
         "it": {
@@ -20573,7 +20585,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ende (SO)"
+            "value": "Ende (n. P.)"
           }
         },
         "es": {
@@ -21537,7 +21549,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suivez-le en direct avec une Activité en direct : le score et le chrono, sans ouvrir l'app."
+            "value": "Suivez-le en direct avec une Activité en direct : le score et le chrono, sans ouvrir l'app."
           }
         },
         "it": {
@@ -22217,7 +22229,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour le premier golfeur suivi ; Scoreline Pro couvre tous ceux que vous suivez. Suivez un joueur depuis le classement d'un tournoi."
+            "value": "Pour le premier golfeur suivi ; Scoreline Pro couvre tous ceux que vous suivez. Suivez un joueur depuis le classement d'un tournoi."
           }
         },
         "it": {
@@ -22375,19 +22387,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formula 1"
+            "value": "Formel 1"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formula 1"
+            "value": "Fórmula 1"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formula 1"
+            "value": "Formule 1"
           }
         },
         "it": {
@@ -22399,7 +22411,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Formula 1"
+            "value": "Fórmula 1"
           }
         }
       }
@@ -22594,7 +22606,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La version gratuite inclut un joueur avec une alerte : toute combinaison d'actions compte pour une. Scoreline Pro est illimité."
+            "value": "La version gratuite inclut un joueur avec une alerte : toute combinaison d'actions compte pour une. Scoreline Pro est illimité."
           }
         },
         "it": {
@@ -23207,13 +23219,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le match commence !"
+            "value": "Le match commence !"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La partita sta per iniziare!"
+            "value": "La partita inizia ora!"
           }
         },
         "pt-BR": {
@@ -23377,7 +23389,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nombre de matchs : Modern %lld, Classique %lld, Total %lld. %@"
+            "value": "Nombre de matchs : Modern %lld, Classique %lld, Total %lld. %@"
           }
         },
         "it": {
@@ -23729,7 +23741,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assine o Scoreline Pro"
+            "value": "Obtenha o Scoreline Pro"
           }
         }
       }
@@ -23785,7 +23797,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soyez prévenu quand un match se resserre : fin de match serrée, point égalisateur au bâton, gardien sorti. Pas besoin d'Activité en direct."
+            "value": "Soyez prévenu quand un match se resserre : fin de match serrée, point égalisateur au bâton, gardien sorti. Pas besoin d'Activité en direct."
           }
         },
         "it": {
@@ -24717,7 +24729,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grupos · Chaveamento"
+            "value": "Grupos · Chave"
           }
         }
       }
@@ -24751,7 +24763,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grupos · Chaveamento · Chuteira de Ouro"
+            "value": "Grupos · Chave · Chuteira de Ouro"
           }
         }
       }
@@ -24981,7 +24993,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Face-à-face : %@ %lld, %@ %lld"
+            "value": "Face-à-face : %@ %lld, %@ %lld"
           }
         },
         "it": {
@@ -25083,7 +25095,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bonjour tout le monde !"
+            "value": "Bonjour tout le monde !"
           }
         },
         "it": {
@@ -25927,7 +25939,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment les points fantasy sont comptés dans l'app : un barème prédéfini, le vôtre, ou celui d'une de vos ligues."
+            "value": "Comment les points fantasy sont comptés dans l'app : un barème prédéfini, le vôtre, ou celui d'une de vos ligues."
           }
         },
         "it": {
@@ -26477,7 +26489,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importa la tua lega fantasy dal menu punteggio, o segui i giocatori dal box score di una partita."
+            "value": "Importa la tua lega fantasy dal menu punteggio, o segui i giocatori dal tabellino di una partita."
           }
         },
         "pt-BR": {
@@ -26629,7 +26641,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiviere unter Einstellungen › Mitteilungen › Topspiele die NFL-Playoffs, den College Football Playoff oder Football am Donnerstag-, Sonntag- und Montagabend – jedes Spiel startet dann seine eigene Live-Aktivität. Kein Team nötig."
+            "value": "Aktiviere unter Einstellungen › Mitteilungen › Topspiele die NFL-Playoffs, das College Football Playoff oder Football am Donnerstag-, Sonntag- und Montagabend – jedes Spiel startet dann seine eigene Live-Aktivität. Kein Team nötig."
           }
         },
         "es": {
@@ -27435,7 +27447,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "PONTAPÉ INICIAL"
+            "value": "INÍCIO"
           }
         }
       }
@@ -27479,7 +27491,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Behalte die Scores, verlier die Werbung."
+            "value": "Alle Ergebnisse, keine Werbung."
           }
         },
         "es": {
@@ -27605,7 +27617,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaveamento do mata-mata"
+            "value": "Chave do mata-mata"
           }
         }
       }
@@ -28123,7 +28135,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lakers em Celtics"
+            "value": "Lakers @ Celtics"
           }
         }
       }
@@ -28145,7 +28157,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lakers vs Celtics : une possession d'écart, moins de 2 minutes"
+            "value": "Lakers vs Celtics : une possession d'écart, moins de 2 minutes"
           }
         },
         "it": {
@@ -28485,7 +28497,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dernier enregistrement :"
+            "value": "Dernier enregistrement :"
           }
         },
         "it": {
@@ -28723,7 +28735,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leader : %@"
+            "value": "Leader : %@"
           }
         },
         "it": {
@@ -28757,7 +28769,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leader : %@ %@"
+            "value": "Leader : %@ %@"
           }
         },
         "it": {
@@ -28791,7 +28803,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leader : %@ (%@)"
+            "value": "Leader : %@ (%@)"
           }
         },
         "it": {
@@ -29221,7 +29233,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lifetime"
+            "value": "Dauerhaft"
           }
         },
         "es": {
@@ -29630,7 +29642,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-Aktivitäten zeigen Scores auf deinem Sperrbildschirm und in der Dynamic Island, während ein Spiel läuft."
+            "value": "Live-Aktivitäten zeigen Ergebnisse auf deinem Sperrbildschirm und in der Dynamic Island, während ein Spiel läuft."
           }
         },
         "es": {
@@ -29676,7 +29688,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activités en direct :"
+            "value": "Activités en direct :"
           }
         },
         "it": {
@@ -29970,7 +29982,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-Scores in der Menüleiste"
+            "value": "Live-Ergebnisse in der Menüleiste"
           }
         },
         "es": {
@@ -30004,7 +30016,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-Scores in der Menüleiste gehören zu Scoreline Pro"
+            "value": "Live-Ergebnisse in der Menüleiste gehören zu Scoreline Pro"
           }
         },
         "es": {
@@ -30072,7 +30084,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-Scores in deiner Menüleiste gehören zu Scoreline Pro."
+            "value": "Live-Ergebnisse in deiner Menüleiste gehören zu Scoreline Pro."
           }
         },
         "es": {
@@ -30106,7 +30118,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live-Scores, direkt in deiner Menüleiste."
+            "value": "Live-Ergebnisse, direkt in deiner Menüleiste."
           }
         },
         "es": {
@@ -30526,7 +30538,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serveur local :"
+            "value": "Serveur local :"
           }
         },
         "it": {
@@ -30560,7 +30572,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verrouillez le téléphone pour voir la carte de l'écran verrouillé ; revenez à l'accueil pour la Dynamic Island (appui long pour l'agrandir). Désactivez Couleurs d'équipe et redémarrez pour voir l'apparence d'avant. Les choix s'appliquent au redémarrage."
+            "value": "Verrouillez le téléphone pour voir la carte de l'écran verrouillé ; revenez à l'accueil pour la Dynamic Island (appui long pour l'agrandir). Désactivez Couleurs d'équipe et redémarrez pour voir l'apparence d'avant. Les choix s'appliquent au redémarrage."
           }
         },
         "it": {
@@ -30925,7 +30937,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mach Scoreline zu deinem mit Akzentfarben und App-Symbolen."
+            "value": "Gestalte Scoreline mit Akzentfarben und App-Symbolen nach deinem Geschmack."
           }
         },
         "es": {
@@ -30959,7 +30971,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mach Scoreline zu deinem."
+            "value": "Mach Scoreline zu deiner App."
           }
         },
         "es": {
@@ -31992,7 +32004,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couper pour ce match"
+            "value": "Muet pour ce match"
           }
         },
         "it": {
@@ -32162,7 +32174,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "NBA / NFL / NHL / MLB / football uniquement. Seuls les matchs avec direct commenté peuvent être rejoués ; les autres sont désactivés. Le replay nécessite un serveur local/dev."
+            "value": "NBA / NFL / NHL / MLB / football uniquement. Seuls les matchs avec direct commenté peuvent être rejoués ; les autres sont désactivés. Le replay nécessite un serveur local/dev."
           }
         },
         "it": {
@@ -32378,7 +32390,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaveamento dos playoffs da NFL"
+            "value": "Chave dos playoffs da NFL"
           }
         }
       }
@@ -32910,7 +32922,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nouveau : NASCAR, IndyCar, IMSA et WEC"
+            "value": "Nouveau : NASCAR, IndyCar, IMSA et WEC"
           }
         },
         "it": {
@@ -33012,7 +33024,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ suivant"
+            "value": "Prochain match %@"
           }
         },
         "it": {
@@ -33080,7 +33092,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prochain match %@ : %@"
+            "value": "Prochain match %@ : %@"
           }
         },
         "it": {
@@ -33250,7 +33262,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prochains matchs : %@"
+            "value": "Prochains matchs : %@"
           }
         },
         "it": {
@@ -33352,7 +33364,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensuite : %@"
+            "value": "Ensuite : %@"
           }
         },
         "it": {
@@ -33386,7 +33398,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensuite : %@ %@"
+            "value": "Ensuite : %@ %@"
           }
         },
         "it": {
@@ -33420,7 +33432,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ensuite : %@ @ %@ %@"
+            "value": "Ensuite : %@ @ %@ %@"
           }
         },
         "it": {
@@ -33488,7 +33500,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun %@ à choisir pour l'instant. Les noms viennent des classements des épreuves : revenez une fois l'épreuve commencée."
+            "value": "Aucun %@ à choisir pour l'instant. Les noms viennent des classements des épreuves : revenez une fois l'épreuve commencée."
           }
         },
         "it": {
@@ -34542,7 +34554,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune blessure pour « %@ »"
+            "value": "Aucune blessure pour « %@ »"
           }
         },
         "it": {
@@ -34610,7 +34622,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de ligue sous la main ? Essayez une ligue d'exemple composée à partir des matchs NFL de la semaine, avec votre propre équipe."
+            "value": "Pas de ligue sous la main ? Essayez une ligue d'exemple composée à partir des matchs NFL de la semaine, avec votre propre équipe."
           }
         },
         "it": {
@@ -35262,7 +35274,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessuna squadra o lega con questo nome."
+            "value": "Ancora nessuna squadra o campionato con questo nome."
           }
         },
         "pt-BR": {
@@ -35392,7 +35404,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Titre pas encore joué %@ : %@ devance %@ de %@."
+            "value": "Pas de sacre possible %@ : %@ devance %@ de %@."
           }
         },
         "it": {
@@ -35568,7 +35580,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun giocatore delle tue squadre NBA, NFL, NHL o MLB è nel report infortuni."
+            "value": "Nessun giocatore delle tue squadre NBA, NFL, NHL o MLB è nel bollettino infortuni."
           }
         },
         "pt-BR": {
@@ -36424,7 +36436,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notificar-me"
+            "value": "Avise-me"
           }
         }
       }
@@ -36718,7 +36730,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "OUT : l'équipe NFL du joueur est éliminée de la course aux playoffs."
+            "value": "OUT : l'équipe NFL du joueur est éliminée de la course aux playoffs."
           }
         },
         "it": {
@@ -37030,7 +37042,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un calendario per ogni lega"
+            "value": "Un unico calendario per tutti i campionati"
           }
         },
         "pt-BR": {
@@ -37114,7 +37126,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "One-Possession-Game in den letzten 2 Minuten"
+            "value": "Ein Ballbesitz Abstand in den letzten 2 Minuten"
           }
         },
         "es": {
@@ -37182,7 +37194,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur denen ich folge"
+            "value": "Nur, wem ich folge"
           }
         },
         "es": {
@@ -37590,7 +37602,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur denen ich folge"
+            "value": "Nur, wem ich folge"
           }
         },
         "es": {
@@ -37886,7 +37898,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra um jogador no hub Fantasy e toque em Alertar-me para saber quando ele atingir um total de pontos."
+            "value": "Abra um jogador no hub Fantasy e toque em Avisar para saber quando ele atingir um total de pontos."
           }
         }
       }
@@ -38638,7 +38650,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminata al %@"
+            "value": "Eliminata: %@"
           }
         },
         "pt-BR": {
@@ -39080,7 +39092,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les événements passés sont masqués dans Réglages. Désactivez « Masquer les événements passés » pour voir les résultats récents."
+            "value": "Les événements passés sont masqués dans Réglages. Désactivez « Masquer les événements passés » pour voir les résultats récents."
           }
         },
         "it": {
@@ -39170,7 +39182,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausiert: braucht Scoreline Pro"
+            "value": "Pausiert: erfordert Scoreline Pro"
           }
         },
         "es": {
@@ -39182,7 +39194,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En pause : Scoreline Pro requis"
+            "value": "En pause : Scoreline Pro requis"
           }
         },
         "it": {
@@ -39216,7 +39228,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En pause : limite gratuite dépassée"
+            "value": "En pause : limite gratuite dépassée"
           }
         },
         "it": {
@@ -39262,7 +39274,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pague uma vez, Pro para sempre"
+            "value": "Pague uma vez e tenha o Pro para sempre"
           }
         }
       }
@@ -39622,7 +39634,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli una lega per continuare"
+            "value": "Scegli un campionato per continuare"
           }
         },
         "pt-BR": {
@@ -41080,7 +41092,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Points par manche : %lld points après %lld manches"
+            "value": "Points par manche : %lld points après %lld manches"
           }
         },
         "it": {
@@ -41794,7 +41806,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lanceurs probables : %@ et %@"
+            "value": "Lanceurs probables : %@ et %@"
           }
         },
         "it": {
@@ -41874,7 +41886,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Field projetado"
+            "value": "Classificados projetados"
           }
         }
       }
@@ -42282,13 +42294,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Journée calme. Demain, %lld match au programme. Un coup d'œil ?"
+                  "value": "Journée calme. Demain, %lld match au programme. Un coup d'œil ?"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Journée calme. Demain, %lld matchs au programme. Un coup d'œil ?"
+                  "value": "Journée calme. Demain, %lld matchs au programme. Un coup d'œil ?"
                 }
               }
             }
@@ -43007,7 +43019,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forme récente : %@"
+            "value": "Forme récente : %@"
           }
         },
         "it": {
@@ -43349,7 +43361,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build de production → %@ : votre jeton APNs de production ne fonctionnera pas avec la clé APNs sandbox du serveur de dev. Push-to-Start et les Activités en direct sembleront s'enregistrer, mais aucun push n'arrivera."
+            "value": "Build de production → %@ : votre jeton APNs de production ne fonctionnera pas avec la clé APNs sandbox du serveur de dev. Push-to-Start et les Activités en direct sembleront s'enregistrer, mais aucun push n'arrivera."
           }
         },
         "it": {
@@ -43553,7 +43565,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer %@ ?"
+            "value": "Supprimer %@ ?"
           }
         },
         "it": {
@@ -43831,7 +43843,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ rimossa dai tuoi preferiti di Scoreline."
+            "value": "Hai rimosso %@ dai tuoi preferiti di Scoreline."
           }
         },
         "pt-BR": {
@@ -44097,7 +44109,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réinitialiser les suggestions ?"
+            "value": "Réinitialiser les suggestions ?"
           }
         },
         "it": {
@@ -44956,7 +44968,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "RISPARMIA IL %lld%%"
+            "value": "RISPARMIA %lld%%"
           }
         },
         "pt-BR": {
@@ -45080,7 +45092,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CABEZA DE SERIE"
+            "value": "PUESTO"
           }
         },
         "fr": {
@@ -45630,7 +45642,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scorebug, Dynamique, Couleurs d'équipe et Minimal sur l'écran verrouillé."
+            "value": "Scorebug, Momentum, Couleurs d'équipe et Minimal sur l'écran verrouillé."
           }
         },
         "it": {
@@ -45822,7 +45834,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scoreline Pro-Abo erforderlich"
+            "value": "Scoreline-Pro-Abo erforderlich"
           }
         },
         "es": {
@@ -45896,7 +45908,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scoreline puede avisarte cuando importa. Tú eliges qué equipos y partidos."
+            "value": "Scoreline puede avisarte cuando importe. Tú eliges qué equipos y partidos."
           }
         },
         "fr": {
@@ -46128,7 +46140,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ergebnisse in der Menüleiste, Widgets auf dem Schreibtisch, Hinweise bei großen Momenten."
+            "value": "Ergebnisse in der Menüleiste, Widgets auf dem Schreibtisch, Alerts bei großen Momenten."
           }
         },
         "es": {
@@ -46276,7 +46288,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barème : %@"
+            "value": "Barème : %@"
           }
         },
         "it": {
@@ -46344,7 +46356,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cherchez le nom d'un joueur dans Spotlight, ou demandez à Siri « Quand [joueur] revient-il dans Scoreline ? », pour voir son statut et son retour prévu."
+            "value": "Cherchez le nom d'un joueur dans Spotlight, ou demandez à Siri « Quand [joueur] revient-il dans Scoreline ? », pour voir son statut et son retour prévu."
           }
         },
         "it": {
@@ -46384,7 +46396,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca una squadra o una lega"
+            "value": "Cerca una squadra o un campionato"
           }
         },
         "pt-BR": {
@@ -46990,7 +47002,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez un match pour le classement, les meilleurs joueurs et les actions. ⌥↑ / ⌥↓ parcourt le tableau ; Retour ouvre un match dans sa propre fenêtre."
+            "value": "Sélectionnez un match pour le classement, les meilleurs joueurs et les actions. ⌥↑ / ⌥↓ parcourt le tableau ; Retour ouvre un match dans sa propre fenêtre."
           }
         },
         "it": {
@@ -47608,7 +47620,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le Impostazioni ora sono un breve elenco di pagine (Sport e leghe, Notifiche, Aspetto e altro) per trovare tutto più facilmente."
+            "value": "Le Impostazioni ora sono un breve elenco di pagine (Sport e campionati, Notifiche, Aspetto e altro) per trovare tutto più facilmente."
           }
         },
         "pt-BR": {
@@ -47806,7 +47818,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tirs au but"
+            "value": "Tirs de barrage"
           }
         },
         "it": {
@@ -47908,7 +47920,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tirs cadrés : %@ %@, %@ %@"
+            "value": "Tirs cadrés : %@ %@, %@ %@"
           }
         },
         "it": {
@@ -49012,7 +49024,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher dans mon calendrier"
+            "value": "Afficher dans mon programme"
           }
         },
         "it": {
@@ -49086,7 +49098,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra classifica della lega"
+            "value": "Mostra classifica del campionato"
           }
         },
         "pt-BR": {
@@ -49330,7 +49342,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher : %@"
+            "value": "Afficher : %@"
           }
         },
         "it": {
@@ -49574,7 +49586,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra le sue leghe"
+            "value": "Mostra i suoi campionati"
           }
         },
         "pt-BR": {
@@ -49886,7 +49898,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desde o início do seu teste em %@."
+            "value": "Desde o início do seu período de teste, em %@."
           }
         }
       }
@@ -50180,7 +50192,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Certaines de ces alertes sont en pause : l'offre gratuite couvre un joueur avec une alerte."
+            "value": "Certaines de ces alertes sont en pause : l'offre gratuite couvre un joueur avec une alerte."
           }
         },
         "it": {
@@ -50635,7 +50647,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etapa %lld"
+            "value": "Estágio %lld"
           }
         }
       }
@@ -50669,7 +50681,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etapa %lld · V%lld"
+            "value": "Estágio %lld · V%lld"
           }
         }
       }
@@ -50703,7 +50715,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resultados da etapa"
+            "value": "Resultados do estágio"
           }
         }
       }
@@ -51201,7 +51213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ça commence !"
+            "value": "Ça commence !"
           }
         },
         "it": {
@@ -51848,7 +51860,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrêts : "
+            "value": "Arrêts : "
           }
         },
         "it": {
@@ -53036,7 +53048,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca un jugador en el box score o en Jugadores clave de un partido para seguirlo y elegir de qué quieres enterarte."
+            "value": "Toca un jugador en las estadísticas o en Jugadores clave de un partido para seguirlo y elegir de qué quieres enterarte."
           }
         },
         "fr": {
@@ -53048,13 +53060,13 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca un giocatore nel tabellino o tra i Giocatori chiave di una partita per seguirlo e scegliere di cosa essere avvisato."
+            "value": "Tocca un giocatore nel tabellino o tra i Giocatori chiave di una partita per seguirlo e scegliere per cosa ricevere avvisi."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque em um jogador no box score de um jogo ou em Jogadores-chave para segui-lo e escolher o que quer saber."
+            "value": "Toque em um jogador nas estatísticas de um jogo ou em Jogadores-chave para segui-lo e escolher o que quer saber."
           }
         }
       }
@@ -54050,7 +54062,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die College Football Playoffs bis Anfang Januar, dann die NFL"
+            "value": "Bis Anfang Januar das College Football Playoff, dann die NFL"
           }
         },
         "es": {
@@ -54118,7 +54130,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die NFL-Playoffs und die College Football Playoffs, gesetzt und live ausgefüllt. Zu finden im Hub jeder Liga oder unter Playoff-Übersicht in „Entdecken“."
+            "value": "Die NFL-Playoffs und das College Football Playoff, gesetzt und live ausgefüllt. Zu finden im Hub jeder Liga oder unter Playoff-Übersicht in „Entdecken“."
           }
         },
         "es": {
@@ -54152,7 +54164,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die NFL-Playoffs oder die College Football Playoffs: die Spiele dieser Runde und der Weg deines Teams zum Titel."
+            "value": "Die NFL-Playoffs oder das College Football Playoff: die Spiele dieser Runde und der Weg deines Teams zum Titel."
           }
         },
         "es": {
@@ -54164,7 +54176,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les playoffs NFL ou le College Football Playoff : les matchs de ce tour et le parcours de votre équipe vers le titre."
+            "value": "Les playoffs NFL ou le College Football Playoff : les matchs de ce tour et le parcours de votre équipe vers le titre."
           }
         },
         "it": {
@@ -54198,7 +54210,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les playoffs NFL, le College Football Playoff ou le tournoi de basket universitaire : les matchs de ce tour et le parcours de votre équipe vers le titre."
+            "value": "Les playoffs NFL, le College Football Playoff ou le tournoi de basket universitaire : les matchs de ce tour et le parcours de votre équipe vers le titre."
           }
         },
         "it": {
@@ -54244,7 +54256,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Da NFL à Premier League, do cricket à F1."
+            "value": "Da NFL à Premier League, do críquete à F1."
           }
         }
       }
@@ -54550,7 +54562,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O field está definido."
+            "value": "Os classificados estão definidos."
           }
         }
       }
@@ -54618,7 +54630,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O field ainda não está definido"
+            "value": "Os classificados ainda não estão definidos"
           }
         }
       }
@@ -54634,7 +54646,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las estrellas y los fiascos del partido, y los puntos de cada jugador en el box score. Toca un jugador para ver cómo suman."
+            "value": "Las estrellas y los fiascos del partido, y los puntos de cada jugador en las estadísticas. Toca un jugador para ver cómo suman."
           }
         },
         "fr": {
@@ -54652,7 +54664,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os destaques e as decepções do jogo, e os pontos de cada jogador no box score. Toque em um jogador para ver como eles somam."
+            "value": "Os destaques e as decepções do jogo, e os pontos de cada jogador nas estatísticas. Toque em um jogador para ver como eles somam."
           }
         }
       }
@@ -54674,7 +54686,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'identifiant de ligue est le nombre après « leagueId= » dans l'adresse web de votre ligue sur fantasy.espn.com. Les ligues publiques ne nécessitent pas de connexion."
+            "value": "L'identifiant de ligue est le nombre après « leagueId= » dans l'adresse web de votre ligue sur fantasy.espn.com. Les ligues publiques ne nécessitent pas de connexion."
           }
         },
         "it": {
@@ -55054,7 +55066,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questi vengono dalla preimpostazione da cui sei partito."
+            "value": "Questi valori vengono dalla preimpostazione di partenza."
           }
         },
         "pt-BR": {
@@ -55122,7 +55134,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non sono nel report infortuni di NBA, NFL, NHL o MLB."
+            "value": "Non sono nel bollettino infortuni di NBA, NFL, NHL o MLB."
           }
         },
         "pt-BR": {
@@ -55388,13 +55400,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'affrontement de la semaine trône en haut de Fantasy : totaux en direct, projections, qui doit encore jouer, et si vous êtes qualifié."
+            "value": "L'affrontement de la semaine trône en haut de Fantasy : totaux en direct, projections, qui doit encore jouer, et si vous êtes qualifié."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo scontro di questa settimana è in cima a Fantasy: totali live, proiezioni, chi deve ancora giocare e se sei passato."
+            "value": "Lo scontro di questa settimana è in cima a Fantasy: totali live, proiezioni, chi deve ancora giocare e se hai passato il turno."
           }
         },
         "pt-BR": {
@@ -56102,7 +56114,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeton :"
+            "value": "Jeton :"
           }
         },
         "it": {
@@ -56198,7 +56210,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arriba"
+            "value": "Alta"
           }
         },
         "fr": {
@@ -56216,7 +56228,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Topo"
+            "value": "Alta"
           }
         }
       }
@@ -56748,7 +56760,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activer le football universitaire"
+            "value": "Activer le football US universitaire"
           }
         },
         "it": {
@@ -56878,7 +56890,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa las notificaciones y Scoreline te avisará cuando importa."
+            "value": "Activa las notificaciones y Scoreline te avisará cuando importe."
           }
         },
         "fr": {
@@ -56952,7 +56964,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deux nouveaux styles d'Activité en direct Scoreline Pro : une courbe de dynamique du match en direct, et une carte aux couleurs des deux équipes. Touchez une Activité en direct ou une alerte pour aller directement au match."
+            "value": "Deux nouveaux styles d'Activité en direct Scoreline Pro : une courbe de dynamique du match en direct, et une carte aux couleurs des deux équipes. Touchez une Activité en direct ou une alerte pour aller directement au match."
           }
         },
         "it": {
@@ -57672,7 +57684,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ventaja de %lld"
+            "value": "Sube %lld"
           }
         },
         "fr": {
@@ -57690,7 +57702,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ganhando por %lld"
+            "value": "Subiu %lld"
           }
         }
       }
@@ -58664,13 +58676,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun résultat pour « %@ ». Essayez un nom d'équipe ou de ligue."
+            "value": "Aucun résultat pour « %@ ». Essayez un nom d'équipe ou de ligue."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non abbiamo trovato nulla per \"%@\". Prova con il nome di una squadra o di una lega."
+            "value": "Non abbiamo trovato nulla per \"%@\". Prova con il nome di una squadra o di un campionato."
           }
         },
         "pt-BR": {
@@ -58976,7 +58988,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benvenuto in Scoreline"
+            "value": "Ti diamo il benvenuto in Scoreline"
           }
         },
         "pt-BR": {
@@ -59276,7 +59288,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où est votre sport ?"
+            "value": "Où est votre sport ?"
           }
         },
         "it": {
@@ -59310,7 +59322,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quel joueur ?"
+            "value": "Quel joueur ?"
           }
         },
         "it": {
@@ -59718,7 +59730,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Probabilité de victoire : %@ %lld pour cent, %@ %lld pour cent"
+            "value": "Probabilité de victoire : %@ %lld pour cent, %@ %lld pour cent"
           }
         },
         "it": {
@@ -59786,7 +59798,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vainqueur : %@"
+            "value": "Vainqueur : %@"
           }
         },
         "it": {
@@ -59854,7 +59866,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avec Scoreline Pro, choisissez un thème et recevez des alertes pour ce qui compte vraiment : une fin serrée, un cap franchi par un joueur ou un total de points fantasy."
+            "value": "Avec Scoreline Pro, choisissez un thème et recevez des alertes pour ce qui compte vraiment : une fin serrée, un cap franchi par un joueur ou un total de points fantasy."
           }
         },
         "it": {
@@ -60030,7 +60042,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vinte"
+            "value": "Vittoria"
           }
         },
         "pt-BR": {
@@ -60114,7 +60126,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "WM, Formula 1, Tennis und internationales Cricket"
+            "value": "WM, Formel 1, Tennis und internationales Cricket"
           }
         },
         "es": {
@@ -60126,7 +60138,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coupe du monde, Formula 1, tennis et cricket international"
+            "value": "Coupe du monde, Formule 1, tennis et cricket international"
           }
         },
         "it": {
@@ -60138,7 +60150,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copa do Mundo, Fórmula 1, tênis e cricket internacional"
+            "value": "Copa do Mundo, Fórmula 1, tênis e críquete internacional"
           }
         }
       }
@@ -60234,7 +60246,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les yards rapportent des points par yard : 0,04 = un point tous les 25 yards, 0,1 = un point tous les 10."
+            "value": "Les yards rapportent des points par yard : 0,04 = un point tous les 25 yards, 0,1 = un point tous les 10."
           }
         },
         "it": {
@@ -60445,7 +60457,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segui spesso le loro partite. Aggiungile per accedervi più in fretta."
+            "value": "Controlli spesso le loro partite. Aggiungile per accedervi più in fretta."
           }
         },
         "pt-BR": {
@@ -60473,7 +60485,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous n'avez pas encore d'équipes favorites. Ouvrez Scoreline pour en ajouter !"
+            "value": "Vous n'avez pas encore d'équipes favorites. Ouvrez Scoreline pour en ajouter !"
           }
         },
         "it": {
@@ -60689,7 +60701,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seu teste do Pro"
+            "value": "Seu período de teste do Pro"
           }
         }
       }
@@ -60847,7 +60859,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre barème personnalisé ou de ligue nécessite Scoreline Pro ; affichage de %@."
+            "value": "Votre barème personnalisé ou de ligue nécessite Scoreline Pro ; affichage de %@."
           }
         },
         "it": {
@@ -60881,7 +60893,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre ligue fantasy, notée en direct."
+            "value": "Votre ligue fantasy, points en direct."
           }
         },
         "it": {
@@ -60903,7 +60915,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Spiel ist auf dem Sperrbildschirm. Mach es zu deinem."
+            "value": "Dein Spiel ist auf dem Sperrbildschirm. Gestalte es nach deinem Geschmack."
           }
         },
         "es": {
@@ -61467,7 +61479,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "^[Segui %lld partite](inflect: true)"
+            "value": "^[%lld partite seguite](inflect: true)"
           }
         },
         "pt-BR": {
@@ -61689,7 +61701,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "cloud : %@"
+            "value": "cloud : %@"
           }
         },
         "it": {
@@ -62067,7 +62079,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "est sacré"
+            "value": "s'est assuré"
           }
         },
         "it": {
@@ -62365,7 +62377,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "direct : %lld · tout-direct : %lld"
+            "value": "direct : %lld · tout-direct : %lld"
           }
         },
         "it": {
@@ -62399,7 +62411,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "local : %@"
+            "value": "local : %@"
           }
         },
         "it": {
@@ -62561,7 +62573,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "prochaine manche"
+            "value": "lors de la prochaine manche"
           }
         },
         "it": {
@@ -63241,13 +63253,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "a gagné"
+            "value": "a remporté"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "vinta"
+            "value": "ha vinto"
           }
         },
         "pt-BR": {
@@ -63426,7 +63438,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "▲▼ places vs %@ ; pénalités de grille non incluses"
+            "value": "▲▼ places vs %@ ; pénalités de grille non incluses"
           }
         },
         "it": {

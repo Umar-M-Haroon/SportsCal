@@ -11,7 +11,7 @@ Centro del partido de fútbol, para todas las ligas:
 Partidos en vivo:
 • Marcadores que se actualizan en segundos en todos los deportes de equipo
 • Probabilidad de victoria, situación del juego, estadísticas y alertas de momentos clave
-• Sigue las sesiones de F1 en tu pantalla bloqueada con Live Activities
+• Sigue las sesiones de F1 en tu pantalla bloqueada con Actividades en vivo
 
 También:
 • Páginas de equipo por temporada y fase, con récords y enfrentamientos directos
