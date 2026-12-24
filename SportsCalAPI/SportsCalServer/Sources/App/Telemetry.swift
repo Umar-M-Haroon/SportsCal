@@ -90,6 +90,7 @@ struct RedisTelemetry: Telemetry {
 ///   telemetry:{event}:{channel}:{field}={value}:{day}     allow-listed dimension breakouts
 ///   telemetry:dau:{channel}:{platform}:{day}              HLL of install IDs sending app_active
 ///   telemetry:uniq:{event}:{channel}:{day}                HLL of install IDs per funnel event
+///                                                         (and per `feature_opened` feature: `client.feature_opened.<feature>`)
 ///   telemetry:cohort:{channel}:{installDay}               HLL of install IDs first installed that day
 ///   telemetry:ret:{channel}:{installDay}:d{N}             HLL of those installs active exactly N days later
 ///
@@ -203,7 +204,7 @@ struct ClientTelemetryCounters: Sendable {
 
         for field in ClientTelemetryEvent.breakoutFields[event] ?? [] {
             guard let raw = fields[field] else { continue }
-            let allowed = ClientTelemetryEvent.breakoutValues[field] ?? []
+            let allowed = ClientTelemetryEvent.allowedValues(event: event, field: field)
             let value = allowed.contains(raw) ? raw : "other"
             let key = TelemetryKeys.dimension(name, channel: channel, field: field, value: value, day: day)
             _ = try? await kv.increment(key, ttl: RedisTelemetry.retention)
@@ -216,6 +217,11 @@ struct ClientTelemetryCounters: Sendable {
             await recordRetention(channel: channel, installID: installID, fields: fields, today: day)
         } else if ClientTelemetryEvent.uniqueEvents.contains(event) {
             let key = TelemetryKeys.unique(name, channel: channel, day: day)
+            try? await kv.hllAdd(key, element: installID, ttl: Self.uniqueRetention)
+        }
+        if event == "feature_opened", let feature = fields["feature"],
+           ClientTelemetryEvent.reachFeatures.contains(feature) {
+            let key = TelemetryKeys.unique(ClientTelemetryEvent.reachEvent(feature), channel: channel, day: day)
             try? await kv.hllAdd(key, element: installID, ttl: Self.uniqueRetention)
         }
     }

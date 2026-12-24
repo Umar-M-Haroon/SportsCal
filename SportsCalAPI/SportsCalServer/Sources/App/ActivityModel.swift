@@ -126,7 +126,28 @@ struct ClientTelemetryEvent: Codable, Content {
         "custom_alert_action",
         // Growth: share cards.
         "share_card_shared",
+        // Feature reach (see `reachFeatures`).
+        "feature_opened",
     ]).union(activationEvents)
+
+    /// `feature_opened` values, in the order the admin "Feature reach" table lists
+    /// them. Clients send each at most once per UTC day per install (reach, not
+    /// taps), from every install, legacy included. Each gets its own unique-install
+    /// HLL (`telemetry:uniq:client.feature_opened.<feature>:…`) so 7/30-day reach is
+    /// a PFCOUNT union. Keep in sync with iOS `MonetizationTelemetry.Feature`.
+    static let reachFeatures: [String] = [
+        "game_detail",
+        "browse",
+        "calendar",
+        "team_page",
+        "league_hub",
+        "match_centre",
+        "playoff_bracket",
+        "fantasy",
+        "themes",
+        "share_card",
+        "menu_bar",
+    ]
 
     /// The install-once activation funnel, in funnel order. Clients send each at
     /// most once per install and only from installs in a retention cohort (never
@@ -162,6 +183,8 @@ struct ClientTelemetryEvent: Codable, Content {
         "paywall_purchase_started",
         "activation_first_favorite",
         "activation_notifications_enabled",
+        // Any tracked feature (each feature also has its own HLL, see `reachFeatures`).
+        "feature_opened",
     ]).union(activationEvents)
 
     /// Which fields get their own `field=value` counter per event. Values are
@@ -187,7 +210,25 @@ struct ClientTelemetryEvent: Codable, Content {
         "custom_alert_cap_hit": ["kind"],
         "custom_alert_action": ["action"],
         "share_card_shared": ["sport", "state", "kind"],
+        "feature_opened": ["feature", "platform"],
     ]
+
+    /// Per-event value sets that override `breakoutValues` for a field name another
+    /// event already uses with different values (`feature` on `gate_hit` is a
+    /// `ProFeature`; on `feature_opened` it is a `reachFeatures` surface).
+    static let eventBreakoutValues: [String: [String: Set<String>]] = [
+        "feature_opened": ["feature": Set(reachFeatures)],
+    ]
+
+    /// The allowed values of `field` on `event` (anything else is broken out as `other`).
+    static func allowedValues(event: String, field: String) -> Set<String> {
+        eventBreakoutValues[event]?[field] ?? breakoutValues[field] ?? []
+    }
+
+    /// The per-feature reach HLL event name, e.g. `client.feature_opened.fantasy`.
+    static func reachEvent(_ feature: String) -> String {
+        "client.feature_opened.\(feature)"
+    }
 
     /// Keep in sync with iOS `UpsellTrigger` raw values, `ProFeature` cases and the
     /// paywall's plan / outcome / restore-result values.

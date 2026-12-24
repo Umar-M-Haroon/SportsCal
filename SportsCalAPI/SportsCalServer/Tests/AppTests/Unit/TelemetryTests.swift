@@ -190,6 +190,41 @@ final class TelemetryTests: XCTestCase {
                      "only allow-listed funnel events get an HLL")
     }
 
+    func testFeatureOpenedFeedsPerFeatureReachHLL() async throws {
+        let clock = MutableClock()
+        let kv = InMemoryKeyValueStore(clock: clock)
+        let counters = ClientTelemetryCounters(kv: kv, clock: clock)
+        let day = TelemetryKeys.epochDay(clock.now)
+        let rec = { (id: String, feature: String) in
+            await counters.record(event: "feature_opened", channel: "appstore", platform: "ios", installID: id,
+                                  fields: ["feature": feature, "platform": "ios"])
+        }
+
+        await rec("A", "fantasy")
+        await rec("A", "fantasy")
+        await rec("B", "fantasy")
+        await rec("A", "browse")
+        await rec("C", "goalAlerts") // a ProFeature, not a reach surface
+
+        XCTAssertTrue(ClientTelemetryEvent.allowedEvents.contains("feature_opened"))
+        let snapshot = kv.rawSnapshot
+        XCTAssertEqual(snapshot["telemetry:client.feature_opened:appstore:feature=fantasy:\(day)"], "3")
+        XCTAssertEqual(snapshot["telemetry:client.feature_opened:appstore:feature=other:\(day)"], "1",
+                       "gate_hit's `feature` values don't leak into feature_opened")
+        let fantasyKey = TelemetryKeys.unique(ClientTelemetryEvent.reachEvent("fantasy"), channel: "appstore", day: day)
+        XCTAssertEqual(fantasyKey, "telemetry:uniq:client.feature_opened.fantasy:appstore:\(day)")
+        let fantasy = try await kv.hllCount([fantasyKey])
+        XCTAssertEqual(fantasy, 2)
+        let any = try await kv.hllCount([TelemetryKeys.unique("client.feature_opened", channel: "appstore", day: day)])
+        XCTAssertEqual(any, 3)
+        XCTAssertFalse(snapshot.keys.contains { $0.contains("feature_opened.goalAlerts") })
+
+        let reach = try await AdminController().featureReachCounts(kv: kv, channels: ["appstore"], today: day)
+        XCTAssertEqual(reach["fantasy"]?.d7, 2)
+        XCTAssertEqual(reach["browse"]?.d30, 1)
+        XCTAssertEqual(reach["menu_bar"]?.d30, 0)
+    }
+
     func testOversizedOrEmptyInstallIDIsNotCounted() async throws {
         let clock = MutableClock()
         let kv = InMemoryKeyValueStore(clock: clock)
