@@ -167,13 +167,13 @@ struct SportsWidgetBundle: WidgetBundle {
     var body: some Widget {
         SportsWidget()
         StandingsWidget()
+        TeamFixtureWidget()
+        PlayoffPictureWidget()
         #if os(iOS)
         LiveSportActivityWidget()
         SportsCalControlWidget()
 //        F1WeekendWidget()
 //        GolfLeaderboardWidget()
-        TeamFixtureWidget()
-        PlayoffPictureWidget()
         #endif
     }
 }

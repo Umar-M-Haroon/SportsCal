@@ -9,7 +9,7 @@
 //  never shows up there.
 //
 
-#if os(iOS)
+#if os(iOS) || os(macOS)
 import SwiftUI
 import WidgetKit
 import AppIntents
@@ -381,9 +381,11 @@ struct TeamFixtureEntryView: View {
     var body: some View {
         Group {
             switch family {
+            #if os(iOS)
             case .accessoryCircular: circular
             case .accessoryInline: inline
             case .accessoryRectangular: rectangular
+            #endif
             case .systemMedium: medium
             case .systemLarge: large
             default: small
@@ -875,10 +877,14 @@ struct TeamFixtureWidget: Widget {
         }
         .configurationDisplayName("Team Fixture")
         .description("One team's next game and upcoming fixtures.")
+        #if os(iOS)
         .supportedFamilies([
             .systemSmall, .systemMedium, .systemLarge,
             .accessoryCircular, .accessoryRectangular, .accessoryInline,
         ])
+        #else
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        #endif
     }
 }
 
@@ -903,6 +909,7 @@ struct TeamFixtureWidget: Widget {
     TeamFixtureProvider.sampleLiveEntry
 }
 
+#if os(iOS)
 #Preview(as: .accessoryRectangular) {
     TeamFixtureWidget()
 } timeline: {
@@ -916,4 +923,5 @@ struct TeamFixtureWidget: Widget {
     TeamFixtureProvider.sampleEntry
     TeamFixtureProvider.sampleLiveEntry
 }
+#endif
 #endif

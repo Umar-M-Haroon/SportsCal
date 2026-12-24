@@ -14,7 +14,7 @@
 //  opens the bracket in the app (`scoreline://bracket/<leagueID>`).
 //
 
-#if os(iOS)
+#if os(iOS) || os(macOS)
 import SwiftUI
 import WidgetKit
 import AppIntents
