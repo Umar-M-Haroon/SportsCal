@@ -41,8 +41,7 @@ struct CustomAlertsSettingsSection: View {
         switch (players, situations) {
         case (0, false): return ""
         case (0, true): return String(localized: "Game alerts on")
-        case (1, _): return String(localized: "1 player")
-        default: return "\(players) players"
+        default: return String(localized: "\(players) players")
         }
     }
 }

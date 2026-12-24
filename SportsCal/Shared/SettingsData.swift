@@ -17,6 +17,20 @@ enum Durations: String, Equatable, CaseIterable {
     case twoMonths = "2 Months"
     case sixMonths = "6 Months"
     case oneYear = "1 Year"
+
+    /// The raw value is persisted in AppStorage; show this instead.
+    var displayName: String {
+        switch self {
+        case .oneDay: String(localized: "1 Day")
+        case .oneWeek: String(localized: "1 Week")
+        case .twoWeeks: String(localized: "2 Weeks")
+        case .threeWeeks: String(localized: "3 Weeks")
+        case .oneMonth: String(localized: "1 Month")
+        case .twoMonths: String(localized: "2 Months")
+        case .sixMonths: String(localized: "6 Months")
+        case .oneYear: String(localized: "1 Year")
+        }
+    }
 }
 
 class SettingsObject: ObservableObject {

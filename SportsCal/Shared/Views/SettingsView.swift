@@ -349,8 +349,8 @@ struct SettingsView: View {
                         Task {
                             let restored = await subscriptionManager.restorePurchases()
                             restoreMessage = restored
-                                ? "Your purchases have been restored."
-                                : "No previous purchases were found to restore."
+                                ? String(localized: "Your purchases have been restored.")
+                                : String(localized: "No previous purchases were found to restore.")
                             showRestoreResult = true
                         }
                     }
@@ -399,7 +399,7 @@ struct SettingsView: View {
         let enabled = appStorage.enabledSports
         if enabled.isEmpty { return String(localized: "None") }
         if enabled.count <= 2 { return enabled.map(\.displayName).joined(separator: ", ") }
-        return "\(enabled.count) sports"
+        return String(localized: "\(enabled.count) sports")
     }
 
     /// Fantasy is football-only: shown while the NFL is on, or once a league is imported.
@@ -409,8 +409,7 @@ struct SettingsView: View {
 
     private var notificationsSummary: String {
         let players = favorites.followedPlayers.count
-        if players == 1 { return "1 player" }
-        if players > 1 { return "\(players) players" }
+        if players > 0 { return String(localized: "\(players) players") }
         return appStorage.autoFollowFavorites ? String(localized: "Auto-follow on") : ""
     }
 }

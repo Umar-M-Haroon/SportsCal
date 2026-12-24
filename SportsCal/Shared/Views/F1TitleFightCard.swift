@@ -101,9 +101,9 @@ struct F1TitleFightCard: View {
                         .frame(width: 40, alignment: .trailing)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(contender.name), \(points(contender.points)) points"
-                    + (contender.gap == 0 ? ", leader" : ", \(points(contender.gap)) behind")
-                    + ", can reach \(points(contender.maxPossible))")
+                .accessibilityLabel(contender.gap == 0
+                    ? String(localized: "\(contender.name), \(points(contender.points)) points, leader, can reach \(points(contender.maxPossible))")
+                    : String(localized: "\(contender.name), \(points(contender.points)) points, \(points(contender.gap)) behind, can reach \(points(contender.maxPossible))"))
             }
 
             if fight.contenders.count > shown.count || outCount > 0 {
@@ -120,8 +120,8 @@ struct F1TitleFightCard: View {
 
     private func footnote(hidden: Int, out: Int) -> String {
         var parts: [String] = []
-        if hidden > 0 { parts.append("\(hidden) more still in contention") }
-        if out > 0 { parts.append("\(out) mathematically out") }
+        if hidden > 0 { parts.append(String(localized: "\(hidden) more still in contention")) }
+        if out > 0 { parts.append(String(localized: "\(out) mathematically out")) }
         return parts.joined(separator: " · ")
     }
 
@@ -130,13 +130,13 @@ struct F1TitleFightCard: View {
     @ViewBuilder
     private func outlook(_ fight: F1TitleFight) -> some View {
         if let champion = fight.champion {
-            Label("\(displayName(champion)) \(fight.remainingRaces > 0 ? String(localized: "has clinched") : String(localized: "won")) the \(kind == .drivers ? "drivers'" : "constructors'") title",
+            Label(championHeadline(displayName(champion), clinched: fight.remainingRaces > 0),
                   systemImage: "trophy.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.orange)
         } else if let clinch = fight.clinchNextRound {
             VStack(alignment: .leading, spacing: 4) {
-                Label("\(displayName(clinch.leader)) can clinch \(nextRoundPhrase)",
+                Label(clinchHeadline(displayName(clinch.leader)),
                       systemImage: "flag.checkered")
                     .font(.subheadline.weight(.semibold))
                 if clinch.margins.isEmpty {
@@ -152,22 +152,43 @@ struct F1TitleFightCard: View {
                 }
             }
         } else if let leader = fight.contenders.first, let second = fight.contenders.dropFirst().first {
-            Text("No title decider \(nextRoundPhrase): \(displayName(leader.name)) leads \(displayName(second.name)) by \(points(second.gap)).")
+            Text(noDeciderLine(leader: displayName(leader.name), second: displayName(second.name), gap: points(second.gap)))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
-    private var nextRoundPhrase: String {
-        guard let name = standings.nextRoundName else { return String(localized: "next round") }
-        return "at the \(name.replacingOccurrences(of: "Grand Prix", with: "GP"))"
+    private func championHeadline(_ name: String, clinched: Bool) -> String {
+        switch (kind == .drivers, clinched) {
+        case (true, true): String(localized: "\(name) has clinched the drivers' title")
+        case (true, false): String(localized: "\(name) won the drivers' title")
+        case (false, true): String(localized: "\(name) has clinched the constructors' title")
+        case (false, false): String(localized: "\(name) won the constructors' title")
+        }
+    }
+
+    /// "Abu Dhabi Grand Prix" → "Abu Dhabi GP"; nil when the next round isn't known.
+    private var nextRoundShortName: String? {
+        standings.nextRoundName?.replacingOccurrences(of: "Grand Prix", with: "GP")
+    }
+
+    private func clinchHeadline(_ leader: String) -> String {
+        guard let round = nextRoundShortName else { return String(localized: "\(leader) can clinch next round") }
+        return String(localized: "\(leader) can clinch at the \(round)")
+    }
+
+    private func noDeciderLine(leader: String, second: String, gap: String) -> String {
+        guard let round = nextRoundShortName else {
+            return String(localized: "No title decider next round: \(leader) leads \(second) by \(gap).")
+        }
+        return String(localized: "No title decider at the \(round): \(leader) leads \(second) by \(gap).")
     }
 
     /// Margin > 0: must outscore. ≤ 0: can afford to be outscored by up to -margin.
     private func requirement(rival: String, margin: Int) -> String {
-        if margin > 0 { return "Outscore \(rival) by \(margin)+ points" }
-        if margin == 0 { return "Don't be outscored by \(rival)" }
-        return "Don't be outscored by \(rival) by more than \(-margin)"
+        if margin > 0 { return String(localized: "Outscore \(rival) by \(margin)+ points") }
+        if margin == 0 { return String(localized: "Don't be outscored by \(rival)") }
+        return String(localized: "Don't be outscored by \(rival) by more than \(-margin)")
     }
 
     // MARK: - Helpers

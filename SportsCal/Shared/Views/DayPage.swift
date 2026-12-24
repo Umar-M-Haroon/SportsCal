@@ -1242,7 +1242,7 @@ struct DayPage: View {
                         .font(.largeTitle)
                         .foregroundColor(.secondary)
                     if storage.showFilteredOutGames, totalCountForDay > 0 {
-                        Text("\(totalCountForDay) \(totalCountForDay == 1 ? "game" : "games") scheduled but hidden by your sport filters")
+                        Text("\(totalCountForDay) games scheduled but hidden by your sport filters")
                             .foregroundColor(.secondary)
                         Button {
                             withAnimation(.easeInOut(duration: 0.2)) {
@@ -1671,7 +1671,7 @@ struct DayPage: View {
                 ForEach(storage.enabledSports, id: \.self) { sport in
                     let liveCount = viewModel.liveGameCountsBySport[sport] ?? 0
                     let title = liveCount > 0
-                        ? "\(sport.displayName) · \(liveCount) live"
+                        ? String(localized: "\(sport.displayName) · \(liveCount) live")
                         : sport.displayName
                     Label(title, systemImage: sport.systemImage)
                         .tag(SportChipFilter.sport(sport))
@@ -1706,7 +1706,7 @@ struct DayPage: View {
     /// The active filter, then the live count when there is one.
     private var sportFilterAccessibilityValue: String {
         let filter = sportFilter.accessibilityName
-        return totalLiveCount > 0 ? "\(filter), \(totalLiveCount) live" : filter
+        return totalLiveCount > 0 ? String(localized: "\(filter), \(totalLiveCount) live") : filter
     }
 
     private var sportFilterIcon: String {

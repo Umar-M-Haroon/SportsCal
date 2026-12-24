@@ -203,7 +203,14 @@ struct SoccerMatchCentreView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(kick.player ?? "Penalty") \(kick.scored ? "scores" : "misses"), \(tally.text(for: game))")
+        .accessibilityLabel(penaltyKickAccessibility(kick, tally: tally.text(for: game)))
+    }
+
+    private func penaltyKickAccessibility(_ kick: SoccerShootoutKick, tally: String) -> String {
+        let who = kick.player ?? String(localized: "Penalty")
+        return kick.scored
+            ? String(localized: "\(who) scores, \(tally)")
+            : String(localized: "\(who) misses, \(tally)")
     }
 
     @ViewBuilder
@@ -228,11 +235,11 @@ struct SoccerMatchCentreView: View {
     private func eventPrimaryText(_ event: SoccerMatchEvent) -> String {
         switch event.type {
         case .goal, .penaltyGoal, .ownGoal:
-            let scorer = event.playerNames.first ?? event.shortText ?? "Goal"
-            return event.type == .ownGoal ? "\(scorer) (OG)" : scorer
+            let scorer = event.playerNames.first ?? event.shortText ?? String(localized: "Goal")
+            return event.type == .ownGoal ? String(localized: "\(scorer) (OG)") : scorer
         case .substitution:
             if let inName = event.playerNames.first { return inName }
-            return event.shortText ?? "Substitution"
+            return event.shortText ?? String(localized: "Substitution")
         case .yellowCard, .redCard:
             return event.playerNames.first ?? event.shortText ?? event.typeText
         default:
@@ -243,10 +250,10 @@ struct SoccerMatchCentreView: View {
     private func eventSecondaryText(_ event: SoccerMatchEvent) -> String? {
         switch event.type {
         case .goal, .penaltyGoal:
-            if event.playerNames.count > 1 { return "assist: \(event.playerNames[1])" }
-            return event.type == .penaltyGoal ? "Penalty" : nil
+            if event.playerNames.count > 1 { return String(localized: "assist: \(event.playerNames[1])") }
+            return event.type == .penaltyGoal ? String(localized: "Penalty") : nil
         case .substitution:
-            if event.playerNames.count > 1 { return "out: \(event.playerNames[1])" }
+            if event.playerNames.count > 1 { return String(localized: "out: \(event.playerNames[1])") }
             // Participants are often absent on subs — surface ESPN's narration instead.
             if event.playerNames.isEmpty, let text = event.text {
                 return text.replacingOccurrences(of: "Substitution, ", with: "")

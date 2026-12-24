@@ -235,16 +235,12 @@ struct DayChipStrip: View {
 
     private func chipAccessibilityLabel(for date: Date, isToday: Bool, hasGames: Bool) -> Text {
         let fullDate = Self.fullDateFormatter.string(from: date)
-        var parts = fullDate
-        if isToday {
-            parts += ", today"
+        switch (isToday, hasGames) {
+        case (true, true): return Text("\(fullDate), today, has games")
+        case (true, false): return Text("\(fullDate), today, no games")
+        case (false, true): return Text("\(fullDate), has games")
+        case (false, false): return Text("\(fullDate), no games")
         }
-        if hasGames {
-            parts += ", has games"
-        } else {
-            parts += ", no games"
-        }
-        return Text(parts)
     }
 
     private func dayAbbreviation(for date: Date) -> String {

@@ -230,7 +230,7 @@ struct WorldCupBracketView: View {
     private func friendlyPlaceholder(_ text: String?, previousRoundSize: Int) -> String? {
         guard let text else { return nil }
         if let index = referencedMatchNumber(text, roundSize: previousRoundSize) {
-            return "Game \(index + 1) Winner"
+            return String(localized: "Game \(index + 1) Winner", comment: "World Cup bracket slot: the winner of an earlier match")
         }
         return text
     }

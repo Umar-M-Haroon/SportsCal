@@ -90,9 +90,9 @@ struct NASCARRaceStateBar: View {
     private var headline: String {
         if let duration = state.duration {
             if isLive, let left = state.timeRemainingLabel { return left }
-            return "\(Int(duration / 3600)) hours"
+            return String(localized: "\(Int(duration / 3600)) hours")
         }
-        return state.lap > 0 ? state.lapLabel : "\(state.totalLaps) laps"
+        return state.lap > 0 ? state.lapLabel : String(localized: "\(state.totalLaps) laps")
     }
 
     var body: some View {
@@ -146,9 +146,9 @@ struct NASCARRaceStateBar: View {
             }
 
             let stats: [(String, String)] = [
-                state.cautions.map { ("Cautions", "\($0)") },
-                state.leadChanges.map { ("Lead changes", "\($0)") },
-                state.leaders.map { ("Leaders", "\($0)") },
+                state.cautions.map { (String(localized: "Cautions"), "\($0)") },
+                state.leadChanges.map { (String(localized: "Lead changes"), "\($0)") },
+                state.leaders.map { (String(localized: "Leaders"), "\($0)") },
             ].compactMap { $0 }
             if !stats.isEmpty {
                 HStack {
@@ -346,12 +346,12 @@ struct MotorsportRaceDetailView<Actions: View>: View {
     private var raceFacts: [String] {
         guard let state = raceSession?.raceState else { return [] }
         var facts: [String] = []
-        if let duration = state.duration { facts.append("\(Int(duration / 3600)) hours") }
-        if state.totalLaps > 0 { facts.append("\(state.totalLaps) laps") }
+        if let duration = state.duration { facts.append(String(localized: "\(Int(duration / 3600)) hours")) }
+        if state.totalLaps > 0 { facts.append(String(localized: "\(state.totalLaps) laps")) }
         if let miles = state.distanceMiles, miles > 0 {
             facts.append("\(miles.formatted(.number.precision(.fractionLength(0...1)))) mi")
         }
-        if let tv = state.broadcast { facts.append("TV: \(tv)") }
+        if let tv = state.broadcast { facts.append(String(localized: "TV: \(tv)")) }
         return facts
     }
 
@@ -598,8 +598,8 @@ struct NASCARLeaderboard: View {
         if let vehicle = entry.stockCar?.vehicle { parts.append(vehicle) }
         if let team = entry.constructor { parts.append(team) }
         if isRace {
-            if let led = entry.stockCar?.lapsLed, led > 0 { parts.append("Led \(led)") }
-            if session.status == "pre", let start = entry.stockCar?.startPosition { parts.append("Starts P\(start)") }
+            if let led = entry.stockCar?.lapsLed, led > 0 { parts.append(String(localized: "Led \(led)", comment: "Racing: laps led by a driver, \"Led 42\"")) }
+            if session.status == "pre", let start = entry.stockCar?.startPosition { parts.append(String(localized: "Starts P\(start)")) }
         } else if let speed = entry.stockCar?.bestLapSpeed {
             parts.append("\(speed.formatted(.number.precision(.fractionLength(3)))) mph")
         }

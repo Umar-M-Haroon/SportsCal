@@ -22,11 +22,11 @@ struct TournamentScoreView: View {
     /// "Tied 3rd, Scottie Scheffler, -12, through 14."
     private func rowLabel(entry: LeaderboardEntry, position: String, isFavorite: Bool) -> String {
         var parts = [GolfScoreStyle.spokenPosition(position), entry.name]
-        if isFavorite { parts.append("favorite") }
+        if isFavorite { parts.append(String(localized: "favorite")) }
         parts.append(entry.score)
-        if let today = entry.today, entry.isOnCourse { parts.append("today \(today)") }
+        if let today = entry.today, entry.isOnCourse { parts.append(String(localized: "today \(today)", comment: "Golf VoiceOver: today's round score")) }
         if let thru = entry.thruHole {
-            parts.append(thru == "F" ? "finished round" : "through \(thru.replacingOccurrences(of: "*", with: ""))")
+            parts.append(thru == "F" ? String(localized: "finished round") : String(localized: "through \(thru.replacingOccurrences(of: "*", with: ""))", comment: "Golf VoiceOver: holes completed, \"through 14\""))
         } else if let tee = GolfScoreStyle.teeTimeText(entry) {
             parts.append(String(localized: "tees off \(tee)"))
         }

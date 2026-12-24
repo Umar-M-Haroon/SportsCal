@@ -178,7 +178,7 @@ struct RaceScoreView: View {
                 if !entries.isEmpty {
                     VStack(spacing: 4) {
                         if let source = topThreeSource {
-                            Text(source.status == "in" ? "\(source.displayName) · live" : source.displayName)
+                            Text(source.status == "in" ? String(localized: "\(source.displayName.appLocalized) · live") : source.displayName.appLocalized)
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .textCase(.uppercase)

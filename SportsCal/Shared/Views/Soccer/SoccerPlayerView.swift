@@ -265,7 +265,7 @@ struct SoccerPlayerView: View {
                     .background(SoccerLeagueTableView.color(for: result), in: RoundedRectangle(cornerRadius: 5))
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(match.isHome ? "vs" : "at") \(match.opponentName)")
+                Text(match.isHome ? String(localized: "vs \(match.opponentName)") : String(localized: "at \(match.opponentName)"))
                     .font(.subheadline)
                     .lineLimit(1)
                 Text([match.date?.formatted(.dateTime.month(.abbreviated).day()), match.competition, match.appearance]

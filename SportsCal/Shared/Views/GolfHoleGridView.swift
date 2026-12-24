@@ -158,13 +158,13 @@ enum GolfScoreStyle {
     }
 
     static func holeName(score: Int, par: Int) -> String {
-        if score == 1 { return "hole in one" }
+        if score == 1 { return String(localized: "hole in one") }
         switch score - par {
-        case ...(-3): return "albatross"
-        case -2: return "eagle"
-        case -1: return "birdie"
-        case 0: return "par"
-        case 1: return "bogey"
+        case ...(-3): return String(localized: "albatross")
+        case -2: return String(localized: "eagle")
+        case -1: return String(localized: "birdie")
+        case 0: return String(localized: "par", comment: "Golf: a hole played in par (VoiceOver)")
+        case 1: return String(localized: "bogey")
         case 2: return String(localized: "double bogey")
         default: return String(localized: "\(score - par) over par")
         }
@@ -177,7 +177,7 @@ enum GolfScoreStyle {
 
     /// "Tied 3rd" from "T3"; the label itself otherwise.
     static func spokenPosition(_ label: String) -> String {
-        label.hasPrefix("T") ? "tied \(label.dropFirst())" : label
+        label.hasPrefix("T") ? String(localized: "tied \(String(label.dropFirst()))", comment: "Golf VoiceOver: tied position, \"tied 3\"") : label
     }
 
     /// A tee time in the viewer's time zone ("1:49 PM", or "Sat 1:49 PM" when it isn't today).

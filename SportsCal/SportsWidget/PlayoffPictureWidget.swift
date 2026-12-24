@@ -236,11 +236,11 @@ struct PlayoffRun {
 
         let lastRound = bracket.rounds.count - 1
         if champion {
-            status = "Champions"
+            status = String(localized: "Champions")
         } else if out, let outRound {
             status = best.round == lastRound ? String(localized: "Runners-up") : String(localized: "Out in the \(PlayoffPictureText.roundPhrase(outRound))")
         } else if best.projected {
-            status = best.seed.map { "Projected \($0) seed" } ?? "Projected"
+            status = best.seed.map { String(localized: "Projected \($0) seed") } ?? String(localized: "Projected")
         } else {
             let current = steps.last { step in
                 if case .game = step.kind { return true }
@@ -248,7 +248,7 @@ struct PlayoffRun {
             }
             let roundName = PlayoffPictureText.roundPhrase(current?.round.name ?? bracket.rounds[best.round].name)
             if case .game(let matchup)? = current?.kind, matchup.state == .live {
-                status = "Live · \(roundName)"
+                status = String(localized: "Live · \(roundName)")
             } else {
                 status = roundName
             }
@@ -263,7 +263,7 @@ enum PlayoffPictureText {
     /// share card's rule).
     static func roundPhrase(_ name: String) -> String {
         let lower = name.lowercased()
-        if lower == "conference" { return "Conference Championship" }
+        if lower == "conference" { return String(localized: "Conference Championship") }
         if ["sweet 16", "elite eight", "final four", "first four"].contains(lower) { return name }
         if lower.hasSuffix("round") || lower.hasSuffix("s") || lower.contains("bowl") || lower.contains("championship") {
             return name
@@ -303,8 +303,8 @@ enum PlayoffPictureText {
                                            to: calendar.startOfDay(for: date)).day ?? 0
         let day: String
         switch days {
-        case 0: day = "Today"
-        case 1: day = "Tomorrow"
+        case 0: day = String(localized: "Today")
+        case 1: day = String(localized: "Tomorrow")
         case 2..<7: day = date.formatted(.dateTime.weekday(.abbreviated))
         default: day = date.formatted(.dateTime.month(.abbreviated).day())
         }
@@ -569,8 +569,8 @@ struct PlayoffPictureEntryView: View {
 
     private var roundLabel: String? {
         guard !entry.isWaiting, let bracket = entry.bracket else { return nil }
-        if bracket.champion != nil { return "Final" }
-        if bracket.phase == .projected { return "Projected" }
+        if bracket.champion != nil { return String(localized: "Final") }
+        if bracket.phase == .projected { return String(localized: "Projected") }
         return entry.currentRound?.name
     }
 
@@ -768,7 +768,7 @@ struct PlayoffPictureEntryView: View {
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
             if let seed = slot.seed {
-                Text(verbatim: "#\(seed) seed")
+                Text(String(localized: "#\(seed) seed"))
                     .font(.system(size: 9, design: .rounded))
                     .foregroundStyle(WidgetTokens.inkFaint)
             }
@@ -784,14 +784,14 @@ struct PlayoffPictureEntryView: View {
         let start = rounds.first?.start
         let headline: String
         if entry.league == .ncaaMBBTournament {
-            headline = entry.bracket?.selectionSunday().map { "Selection Sunday · \(PlayoffPictureText.day($0))" }
+            headline = entry.bracket?.selectionSunday().map { String(localized: "Selection Sunday · \(PlayoffPictureText.day($0))") }
                 ?? String(localized: "The field is set in March")
         } else if let start, start > entry.date {
-            headline = "Playoffs start \(PlayoffPictureText.day(start))"
+            headline = String(localized: "Playoffs start \(PlayoffPictureText.day(start))")
         } else if entry.league == .ncaaf {
-            headline = "The Playoff starts in December"
+            headline = String(localized: "The Playoff starts in December")
         } else {
-            headline = "Playoffs start in January"
+            headline = String(localized: "Playoffs start in January")
         }
         let detail: String
         if entry.loadFailed && entry.bracket == nil {
@@ -1006,7 +1006,7 @@ struct PlayoffPictureEntryView: View {
         let score = "\(ours.score ?? "–")–\(theirs.score ?? "–")"
         switch game.state {
         case .final:
-            Text("\(ours.isWinner ? "W" : "L") \(score)")
+            Text(verbatim: "\(ours.isWinner ? String(localized: "W") : String(localized: "L")) \(score)")
                 .font(.system(.caption, design: .rounded).weight(.heavy))
                 .monospacedDigit()
                 .foregroundStyle(ours.isWinner ? WidgetTokens.ink : WidgetTokens.inkSoft)
@@ -1196,7 +1196,7 @@ struct PlayoffPictureEntryView: View {
                     .foregroundStyle(WidgetTokens.ink)
                     .lineLimit(1)
                 Text(game.state == .scheduled ? PlayoffPictureText.kickoffLine(game, from: entry.date)
-                     : entry.bracket?.champion.map { "Champions: \($0.shortName)" } ?? (game.statusDetail ?? ""))
+                     : entry.bracket?.champion.map { String(localized: "Champions: \($0.shortName)") } ?? (game.statusDetail ?? ""))
                     .font(.system(size: 9, design: .rounded))
                     .foregroundStyle(WidgetTokens.inkSoft)
                     .lineLimit(1)

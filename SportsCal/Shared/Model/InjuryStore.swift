@@ -140,32 +140,42 @@ enum InjurySearch {
 enum InjuryText {
     /// "Right hip inflammation", "Knee", "Upper body". Falls back to the status.
     nonisolated static func headline(_ injury: PlayerInjury) -> String {
-        if injury.status == "Suspension" { return "Suspended" }
+        if injury.status == "Suspension" { return String(localized: "Suspended") }
         var parts: [String] = []
         if let side = injury.side, side == "Left" || side == "Right" { parts.append(side) }
         if let part = injury.bodyPart { parts.append(part) }
         if let what = injury.injury, what != injury.bodyPart { parts.append(what) }
-        guard !parts.isEmpty else { return injury.status }
+        guard !parts.isEmpty else { return status(injury) }
         let text = parts.joined(separator: " ").lowercased()
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     /// "Out", "Day-to-day", "Injured reserve" — sentence case for display.
     nonisolated static func status(_ injury: PlayerInjury) -> String {
+        // `injury.status` is ESPN's English value; translate only the display copy.
         switch injury.status {
-        case "Day-To-Day": "Day-to-day"
-        case "Injured Reserve": "Injured reserve"
-        case "Suspension": "Suspended"
+        case "Out": String(localized: "Out")
+        case "Day-To-Day": String(localized: "Day-to-day")
+        case "Questionable": String(localized: "Questionable")
+        case "Doubtful": String(localized: "Doubtful")
+        case "Probable": String(localized: "Probable")
+        case "Injured Reserve": String(localized: "Injured reserve")
+        case "Suspension": String(localized: "Suspended")
         default: injury.status
         }
     }
 
-    /// The status as it reads mid-sentence: "is out", "is on injured reserve".
+    /// The status as it reads mid-sentence, verb included: "is out", "is on injured reserve".
     nonisolated static func statusPhrase(_ injury: PlayerInjury) -> String {
         switch injury.status {
-        case "Injured Reserve": "on injured reserve"
-        case "Suspension": "suspended"
-        default: status(injury).lowercased()
+        case "Out": String(localized: "is out")
+        case "Day-To-Day": String(localized: "is day-to-day")
+        case "Questionable": String(localized: "is questionable")
+        case "Doubtful": String(localized: "is doubtful")
+        case "Probable": String(localized: "is probable")
+        case "Injured Reserve": String(localized: "is on injured reserve")
+        case "Suspension": String(localized: "is suspended")
+        default: String(localized: "is \(status(injury).lowercased())")
         }
     }
 
@@ -210,49 +220,50 @@ enum InjuryText {
     /// "in 3 days", "in about 3 weeks", "in about 4 months".
     nonisolated static func span(days: Int) -> String {
         switch days {
-        case ...0: "now"
-        case 1: "tomorrow"
-        case 2..<14: "in \(days) days"
-        case 14..<60: "in about \(Int((Double(days) / 7).rounded())) weeks"
-        default: "in about \(Int((Double(days) / 30.4).rounded())) months"
+        case ...0: String(localized: "now")
+        case 1: String(localized: "tomorrow")
+        case 2..<14: String(localized: "in \(days) days")
+        case 14..<60: String(localized: "in about \(Int((Double(days) / 7).rounded())) weeks")
+        default: String(localized: "in about \(Int((Double(days) / 30.4).rounded())) months")
         }
     }
 
     /// The short "how long" line for lists: "Back Sun, Nov 29 · in 3 days".
     nonisolated static func returnLine(_ injury: PlayerInjury, now: Date = Date(),
                                        calendar: Calendar = .current) -> String {
-        if isOutForSeason(injury) { return "Out for the season" }
+        if isOutForSeason(injury) { return String(localized: "Out for the season") }
         guard let day = returnDay(injury, calendar: calendar),
               let days = daysUntilReturn(injury, now: now, calendar: calendar) else {
-            return "No return date yet"
+            return String(localized: "No return date yet")
         }
-        if days <= 0 { return "Could return any day" }
+        if days <= 0 { return String(localized: "Could return any day") }
         let date = format(day, wide: false, calendar: calendar)
-        if days == 1 { return "Back tomorrow · \(date)" }
-        return "Back \(date) · \(span(days: days))"
+        if days == 1 { return String(localized: "Back tomorrow · \(date)") }
+        return String(localized: "Back \(date) · \(span(days: days))")
     }
 
     /// The spoken / written answer to "what's X out with and when is he back?".
     nonisolated static func answer(_ injury: PlayerInjury, now: Date = Date(),
                                    calendar: Calendar = .current) -> String {
         let what = headline(injury)
-        var sentence = "\(injury.playerName) (\(injury.teamName)) is \(statusPhrase(injury))"
-        if what != injury.status, injury.status != "Suspension" {
-            sentence += " with \(what.lowercased())"
-        }
-        sentence += "."
+        let player = "\(injury.playerName) (\(injury.teamName))"
+        let phrase = statusPhrase(injury)
+        // `headline` falls back to the display status when ESPN names no injury.
+        var sentence = what != status(injury) && injury.status != "Suspension"
+            ? String(localized: "\(player) \(phrase) with \(what.lowercased()).")
+            : String(localized: "\(player) \(phrase).")
         if isOutForSeason(injury) {
-            sentence += " Reports say it's season-ending."
+            sentence += " " + String(localized: "Reports say it's season-ending.")
         } else if let day = returnDay(injury, calendar: calendar),
                   let days = daysUntilReturn(injury, now: now, calendar: calendar) {
             let date = format(day, wide: true, calendar: calendar)
             if days <= 0 {
-                sentence += " The estimated return date has passed, so a return could come any game now."
+                sentence += " " + String(localized: "The estimated return date has passed, so a return could come any game now.")
             } else {
-                sentence += " Estimated return: \(date), \(span(days: days))."
+                sentence += " " + String(localized: "Estimated return: \(date), \(span(days: days)).")
             }
         } else {
-            sentence += " There's no estimated return date yet."
+            sentence += " " + String(localized: "There's no estimated return date yet.")
         }
         return sentence
     }

@@ -43,16 +43,16 @@ struct SportsCalFocusFilter: SetFocusFilterIntent {
     var displayRepresentation: DisplayRepresentation {
         var enabledSports: [String] = []
         if showBasketball { enabledSports.append("NBA") }
-        if showSoccer { enabledSports.append("Soccer") }
+        if showSoccer { enabledSports.append(String(localized: "Soccer")) }
         if showHockey { enabledSports.append("NHL") }
         if showMLB { enabledSports.append("MLB") }
         if showNFL { enabledSports.append("NFL") }
-        if showGolf { enabledSports.append("Golf") }
-        if showTennis { enabledSports.append("Tennis") }
-        if showRacing { enabledSports.append("Racing") }
-        if showCricket { enabledSports.append("Cricket") }
+        if showGolf { enabledSports.append(String(localized: "Golf")) }
+        if showTennis { enabledSports.append(String(localized: "Tennis")) }
+        if showRacing { enabledSports.append(String(localized: "Racing")) }
+        if showCricket { enabledSports.append(String(localized: "Cricket")) }
 
-        let subtitle = enabledSports.isEmpty ? "No sports" : enabledSports.joined(separator: ", ")
+        let subtitle = enabledSports.isEmpty ? String(localized: "No sports") : enabledSports.formatted(.list(type: .and, width: .narrow))
         return DisplayRepresentation(title: "Sport Filters", subtitle: "\(subtitle)")
     }
 

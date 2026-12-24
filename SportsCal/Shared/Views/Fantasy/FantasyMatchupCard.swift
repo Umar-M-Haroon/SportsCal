@@ -123,7 +123,7 @@ struct FantasyMatchupCard: View {
                 namesLine(label: String(localized: "Still to play"), names: me.yetToPlay.map { Self.shortName($0) }, color: .secondary)
             }
             if let opponent = board.opponent, !opponent.playingNow.isEmpty || !opponent.yetToPlay.isEmpty {
-                Text("\(teamName(opponent) ?? "Opponent"): \(opponent.playingNow.count) playing, \(opponent.yetToPlay.count) to play")
+                Text("\(teamName(opponent) ?? String(localized: "Opponent")): \(opponent.playingNow.count) playing, \(opponent.yetToPlay.count) to play")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -144,10 +144,10 @@ struct FantasyMatchupCard: View {
     /// "2 playing now · 4 to play · 3 done".
     static func counts(_ side: FantasyMatchupBoard.SideScore) -> String {
         var parts: [String] = []
-        if !side.playingNow.isEmpty { parts.append("\(side.playingNow.count) playing now") }
-        if !side.yetToPlay.isEmpty { parts.append("\(side.yetToPlay.count) to play") }
-        if !side.done.isEmpty { parts.append("\(side.done.count) done") }
-        return parts.isEmpty ? "No starters set" : parts.joined(separator: " · ")
+        if !side.playingNow.isEmpty { parts.append(String(localized: "\(side.playingNow.count) playing now")) }
+        if !side.yetToPlay.isEmpty { parts.append(String(localized: "\(side.yetToPlay.count) to play")) }
+        if !side.done.isEmpty { parts.append(String(localized: "\(side.done.count) done")) }
+        return parts.isEmpty ? String(localized: "No starters set") : parts.joined(separator: " · ")
     }
 
     /// "Allen", "DET D/ST".
@@ -237,7 +237,7 @@ struct FantasyMatchupDetailView: View {
     }
 
     private var footer: String {
-        var parts = ["Points are \(league.provider.displayName)'s where it has them; otherwise counted with \(league.scoring.name). Projections add each player's season average for the part of the game still to play."]
+        var parts = [String(localized: "Points are \(league.provider.displayName)'s where it has them; otherwise counted with \(league.scoring.name). Projections add each player's season average for the part of the game still to play.")]
         if hasEliminated {
             parts.append(String(localized: "OUT: the player's NFL team is out of playoff contention."))
         }

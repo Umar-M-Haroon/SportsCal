@@ -15,9 +15,9 @@ struct MiniSubscriptionPage: View {
             Text("Scoreline Pro")
                 .font(.title2)
                 .bold()
-            MiniFeatureView(featureName: "Ad-Free Experience", featureDescription: "Remove all ads", imageName: "eye.slash.fill", color: .purple)
-            MiniFeatureView(featureName: "Push Notifications", featureDescription: "Get notified about games", imageName: "app.badge.fill", color: .red)
-            MiniFeatureView(featureName: "Pro Settings", featureDescription: "Customize event visibility and countdowns", imageName: "slider.horizontal.3", color: .blue)
+            MiniFeatureView(featureName: String(localized: "Ad-Free Experience"), featureDescription: String(localized: "Remove all ads"), imageName: "eye.slash.fill", color: .purple)
+            MiniFeatureView(featureName: String(localized: "Push Notifications"), featureDescription: String(localized: "Get notified about games"), imageName: "app.badge.fill", color: .red)
+            MiniFeatureView(featureName: String(localized: "Pro Settings"), featureDescription: String(localized: "Customize event visibility and countdowns"), imageName: "slider.horizontal.3", color: .blue)
             Button {
                 subscriptionPresented = true
             } label: {

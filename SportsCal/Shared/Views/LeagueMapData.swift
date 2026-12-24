@@ -21,6 +21,24 @@ struct LeagueMapEntry: Hashable, Identifiable {
     var id: Leagues { league }
     var sport: SportType { SportType(league: league) }
     var name: String { LeagueMap.name(league) }
+
+    /// `season` in the reader's language: month abbreviations from the locale,
+    /// "All year" and "Summer 2028" from the catalog.
+    var localizedSeason: String {
+        if season == "All year" { return String(localized: "All year") }
+        if season.hasPrefix("Summer ") {
+            let year = String(season.dropFirst("Summer ".count))
+            return String(localized: "Summer \(year)")
+        }
+        let english = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let formatter = DateFormatter()
+        formatter.locale = .current
+        let symbols = formatter.shortStandaloneMonthSymbols ?? english
+        return season.split(separator: " ", omittingEmptySubsequences: false).map { token in
+            guard let index = english.firstIndex(of: String(token)), index < symbols.count else { return String(token) }
+            return symbols[index]
+        }.joined(separator: " ")
+    }
 }
 
 /// A glowing spot on the map: a country or region and the leagues played there.
@@ -50,8 +68,8 @@ struct LeagueMapHub: Hashable, Identifiable {
 
     /// VoiceOver label: "England, 6 leagues, 2 followed".
     func accessibilityLabel(followed: Int) -> String {
-        var label = "\(name), \(leagues.count) \(leagues.count == 1 ? "league" : "leagues")"
-        if followed > 0 { label += ", \(followed) followed" }
+        var label = String(localized: "\(name), \(leagues.count) leagues")
+        if followed > 0 { label += ", " + String(localized: "\(followed) followed") }
         return label
     }
 }
@@ -264,66 +282,66 @@ enum LeagueMap {
     }
 
     static let hubs: [LeagueMapHub] = [
-        LeagueMapHub(id: "US", name: "United States", flag: "🇺🇸", coordinate: (-98, 39), sport: .basketball, leagues: [
+        LeagueMapHub(id: "US", name: String(localized: "United States"), flag: "🇺🇸", coordinate: (-98, 39), sport: .basketball, leagues: [
             e(.nfl, "Sep – Feb"), e(.nba, "Oct – Jun"), e(.mlb, "Mar – Oct"), e(.nhl, "Oct – Jun"),
             e(.MLS, "Feb – Dec"), e(.wnba, "May – Oct"), e(.ncaaf, "Aug – Jan"), e(.ncaaMBBTournament, "Nov – Apr"),
             e(.nascarCup, "Feb – Nov"), e(.indycar, "Mar – Sep"), e(.imsa, "Jan – Oct"),
             e(.pga, "Jan – Aug"), e(.kornFerry, "Jan – Oct"), e(.championsTour, "Jan – Nov"),
             e(.mlc, "Jun – Jul"),
         ]),
-        LeagueMapHub(id: "CA", name: "Canada", flag: "🇨🇦", coordinate: (-80, 50), sport: .hockey, leagues: [
+        LeagueMapHub(id: "CA", name: String(localized: "Canada"), flag: "🇨🇦", coordinate: (-80, 50), sport: .hockey, leagues: [
             e(.nhl, "Oct – Jun"), e(.MLS, "Feb – Dec"),
         ]),
-        LeagueMapHub(id: "MX", name: "Mexico", flag: "🇲🇽", coordinate: (-101, 21), sport: .soccer, leagues: [
+        LeagueMapHub(id: "MX", name: String(localized: "Mexico"), flag: "🇲🇽", coordinate: (-101, 21), sport: .soccer, leagues: [
             e(.Liga_MX, "Jul – May"),
         ]),
-        LeagueMapHub(id: "CAR", name: "Caribbean", flag: "🌴", coordinate: (-63, 14), sport: .cricket, leagues: [
+        LeagueMapHub(id: "CAR", name: String(localized: "Caribbean"), flag: "🌴", coordinate: (-63, 14), sport: .cricket, leagues: [
             e(.cpl, "Aug – Sep"),
         ]),
-        LeagueMapHub(id: "SA", name: "South America", flag: "🌎", coordinate: (-60, -25), sport: .soccer, leagues: [
+        LeagueMapHub(id: "SA", name: String(localized: "South America"), flag: "🌎", coordinate: (-60, -25), sport: .soccer, leagues: [
             e(.Copa_America, "Summer 2028"),
         ]),
-        LeagueMapHub(id: "GB", name: "England", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", coordinate: (-2.5, 53), sport: .soccer, leagues: [
+        LeagueMapHub(id: "GB", name: String(localized: "England"), flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", coordinate: (-2.5, 53), sport: .soccer, leagues: [
             e(.English_Premier_League, "Aug – May"), e(.English_League_Championship, "Aug – May"), e(.FA_Cup, "Nov – May"),
             e(.theHundred, "Aug"), e(.theHundredWomen, "Aug"), e(.countyChampionship, "Apr – Sep"),
         ]),
-        LeagueMapHub(id: "NL", name: "Netherlands", flag: "🇳🇱", coordinate: (6, 56), sport: .soccer, leagues: [
+        LeagueMapHub(id: "NL", name: String(localized: "Netherlands"), flag: "🇳🇱", coordinate: (6, 56), sport: .soccer, leagues: [
             e(.Eredivisie, "Aug – May"),
         ]),
-        LeagueMapHub(id: "FR", name: "France", flag: "🇫🇷", coordinate: (2, 46.5), sport: .soccer, leagues: [
+        LeagueMapHub(id: "FR", name: String(localized: "France"), flag: "🇫🇷", coordinate: (2, 46.5), sport: .soccer, leagues: [
             e(.Ligue_1, "Aug – May"), e(.Coupe_De_France, "Nov – May"),
         ]),
-        LeagueMapHub(id: "ES", name: "Spain", flag: "🇪🇸", coordinate: (-4, 39.5), sport: .soccer, leagues: [
+        LeagueMapHub(id: "ES", name: String(localized: "Spain"), flag: "🇪🇸", coordinate: (-4, 39.5), sport: .soccer, leagues: [
             e(.La_Liga, "Aug – May"), e(.Copa_del_Rey, "Oct – Apr"),
         ]),
-        LeagueMapHub(id: "DE", name: "Germany", flag: "🇩🇪", coordinate: (11, 51), sport: .soccer, leagues: [
+        LeagueMapHub(id: "DE", name: String(localized: "Germany"), flag: "🇩🇪", coordinate: (11, 51), sport: .soccer, leagues: [
             e(.German_Bundesliga, "Aug – May"), e(.DFB_Pokal, "Aug – May"),
         ]),
-        LeagueMapHub(id: "IT", name: "Italy", flag: "🇮🇹", coordinate: (13, 42), sport: .soccer, leagues: [
+        LeagueMapHub(id: "IT", name: String(localized: "Italy"), flag: "🇮🇹", coordinate: (13, 42), sport: .soccer, leagues: [
             e(.Serie_A, "Aug – May"),
         ]),
-        LeagueMapHub(id: "EU", name: "Across Europe", flag: "🇪🇺", coordinate: (24, 48), sport: .soccer, leagues: [
+        LeagueMapHub(id: "EU", name: String(localized: "Across Europe"), flag: "🇪🇺", coordinate: (24, 48), sport: .soccer, leagues: [
             e(.UEFA_Champions_League, "Sep – May"), e(.UEFA_Europa_League, "Sep – May"),
             e(.UEFA_Conference_League, "Sep – May"), e(.UEFA_Nations_League, "Sep – Jun"), e(.dpWorld, "Nov – Nov"),
         ]),
-        LeagueMapHub(id: "AE", name: "UAE", flag: "🇦🇪", coordinate: (55, 24), sport: .cricket, leagues: [
+        LeagueMapHub(id: "AE", name: String(localized: "UAE"), flag: "🇦🇪", coordinate: (55, 24), sport: .cricket, leagues: [
             e(.ilt20, "Jan – Feb"),
         ]),
-        LeagueMapHub(id: "PK", name: "Pakistan", flag: "🇵🇰", coordinate: (69, 30), sport: .cricket, leagues: [
+        LeagueMapHub(id: "PK", name: String(localized: "Pakistan"), flag: "🇵🇰", coordinate: (69, 30), sport: .cricket, leagues: [
             e(.psl, "Feb – Mar"),
         ]),
-        LeagueMapHub(id: "IN", name: "India", flag: "🇮🇳", coordinate: (79, 21), sport: .cricket, leagues: [
+        LeagueMapHub(id: "IN", name: String(localized: "India"), flag: "🇮🇳", coordinate: (79, 21), sport: .cricket, leagues: [
             e(.ipl, "Mar – May"),
         ]),
-        LeagueMapHub(id: "ZA", name: "South Africa", flag: "🇿🇦", coordinate: (25, -29), sport: .cricket, leagues: [
+        LeagueMapHub(id: "ZA", name: String(localized: "South Africa"), flag: "🇿🇦", coordinate: (25, -29), sport: .cricket, leagues: [
             e(.sa20, "Jan – Feb"),
         ]),
-        LeagueMapHub(id: "AU", name: "Australia", flag: "🇦🇺", coordinate: (136, -26), sport: .cricket, leagues: [
+        LeagueMapHub(id: "AU", name: String(localized: "Australia"), flag: "🇦🇺", coordinate: (136, -26), sport: .cricket, leagues: [
             e(.bigBash, "Dec – Jan"), e(.wbbl, "Oct – Nov"), e(.sheffieldShield, "Oct – Mar"), e(.A_League, "Oct – May"),
         ]),
     ]
 
-    static let worldwide = LeagueMapHub(id: "WW", name: "Worldwide", flag: "🌐", coordinate: nil, sport: nil, leagues: [
+    static let worldwide = LeagueMapHub(id: "WW", name: String(localized: "Worldwide"), flag: "🌐", coordinate: nil, sport: nil, leagues: [
         e(.FIFA_World_Cup, "Jun – Jul 2030"), e(.Womens_World_Cup, "Jun – Jul 2027"),
         e(.formula1, "Mar – Dec"), e(.wec, "Feb – Nov"),
         e(.atp, "All year"), e(.wta, "All year"), e(.livGolf, "Feb – Aug"), e(.lpga, "Jan – Nov"),
@@ -365,19 +383,19 @@ enum LeagueMap {
     // MARK: Packs
 
     static let packs: [LeagueMapPack] = [
-        LeagueMapPack(name: "American big four", emoji: "🇺🇸",
+        LeagueMapPack(name: String(localized: "American big four"), emoji: "🇺🇸",
                       items: [("US", .nfl), ("US", .nba), ("US", .mlb), ("US", .nhl)]),
-        LeagueMapPack(name: "Top of Europe", emoji: "⚽️",
+        LeagueMapPack(name: String(localized: "Top of Europe"), emoji: "⚽️",
                       items: [("GB", .English_Premier_League), ("ES", .La_Liga), ("DE", .German_Bundesliga),
                               ("IT", .Serie_A), ("FR", .Ligue_1), ("EU", .UEFA_Champions_League)]),
-        LeagueMapPack(name: "Cricket everywhere", emoji: "🏏",
+        LeagueMapPack(name: String(localized: "Cricket everywhere"), emoji: "🏏",
                       items: [("WW", .cricketTests), ("WW", .cricketODIs), ("WW", .cricketT20Is),
                               ("IN", .ipl), ("AU", .bigBash)]),
-        LeagueMapPack(name: "Motorsport", emoji: "🏁",
+        LeagueMapPack(name: String(localized: "Motorsport"), emoji: "🏁",
                       items: [("WW", .formula1), ("US", .indycar), ("US", .nascarCup)]),
-        LeagueMapPack(name: "College game day", emoji: "🎓",
+        LeagueMapPack(name: String(localized: "College game day"), emoji: "🎓",
                       items: [("US", .ncaaf), ("US", .ncaaMBBTournament)]),
-        LeagueMapPack(name: "Tennis & golf", emoji: "🎾",
+        LeagueMapPack(name: String(localized: "Tennis & golf"), emoji: "🎾",
                       items: [("WW", .atp), ("WW", .wta), ("US", .pga), ("EU", .dpWorld)]),
     ]
 

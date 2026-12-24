@@ -333,7 +333,7 @@ struct PickTeamsPage: View {
             }
         }
         .searchable(text: $search, prompt: String(localized: "Search teams"))
-        .navigationTitle(onlyLeague?.leagueName ?? onlySport.map { "\($0.displayName) Teams" } ?? "Your Teams")
+        .navigationTitle(onlyLeague?.leagueName ?? onlySport.map { String(localized: "\($0.displayName) Teams") } ?? String(localized: "Your Teams"))
         .navigationDestination(isPresented: $primerPresented) {
             NotificationPrimerPage(sheetType: $sheetType)
         }
@@ -716,7 +716,7 @@ struct PickPlayersPage: View {
     /// Followed when the list first filled: pinned on top, and not moved by starring.
     @State private var followedAtStart: [String] = []
 
-    private var noun: String { sport == .racing ? "drivers" : "players" }
+    private var isRacing: Bool { sport == .racing }
 
     var body: some View {
         List {
@@ -724,7 +724,9 @@ struct PickPlayersPage: View {
             let matching = query.isEmpty ? names : names.filter { $0.localizedCaseInsensitiveContains(query) }
             if names.isEmpty {
                 Section {
-                    Text("No \(noun) to pick yet. Names come from event leaderboards, so check back once an event is under way.")
+                    Text(isRacing
+                         ? String(localized: "No drivers to pick yet. Names come from event leaderboards, so check back once an event is under way.")
+                         : String(localized: "No players to pick yet. Names come from event leaderboards, so check back once an event is under way."))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -740,8 +742,8 @@ struct PickPlayersPage: View {
                 }
             }
         }
-        .searchable(text: $search, prompt: String(localized: "Search \(noun)"))
-        .navigationTitle(league?.leagueName ?? "\(sport.displayName) \(noun.capitalized)")
+        .searchable(text: $search, prompt: isRacing ? String(localized: "Search drivers") : String(localized: "Search players"))
+        .navigationTitle(league?.leagueName ?? (isRacing ? String(localized: "\(sport.displayName) Drivers") : String(localized: "\(sport.displayName) Players")))
         .task {
             names = Self.leaderboardNames(viewModel.gamesDict[sport] ?? [], league: league)
             let followed = names.filter { favorites.containsPlayer($0) }

@@ -186,7 +186,7 @@ struct TeamDetailView: View {
             }
             if let pageURL = webTeamID.flatMap(DeepLink.teamPageURL(teamID:)) {
                 ToolbarItem(placement: .secondaryAction) {
-                    ShareLink(item: pageURL, subject: Text("\(team.strTeam ?? "Team") schedule")) {
+                    ShareLink(item: pageURL, subject: Text("\(team.strTeam ?? String(localized: "Team")) schedule")) {
                         Label("Share Schedule", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -507,7 +507,7 @@ struct TeamDetailView: View {
                         )
                     }
                     if !own.isEmpty, groups.count > own.count {
-                        Button(showFullTable ? "Show \(own.first?.name ?? "Group") Only" : "Show Full Standings") {
+                        Button(showFullTable ? "Show \(own.first?.name ?? String(localized: "Group")) Only" : "Show Full Standings") {
                             withAnimation { showFullTable.toggle() }
                         }
                         .font(.subheadline)
@@ -534,7 +534,7 @@ struct TeamDetailView: View {
             } header: {
                 Text("League Ranks")
             } footer: {
-                Text("Where the \(team.strTeam ?? "team") rank among \(league.leagueName) teams. 1st is best.")
+                Text("Where the \(team.strTeam ?? String(localized: "team")) rank among \(league.leagueName) teams. 1st is best.")
             }
         }
     }
@@ -842,8 +842,10 @@ private struct TeamSchedule {
 /// way a fixture list does, "Chelsea (H)" / "Chelsea (A)".
 enum TeamFixtureLabel {
     static func text(game: Game, isHome: Bool, opponent: String) -> String {
-        if game.displaysHomeFirst { return "\(opponent) (\(isHome ? "H" : "A"))" }
-        return "\(isHome ? "vs" : "@") \(opponent)"
+        if game.displaysHomeFirst {
+            return isHome ? String(localized: "\(opponent) (H)") : String(localized: "\(opponent) (A)")
+        }
+        return isHome ? String(localized: "vs \(opponent)") : "@ \(opponent)"
     }
 }
 
@@ -946,7 +948,7 @@ private struct TeamScheduleRow: View {
                             .lineLimit(1)
                         if let date = game.standardDate {
                             let day = date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                            Text(game.footballWeek.map { "Week \($0) · \(day)" } ?? day)
+                            Text(game.footballWeek.map { String(localized: "Week \($0) · \(day)") } ?? day)
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -955,7 +957,7 @@ private struct TeamScheduleRow: View {
             }
             .buttonStyle(.borderless)
             .tint(.primary)
-            .accessibilityHint("Opens \(opponent.strTeam ?? "the opponent")'s team page")
+            .accessibilityHint("Opens \(opponent.strTeam ?? String(localized: "the opponent"))'s team page")
 
             Spacer(minLength: 4)
 

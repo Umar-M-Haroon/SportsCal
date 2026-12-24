@@ -307,10 +307,10 @@ struct F1GapRibbonView: View {
     }
 
     private func accessibilityLabel(_ row: Row) -> String {
-        var parts = ["Position \(row.entry.position)", row.entry.name]
+        var parts = [String(localized: "Position \(row.entry.position)"), row.entry.name]
         if let constructor = row.entry.constructor { parts.append(constructor) }
         switch row.gap {
-        case .leader: parts.append(isTimedLapSession ? "fastest" : "leader")
+        case .leader: parts.append(isTimedLapSession ? String(localized: "fastest") : String(localized: "leader"))
         case .time(let s): parts.append(String(format: String(localized: "%.3f seconds behind"), s))
         case .laps(let n): parts.append(String(localized: "\(n) laps down"))
         case .out: parts.append(row.entry.gap ?? String(localized: "not classified"))

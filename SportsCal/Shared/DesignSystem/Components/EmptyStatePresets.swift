@@ -32,7 +32,7 @@ public extension EmptyStateView {
             if let n = tomorrowCount, n > 0 {
                 return String(localized: "Quiet day. Tomorrow has \(n) games lined up — peek ahead?")
             }
-            return "No games on the board today. Check Browse to see what's coming up this week."
+            return String(localized: "No games on the board today. Check Browse to see what's coming up this week.")
         }()
         return EmptyStateView(
             symbol: "sportscourt",
@@ -83,8 +83,8 @@ public extension EmptyStateView {
     // MARK: - 8. Off-season per sport.
     static func offSeason(_ sport: SportType, returnsIn: String? = nil) -> EmptyStateView {
         let suffix: String = {
-            if let returnsIn { return "\(sport.displayName) returns in \(returnsIn)." }
-            return "\(sport.displayName) is on break — we'll fire it back up when the season starts."
+            if let returnsIn { return String(localized: "\(sport.displayName) returns in \(returnsIn).") }
+            return String(localized: "\(sport.displayName) is on break — we'll fire it back up when the season starts.")
         }()
         return EmptyStateView(
             symbol: "moon.zzz",
@@ -96,7 +96,7 @@ public extension EmptyStateView {
     // MARK: - 9. Postponed / rain delay — when used at the screen level
     //         (per-row uses DegradedSectionPlaceholder).
     static func postponed(matchup: String, reason: String? = nil) -> EmptyStateView {
-        let body = reason ?? "The game has been postponed. We'll update once the league sets a new time."
+        let body = reason ?? String(localized: "The game has been postponed. We'll update once the league sets a new time.")
         return EmptyStateView(
             symbol: "cloud.rain",
             headline: String(localized: "\(matchup) · postponed"),

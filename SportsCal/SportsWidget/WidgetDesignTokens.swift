@@ -157,14 +157,14 @@ enum WidgetUpdated {
     /// every widget should display per Design System §14.
     static func ago(_ date: Date, now: Date = Date()) -> String {
         let secs = Int(now.timeIntervalSince(date))
-        if secs < 30 { return "Just now" }
-        if secs < 60 { return "\(secs)s ago" }
+        if secs < 30 { return String(localized: "Just now") }
+        if secs < 60 { return String(localized: "\(secs)s ago", comment: "Widget freshness, seconds. Keep very short") }
         let mins = secs / 60
-        if mins < 60 { return "\(mins)m ago" }
+        if mins < 60 { return String(localized: "\(mins)m ago", comment: "Widget freshness, minutes. Keep very short") }
         let hrs = mins / 60
-        if hrs < 24 { return "\(hrs)h ago" }
+        if hrs < 24 { return String(localized: "\(hrs)h ago", comment: "Widget freshness, hours. Keep very short") }
         let days = hrs / 24
-        return "\(days)d ago"
+        return String(localized: "\(days)d ago", comment: "Widget freshness, days. Keep very short")
     }
 }
 

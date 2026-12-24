@@ -121,10 +121,10 @@ struct F1DriverContent: View {
 
     private func statsRow(season: F1DriverSeason, standing: F1DriverStanding?) -> some View {
         HStack(spacing: 0) {
-            stat("\(standing?.wins ?? season.wins)", "Wins")
-            stat("\(season.podiums)", "Podiums")
-            stat(season.bestFinish.map { "P\($0)" } ?? "–", "Best")
-            stat(season.averageFinish.map { String(format: "%.1f", $0) } ?? "–", "Avg finish")
+            stat("\(standing?.wins ?? season.wins)", String(localized: "Wins"))
+            stat("\(season.podiums)", String(localized: "Podiums"))
+            stat(season.bestFinish.map { "P\($0)" } ?? "–", String(localized: "Best"))
+            stat(season.averageFinish.map { String(format: "%.1f", $0) } ?? "–", String(localized: "Avg finish"))
         }
         .padding(.vertical, 12)
         .background(Color.secondaryGroupedBackground)
@@ -250,10 +250,10 @@ struct F1DriverContent: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([
             shortRaceName(round.raceName),
-            round.qualifying.map { "qualified \($0)" },
-            round.sprint.map { "sprint \($0)" },
-            round.race.map { "finished \($0)" } ?? "did not start",
-            "\(round.points) points",
+            round.qualifying.map { String(localized: "qualified P\($0)") },
+            round.sprint.map { String(localized: "sprint P\($0)") },
+            round.race.map { String(localized: "finished P\($0)") } ?? String(localized: "did not start"),
+            String(localized: "\(round.points) points"),
         ].compactMap { $0 }.joined(separator: ", "))
     }
 

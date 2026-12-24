@@ -62,7 +62,7 @@ enum SpotlightIndexer {
             if game.isIndividualSport {
                 attributes.title = game.strHomeTeam
             } else {
-                attributes.title = "\(game.strAwayTeam) at \(game.strHomeTeam)"
+                attributes.title = String(localized: "\(game.strAwayTeam) at \(game.strHomeTeam)")
             }
 
             // Build description with date and sport info
@@ -178,7 +178,7 @@ enum SpotlightIndexer {
             let attributes = CSSearchableItemAttributeSet(contentType: .content)
             let count = dayGames.count
             let formattedDate = dateFormatter.string(from: date)
-            attributes.title = "\(count) \(count == 1 ? "game" : "games") on \(formattedDate)"
+            attributes.title = String(localized: "\(count) games on \(formattedDate)")
 
             // Sport breakdown
             var sportCounts: [SportType: Int] = [:]
@@ -222,7 +222,7 @@ enum SpotlightIndexer {
 
                 let attributes = CSSearchableItemAttributeSet(contentType: .content)
                 attributes.title = name
-                attributes.contentDescription = isFavorite ? "Favorite team in Scoreline" : "Team in Scoreline"
+                attributes.contentDescription = isFavorite ? String(localized: "Favorite team in Scoreline") : String(localized: "Team in Scoreline")
 
                 var keywords = [name]
                 if let short = team.strTeamShort, !short.isEmpty { keywords.append(short) }

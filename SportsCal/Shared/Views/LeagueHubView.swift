@@ -57,8 +57,8 @@ struct LeagueHubLink: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(league.leagueName).font(.headline)
                     Text(league.isSoccer ? String(localized: "Table · Matches · Top Scorers")
-                         : league.hasPollRankings ? "Rankings · Bracket · Standings · Schedule"
-                         : league.hasPlayoffBracket ? "Standings · Bracket · Schedule" : "Standings · Schedule")
+                         : league.hasPollRankings ? String(localized: "Rankings · Bracket · Standings · Schedule")
+                         : league.hasPlayoffBracket ? String(localized: "Standings · Bracket · Schedule") : String(localized: "Standings · Schedule"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -125,7 +125,13 @@ private struct TeamLeagueHub: View {
     }
 
     private func title(for tab: Tab) -> String {
-        isWide && tab == .standings ? "Standings & Schedule" : tab.rawValue
+        if isWide && tab == .standings { return String(localized: "Standings & Schedule") }
+        switch tab {
+        case .rankings: return String(localized: "Rankings")
+        case .bracket: return String(localized: "Bracket")
+        case .standings: return String(localized: "Standings")
+        case .schedule: return String(localized: "Schedule")
+        }
     }
 
     var body: some View {
@@ -346,7 +352,7 @@ private struct TeamLeagueHub: View {
             }
             .font(.subheadline.weight(.medium))
         }
-        .accessibilityLabel("Conference: \(conference?.displayName ?? "All Conferences")")
+        .accessibilityLabel("Conference: \(conference?.displayName ?? String(localized: "All Conferences"))")
     }
 
     /// One football week: its games under a header per kickoff slot, so a college
@@ -366,7 +372,7 @@ private struct TeamLeagueHub: View {
             let title: String
             if let week = gwt.game.footballWeek {
                 id = "\(gwt.game.resolvedSeason ?? "")-w\(week)"
-                title = "Week \(week)"
+                title = String(localized: "Week \(week)")
             } else {
                 let day = Calendar.current.startOfDay(for: gwt.game.standardDate ?? .distantFuture)
                 id = "d\(day.timeIntervalSince1970)"

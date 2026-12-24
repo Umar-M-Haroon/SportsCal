@@ -651,7 +651,7 @@ struct LeagueMapPage: View {
                         selection.remove(team: team)
                         favorites.remove(team: team)
                     }
-                    .accessibilityLabel("\(team.strTeam ?? ""), team")
+                    .accessibilityLabel(String(localized: "\(team.strTeam ?? ""), team"))
                     .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 }
                 ForEach(selection.leagues, id: \.self) { league in
@@ -1057,7 +1057,7 @@ private struct LeagueMapPanel: View {
                             Text("● LIVE").font(.caption2.weight(.bold)).foregroundStyle(.red)
                         }
                     }
-                    Text(entry.season).font(.caption).foregroundStyle(.secondary)
+                    Text(entry.localizedSeason).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
@@ -1069,7 +1069,7 @@ private struct LeagueMapPanel: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .top) { Divider().opacity(0.6) }
-        .accessibilityLabel(isLive ? "\(entry.name), live now" : entry.name)
+        .accessibilityLabel(isLive ? String(localized: "\(entry.name), live now") : entry.name)
         .accessibilityValue(on ? String(localized: "Following") : String(localized: "Not following"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }

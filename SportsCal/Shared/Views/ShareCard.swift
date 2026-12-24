@@ -139,7 +139,7 @@ struct ShareCardModel {
                 summary += " · \(round.label)"
                 if phase == .final, case .matchup(let first, let second) = content,
                    let winner = [first, second].first(where: \.isWinner) {
-                    summary += round.isFinal ? " · \(winner.name) are champions" : " · \(winner.name) advance"
+                    summary += " · " + (round.isFinal ? String(localized: "\(winner.name) are champions") : String(localized: "\(winner.name) advance"))
                 }
             }
         }
@@ -160,36 +160,36 @@ struct ShareCardModel {
         switch kind {
         case .nfl:
             let upper = headline.uppercased()
-            let conference = upper.hasPrefix("AFC") ? "AFC " : (upper.hasPrefix("NFC") ? "NFC " : "")
+            let conference = upper.hasPrefix("AFC") ? "AFC" : (upper.hasPrefix("NFC") ? "NFC" : "")
             if lower.contains("super bowl") {
                 // "Super Bowl LX" as ESPN names it; drop any sponsor tail.
                 let name = headline.components(separatedBy: " - ").first ?? headline
                 return PlayoffRound(label: name, isFinal: true)
             }
             if lower.contains("wild card") || lower.contains("wild-card") {
-                return PlayoffRound(label: conference + "Wild Card Round", isFinal: false)
+                return PlayoffRound(label: conference.isEmpty ? String(localized: "Wild Card Round") : String(localized: "\(conference) Wild Card Round"), isFinal: false)
             }
             if lower.contains("divisional") {
-                return PlayoffRound(label: conference + "Divisional Round", isFinal: false)
+                return PlayoffRound(label: conference.isEmpty ? String(localized: "Divisional Round") : String(localized: "\(conference) Divisional Round"), isFinal: false)
             }
             if lower.contains("championship") {
-                return PlayoffRound(label: conference + "Championship", isFinal: false)
+                return PlayoffRound(label: conference.isEmpty ? String(localized: "Championship") : String(localized: "\(conference) Championship"), isFinal: false)
             }
             return PlayoffRound(label: String(localized: "Playoffs"), isFinal: false)
         case .cfp:
             let stage: String
             var isFinal = false
             if lower.contains("national championship") {
-                stage = "CFP National Championship"
+                stage = String(localized: "CFP National Championship")
                 isFinal = true
             } else if lower.contains("semifinal") {
-                stage = "CFP Semifinal"
+                stage = String(localized: "CFP Semifinal")
             } else if lower.contains("quarterfinal") {
-                stage = "CFP Quarterfinal"
+                stage = String(localized: "CFP Quarterfinal")
             } else if lower.contains("first round") {
-                stage = "CFP First Round"
+                stage = String(localized: "CFP First Round")
             } else {
-                stage = "College Football Playoff"
+                stage = String(localized: "College Football Playoff")
             }
             guard !isFinal, let bowl = bowlName(in: headline) else {
                 return PlayoffRound(label: stage, isFinal: isFinal)
@@ -228,7 +228,7 @@ struct ShareCardModel {
     /// Card date line: "Sun, Nov 23 · 4:25 PM" in the user's locale.
     static func cardDate(_ date: Date, timeTBD: Bool) -> String {
         let day = date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-        let time = timeTBD ? "Time TBD" : date.formatted(date: .omitted, time: .shortened)
+        let time = timeTBD ? String(localized: "Time TBD") : date.formatted(date: .omitted, time: .shortened)
         return "\(day) · \(time)"
     }
 
@@ -297,11 +297,11 @@ struct ShareCardModel {
                 statusText = cardDate(date, timeTBD: game.isTimeTBD)
                 summary = "\(game.matchupTitle) · \(shortDate(date, timeTBD: game.isTimeTBD, now: now))"
             } else {
-                statusText = game.displayStatus ?? "Upcoming"
+                statusText = game.displayStatus ?? String(localized: "Upcoming")
                 summary = game.matchupTitle
             }
         case .live, .final:
-            statusText = game.displayStatus ?? (phase == .live ? "Live" : "Final")
+            statusText = game.displayStatus ?? (phase == .live ? String(localized: "Live") : String(localized: "Final"))
             if let a = first.score, let b = second.score {
                 summary = "\(first.name) \(a)–\(b) \(second.name) · \(statusText)"
             } else {
@@ -344,23 +344,23 @@ struct ShareCardModel {
         switch phase {
         case .upcoming:
             let date = game.standardDate
-            statusText = date.map { cardDate($0, timeTBD: game.isTimeTBD) } ?? "Upcoming"
-            parts = ["\(first.name) vs \(second.name)"]
+            statusText = date.map { cardDate($0, timeTBD: game.isTimeTBD) } ?? String(localized: "Upcoming")
+            parts = [String(localized: "\(first.name) vs \(second.name)")]
             if let date { parts.append(shortDate(date, timeTBD: game.isTimeTBD, now: now)) }
         case .live:
-            statusText = game.tennisStoppageText ?? "Live"
-            parts = ["\(first.name) vs \(second.name)", setLine(sets, first: sides.first), statusText]
+            statusText = game.tennisStoppageText ?? String(localized: "Live")
+            parts = [String(localized: "\(first.name) vs \(second.name)"), setLine(sets, first: sides.first), statusText]
         case .final:
-            statusText = [game.displayStatus ?? "Final", game.tennisResultMarker].compactMap { $0 }
+            statusText = [game.displayStatus ?? String(localized: "Final"), game.tennisResultMarker].compactMap { $0 }
                 .joined(separator: " · ")
             if let winner {
                 let loser: GameSituation.Side = winner == .home ? .away : .home
                 let winnerName = winner == .home ? game.strHomeTeam : game.strAwayTeam
                 let loserName = loser == .home ? game.strHomeTeam : game.strAwayTeam
-                parts = ["\(winnerName) def. \(loserName) \(setLine(sets, first: winner))"
+                parts = [String(localized: "\(winnerName) def. \(loserName) \(setLine(sets, first: winner))")
                     + (game.tennisResultMarker.map { " \($0)" } ?? "")]
             } else {
-                parts = ["\(first.name) vs \(second.name)", setLine(sets, first: sides.first), statusText]
+                parts = [String(localized: "\(first.name) vs \(second.name)"), setLine(sets, first: sides.first), statusText]
             }
         }
         if let tournament, !tournament.isEmpty { parts.append(tournament) }
@@ -387,17 +387,17 @@ struct ShareCardModel {
         if rows.isEmpty, phase != .upcoming, !game.strAwayTeam.isEmpty, game.strAwayTeam != "TBD" {
             rows = [Row(position: "1", name: game.strAwayTeam, value: game.intAwayScore, valueColor: nil, marker: nil)]
         }
-        let leaderLabel = phase == .final ? "Winner" : (phase == .live ? "Leader" : nil)
+        let leaderLabel = phase == .final ? String(localized: "Winner") : (phase == .live ? String(localized: "Leader") : nil)
 
         let statusText: String
         var parts = [title]
         switch phase {
         case .upcoming:
             let date = game.standardDate
-            statusText = date.map { cardDate($0, timeTBD: false) } ?? "Upcoming"
+            statusText = date.map { cardDate($0, timeTBD: false) } ?? String(localized: "Upcoming")
             if let date { parts.append(shortDate(date, timeTBD: false, now: now)) }
         case .live, .final:
-            statusText = game.displayStatus ?? (phase == .live ? "Live" : "Final")
+            statusText = game.displayStatus ?? (phase == .live ? String(localized: "Live") : String(localized: "Final"))
             parts.append(statusText)
             if let leader = rows.first, let leaderLabel {
                 parts.append("\(leaderLabel): \(leader.name)" + (leader.value.map { " \($0)" } ?? ""))
@@ -417,7 +417,7 @@ struct ShareCardModel {
         let entries: [LeaderboardEntry] = source.map {
             Array($0.leaderboard.filter { $0.position > 0 }.sorted { $0.position < $1.position }.prefix(3))
         } ?? Array(game.resolvedLeaderboard.prefix(3))
-        let leaderLabel = source?.leaderTitle ?? (phase == .final ? "Winner" : "Leader")
+        let leaderLabel = source?.leaderTitle ?? (phase == .final ? String(localized: "Winner") : String(localized: "Leader"))
         let rows: [Row] = entries.enumerated().map { index, entry in
             let marker: Color? = {
                 if let manufacturer = entry.stockCar?.manufacturer,
@@ -441,22 +441,22 @@ struct ShareCardModel {
             parts.append("\(label) \(shortDate(date, timeTBD: false, now: now))")
         case .live(let name):
             if let state = game.liveSessionEntry?.raceState, state.lap > 0 {
-                statusText = "\(name) · \(state.totalLaps > 0 ? state.lapLabel : "Lap \(state.lap)")"
+                statusText = "\(name) · \(state.totalLaps > 0 ? state.lapLabel : String(localized: "Lap \(state.lap)"))"
             } else {
-                statusText = "\(name) · Live"
+                statusText = String(localized: "\(name) · Live")
             }
             parts.append(statusText)
         default:
             switch phase {
             case .upcoming:
                 let date = game.standardDate
-                statusText = date.map { cardDate($0, timeTBD: false) } ?? "Upcoming"
+                statusText = date.map { cardDate($0, timeTBD: false) } ?? String(localized: "Upcoming")
                 if let date { parts.append(shortDate(date, timeTBD: false, now: now)) }
             case .live:
-                statusText = game.strProgress ?? game.displayStatus ?? "Live"
+                statusText = game.strProgress ?? game.displayStatus ?? String(localized: "Live")
                 parts.append(statusText)
             case .final:
-                statusText = "Final"
+                statusText = String(localized: "Final")
                 parts.append(statusText)
             }
         }

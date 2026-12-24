@@ -168,7 +168,7 @@ struct ProbablePitchersLine: View {
         }
         .font(.caption2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Probable pitchers: \(away?.name ?? "to be announced") and \(home?.name ?? "to be announced")")
+        .accessibilityLabel("Probable pitchers: \(away?.name ?? String(localized: "to be announced")) and \(home?.name ?? String(localized: "to be announced"))")
     }
 
     private func pitcher(_ pitcher: ProbablePitcher?, alignment: HorizontalAlignment) -> some View {

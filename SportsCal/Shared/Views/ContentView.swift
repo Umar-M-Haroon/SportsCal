@@ -1041,7 +1041,7 @@ struct ContentView: View {
                         } label: {
                             Label("Team Page", systemImage: "info.circle")
                         }
-                        .help("Schedule, standings and roster for \(team.strTeam ?? "this team")")
+                        .help("Schedule, standings and roster for \(team.strTeam ?? String(localized: "this team"))")
                     }
                 }
                 if case .sport(let sport) = sidebarSelection ?? .games {

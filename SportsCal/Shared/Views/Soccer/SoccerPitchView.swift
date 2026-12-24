@@ -189,13 +189,13 @@ struct SoccerPitchView: View {
 
     private static func accessibilityLabel(_ player: SoccerLineupPlayer) -> String {
         var parts = [player.name]
-        if let jersey = player.jersey { parts.append("number \(jersey)") }
+        if let jersey = player.jersey { parts.append(String(localized: "number \(jersey)")) }
         if let position = player.positionName { parts.append(position) }
         let goals = player.stat("totalGoals")
-        if goals > 0 { parts.append(goals == 1 ? "scored" : "scored \(goals)") }
+        if goals > 0 { parts.append(goals == 1 ? String(localized: "scored") : String(localized: "scored \(goals)")) }
         if player.stat("redCards") > 0 { parts.append(String(localized: "sent off")) }
-        else if player.stat("yellowCards") > 0 { parts.append("booked") }
-        if player.subbedOut { parts.append("substituted") }
+        else if player.stat("yellowCards") > 0 { parts.append(String(localized: "booked")) }
+        if player.subbedOut { parts.append(String(localized: "substituted")) }
         return parts.joined(separator: ", ")
     }
 }

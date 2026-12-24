@@ -278,7 +278,7 @@ private func progressLabel(for state: LiveSportActivityAttributes.ContentState,
                     .foregroundStyle(tint)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(clutch ? "\(formatted), close and late" : formatted)
+            .accessibilityLabel(clutch ? String(localized: "\(formatted), close and late") : formatted)
         }
     case .halftime:
         Text("HALF")
@@ -412,10 +412,11 @@ private struct RaceLeaderRow: View {
 
     private var accessibilityText: String {
         if isGolf {
-            let place = driver.label.map { $0.hasPrefix("T") ? "tied \($0.dropFirst())" : $0 } ?? "\(driver.position)"
+            let place = driver.label.map { $0.hasPrefix("T") ? String(localized: "tied \(String($0.dropFirst()))", comment: "Golf leaderboard place for VoiceOver: tied 3") : $0 } ?? "\(driver.position)"
             return "\(place), \(driver.code), \(driver.gap ?? "")\(driver.detail.map { ", \($0)" } ?? "")"
         }
-        return "Position \(driver.position), \(driver.code)\(driver.gap.map { ", \($0) behind" } ?? ", leading")"
+        if let gap = driver.gap { return String(localized: "Position \(driver.position), \(driver.code), \(gap) behind") }
+        return String(localized: "Position \(driver.position), \(driver.code), leading")
     }
 }
 
@@ -455,7 +456,7 @@ private struct TennisSideRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name)\(tennis.server == side ? String(localized: ", serving") : ""), \(sets) \(sets == 1 ? "set" : "sets")")
+        .accessibilityLabel(tennis.server == side ? String(localized: "\(name), serving, \(sets) sets") : String(localized: "\(name), \(sets) sets"))
     }
 }
 
@@ -600,10 +601,10 @@ private struct TennisCompactScore: View {
     }
 
     private var spoken: String {
-        var text = "Sets \(state.homeScore)-\(state.awayScore)"
-        if let current = tennis.sets.last { text += ", games \(current.home)-\(current.away)" }
-        if let server = tennis.server { text += server == focus ? ", serving" : ", receiving" }
-        return text
+        var parts = [String(localized: "Sets \(state.homeScore)-\(state.awayScore)")]
+        if let current = tennis.sets.last { parts.append(String(localized: "games \(current.home)-\(current.away)")) }
+        if let server = tennis.server { parts.append(server == focus ? String(localized: "serving") : String(localized: "receiving")) }
+        return parts.joined(separator: ", ")
     }
 
     @ViewBuilder
@@ -1039,8 +1040,8 @@ private struct MinimalScoreView: View {
             LeadScoreText(first: first.score, second: second.score, size: 11)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(leader.map { "\($0.name) leads, \(first.spoken), \(second.spoken)" }
-                            ?? "Tied, \(first.spoken), \(second.spoken)")
+        .accessibilityLabel(leader.map { String(localized: "\($0.name) leads, \(first.spoken), \(second.spoken)") }
+                            ?? String(localized: "Tied, \(first.spoken), \(second.spoken)"))
     }
 }
 
@@ -1360,13 +1361,13 @@ private struct MomentumSeries {
             if latest == 50 {
                 favoured = nil
                 label = "50%"
-                spoken = "Win probability even"
+                spoken = String(localized: "Win probability even")
             } else {
                 let side = latest > 50 ? sides.first : sides.second
                 let value = max(latest, 100 - latest)
                 favoured = side
                 label = "\(side.short) \(value)%"
-                spoken = "Win probability, \(side.name) \(value) percent"
+                spoken = String(localized: "Win probability, \(side.name) \(value) percent")
             }
         } else if let margins {
             let firstMargins = margins.map { firstIsHome ? $0 : -$0 }
@@ -1383,13 +1384,13 @@ private struct MomentumSeries {
             let latest = firstMargins.last ?? 0
             if latest == 0 {
                 favoured = nil
-                label = "LEVEL"
-                spoken = "Scores level"
+                label = String(localized: "LEVEL", comment: "Live Activity margin chart: scores are tied. Keep short, all caps")
+                spoken = String(localized: "Scores level")
             } else {
                 let side = latest > 0 ? sides.first : sides.second
                 favoured = side
                 label = "\(side.short) +\(abs(latest))"
-                spoken = "\(side.name) by \(abs(latest))"
+                spoken = String(localized: "\(side.name) by \(abs(latest))")
             }
         } else {
             return nil

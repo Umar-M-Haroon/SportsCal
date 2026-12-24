@@ -49,7 +49,7 @@ struct PollRankingsView: View {
                     othersCard(title: String(localized: "Others receiving votes"), entries: poll.others)
                 }
                 if !poll.droppedOut.isEmpty {
-                    othersCard(title: String(localized: "Dropped out"), entries: poll.droppedOut)
+                    othersCard(title: String(localized: "Dropped out"), entries: poll.droppedOut, showsPrevious: true)
                 }
             } else if didFail {
                 ContentUnavailableView("No Rankings", systemImage: "trophy",
@@ -224,12 +224,12 @@ struct PollRankingsView: View {
 
     // MARK: - Others
 
-    private func othersCard(title: String, entries: [PollRankings.Entry]) -> some View {
+    private func othersCard(title: String, entries: [PollRankings.Entry], showsPrevious: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: .appSpace2) {
             Text(title.uppercased()).appEyebrow().foregroundStyle(Color.app(sport))
             Text(entries.map { entry in
-                if let previous = entry.previous, title == "Dropped out" {
-                    return "\(entry.team.location) (was \(previous))"
+                if let previous = entry.previous, showsPrevious {
+                    return String(localized: "\(entry.team.location) (was \(previous))")
                 }
                 return entry.points.map { "\(entry.team.location) \(Self.formatPoints($0))" } ?? entry.team.location
             }.joined(separator: ", "))

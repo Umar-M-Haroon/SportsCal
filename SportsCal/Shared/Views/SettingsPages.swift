@@ -31,7 +31,7 @@ struct SettingsIcon: View {
 
 /// A Settings home row: icon tile, title, and a short summary of what's set.
 struct SettingsRowLabel<Trailing: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let color: Color
     @ViewBuilder var trailing: Trailing
@@ -52,7 +52,7 @@ struct SettingsRowLabel<Trailing: View>: View {
 }
 
 extension SettingsRowLabel where Trailing == EmptyView {
-    init(title: String, systemImage: String, color: Color) {
+    init(title: LocalizedStringKey, systemImage: String, color: Color) {
         self.init(title: title, systemImage: systemImage, color: color) { EmptyView() }
     }
 }
@@ -178,12 +178,12 @@ struct ScheduleDisplaySettingsSections: View {
 
         Section {
             ProGatedRow(title: String(localized: "Show games up to"),
-                        value: "\(appStorage.durations.rawValue) ahead",
+                        value: String(localized: "\(appStorage.durations.displayName) ahead"),
                         feature: .proSettings,
                         showPaywall: $showPaywall) {
                 Picker("Show games up to", selection: $bindableAppStorage.durations) {
                     ForEach(Durations.allCases, id: \.self) { duration in
-                        Text("\(duration.rawValue) ahead").tag(duration)
+                        Text("\(duration.displayName) ahead").tag(duration)
                     }
                 }
             }
@@ -256,7 +256,16 @@ struct ScheduleDisplaySettingsSections: View {
 
     private func pastGamesLabel(_ duration: Durations?) -> String {
         guard let duration else { return String(localized: "Hide") }
-        return "Last \(duration.rawValue.lowercased())"
+        switch duration {
+        case .oneDay: return String(localized: "Last 1 day")
+        case .oneWeek: return String(localized: "Last 1 week")
+        case .twoWeeks: return String(localized: "Last 2 weeks")
+        case .threeWeeks: return String(localized: "Last 3 weeks")
+        case .oneMonth: return String(localized: "Last 1 month")
+        case .twoMonths: return String(localized: "Last 2 months")
+        case .sixMonths: return String(localized: "Last 6 months")
+        case .oneYear: return String(localized: "Last 1 year")
+        }
     }
 
     private var previewDates: [Date] {
@@ -510,10 +519,10 @@ struct BigGamesSection: View {
     private var footer: String {
         var text = String(localized: "Starts a Live Activity for every game you pick, even when you don't follow either team.")
         if !appStorage.shouldShowNFL {
-            text += " Turn on the NFL in Sports & Leagues to follow its playoff and night games."
+            text += " " + String(localized: "Turn on the NFL in Sports & Leagues to follow its playoff and night games.")
         }
         if !appStorage.shouldShowCFB {
-            text += " Turn on College Football to follow the College Football Playoff too."
+            text += " " + String(localized: "Turn on College Football to follow the College Football Playoff too.")
         }
         return text
     }
@@ -570,7 +579,7 @@ struct BigGamesSection: View {
         if date > now.addingTimeInterval(6 * 86_400) { style = style.month(.abbreviated).day() }
         if !game.isTimeTBD { style = style.hour().minute() }
         let when = date.formatted(style)
-        return "Next: \(game.strAwayTeam) at \(game.strHomeTeam) · \(when)"
+        return String(localized: "Next: \(game.strAwayTeam) at \(game.strHomeTeam) · \(when)")
     }
 }
 
@@ -858,8 +867,7 @@ struct FantasySettingsPage: View {
     static func summary(_ settings: FantasySettings) -> String {
         switch settings.leagues.count {
         case 0: return String(localized: "Not connected")
-        case 1: return String(localized: "1 league")
-        case let n: return "\(n) leagues"
+        case let n: return String(localized: "\(n) leagues")
         }
     }
 }

@@ -501,7 +501,7 @@ struct TeamFixtureEntryView: View {
             case .likelyLive:
                 Text("\(teamCode) \(versus) \(opponentCode) · Likely live")
             case .ended:
-                Text("\(teamCode) \(versus) \(opponentCode) · \(finalScore(game) ?? "Ended")")
+                Text("\(teamCode) \(versus) \(opponentCode) · \(finalScore(game) ?? String(localized: "Ended"))")
             default:
                 if let date = game.standardDate {
                     Text("\(teamCode) \(versus) \(opponentCode) · \(compactWhen(date))")
@@ -833,7 +833,7 @@ struct TeamFixtureEntryView: View {
     /// "Final · 2–1" when the result is known; otherwise the status ("Postponed") or a
     /// nudge to open the game.
     private func endedDetail(_ game: Game) -> String {
-        if let score = finalScore(game) { return "\(game.displayStatus ?? "Final") · \(score)" }
+        if let score = finalScore(game) { return "\(game.displayStatus ?? String(localized: "Final")) · \(score)" }
         if let status = game.displayStatus { return status }
         return String(localized: "Tap for the result")
     }
@@ -858,8 +858,8 @@ struct TeamFixtureEntryView: View {
     private func fullWhen(_ date: Date) -> String {
         let time = date.formatted(date: .omitted, time: .shortened)
         switch daysAway(date) {
-        case 0: return "Today \(time)"
-        case 1: return "Tomorrow \(time)"
+        case 0: return String(localized: "Today \(time)")
+        case 1: return String(localized: "Tomorrow \(time)")
         default: return "\(compactWhen(date)), \(time)"
         }
     }

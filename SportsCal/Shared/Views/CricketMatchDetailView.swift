@@ -263,7 +263,11 @@ struct CricketMatchDetailView: View {
             }
         } footer: {
             if let total = shown.total {
-                Text("Total \(total)" + (shown.overs.map { " (\(CricketInnings(side: shown.battingSide, number: shown.number, runs: 0, wickets: 0, overs: $0).oversText ?? ""))" } ?? ""))
+                if let overs = shown.overs.flatMap({ CricketInnings(side: shown.battingSide, number: shown.number, runs: 0, wickets: 0, overs: $0).oversText }) {
+                    Text("Total \(total) (\(overs))")
+                } else {
+                    Text("Total \(total)")
+                }
             }
         }
         if !shown.bowlers.isEmpty {

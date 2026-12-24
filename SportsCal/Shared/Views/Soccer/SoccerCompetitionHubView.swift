@@ -280,7 +280,7 @@ struct SoccerCompetitionHubView: View {
             let title: String
             if let matchday = gwt.game.soccerMatchday {
                 id = "md-\(matchday)"
-                title = "Matchday \(matchday)"
+                title = String(localized: "Matchday \(matchday)")
             } else {
                 let day = calendar.startOfDay(for: gwt.game.standardDate ?? .distantFuture)
                 id = "day-\(day.timeIntervalSince1970)"
@@ -355,7 +355,7 @@ struct SoccerCompetitionHubView: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .foregroundStyle(Color.appInk)
-                Text([leader.teamName, "\(leader.appearances) apps"].compactMap { $0 }.joined(separator: " · "))
+                Text([leader.teamName, String(localized: "\(leader.appearances) apps")].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

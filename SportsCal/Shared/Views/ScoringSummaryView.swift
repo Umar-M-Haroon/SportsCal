@@ -225,7 +225,7 @@ private struct EntryRow: View {
         var parts: [String] = []
         if let halfLabel { parts.append(halfLabel) }
         if let clock = entry.clock, !clock.isEmpty { parts.append(clock) }
-        if let minutes = entry.penaltyMinutes { parts.append("\(minutes) min") }
+        if let minutes = entry.penaltyMinutes { parts.append(String(localized: "\(minutes) min")) }
         return parts
     }
 
@@ -237,9 +237,9 @@ private struct EntryRow: View {
             parts.append(String(localized: "assisted by ") + assists.joined(separator: " and "))
         }
         for tag in entry.tags ?? [] { parts.append(Self.spokenTag(tag)) }
-        if let halfLabel { parts.append(halfLabel == "Bot" ? "bottom half" : "top half") }
-        if let clock = entry.clock, !clock.isEmpty { parts.append("at \(clock)") }
-        if let minutes = entry.penaltyMinutes { parts.append("\(minutes) minutes") }
+        if let halfLabel { parts.append(halfLabel == "Bot" ? String(localized: "bottom half") : String(localized: "top half")) }
+        if let clock = entry.clock, !clock.isEmpty { parts.append(String(localized: "at \(clock)")) }
+        if let minutes = entry.penaltyMinutes { parts.append(String(localized: "\(minutes) minutes")) }
         if !entry.isPenalty, !entry.isShootout, let away = entry.awayScore, let home = entry.homeScore {
             parts.append(String(localized: "score \(away) to \(home)"))
         }
@@ -248,13 +248,13 @@ private struct EntryRow: View {
 
     private static func spokenTag(_ tag: String) -> String {
         switch tag {
-        case "PP": return "power play"
-        case "SH": return "shorthanded"
-        case "EN": return "empty net"
-        case "SO": return "shootout"
-        case "TD": return "touchdown"
-        case "FG": return "field goal"
-        case "SF": return "safety"
+        case "PP": return String(localized: "power play")
+        case "SH": return String(localized: "shorthanded")
+        case "EN": return String(localized: "empty net")
+        case "SO": return String(localized: "shootout")
+        case "TD": return String(localized: "touchdown")
+        case "FG": return String(localized: "field goal")
+        case "SF": return String(localized: "safety")
         default: return tag
         }
     }

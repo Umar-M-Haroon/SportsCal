@@ -130,8 +130,8 @@ struct TournamentHubView: View {
         var seen: [String: Int] = [:]
         for game in matches {
             let doubles = game.isTennisDoubles
-            let round = game.round ?? "Matches"
-            let key = doubles ? "Doubles · \(round)" : round
+            let round = game.round ?? String(localized: "Matches")
+            let key = doubles ? String(localized: "Doubles · \(round)", comment: "Tennis section header: doubles matches in a round") : round
             if let idx = seen[key] {
                 result[idx].matches.append(game)
             } else {

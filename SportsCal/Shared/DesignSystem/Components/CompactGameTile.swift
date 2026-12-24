@@ -94,7 +94,7 @@ public struct CompactGameTile: View {
         }
         .clipShape(RoundedRectangle.appShape(.appRadiusSM))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("\(matchup), \(scoreLine ?? "upcoming"), \(shortStatus)"))
+        .accessibilityLabel(Text("\(matchup), \(scoreLine ?? String(localized: "upcoming")), \(shortStatus)"))
     }
 
     /// Overlapping mini-badge pair (away on top of home) preceding the

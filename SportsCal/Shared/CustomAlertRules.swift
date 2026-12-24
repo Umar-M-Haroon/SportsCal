@@ -384,21 +384,21 @@ enum GameFollowRules {
     static func summary(_ rule: AlertRule) -> String {
         let moments = GameAlertMoment.allCases.filter { (rule.moments ?? []).contains($0) }
         guard !moments.isEmpty else { return String(localized: "No alerts") }
-        if moments.count == GameAlertMoment.allCases.count { return "Start, close finish, overtime and final" }
+        if moments.count == GameAlertMoment.allCases.count { return String(localized: "Start, close finish, overtime and final") }
         let names = moments.map { moment -> String in
             switch moment {
-            case .start: return "start"
+            case .start: return String(localized: "start", comment: "Game alert moment, in a list: start, close finish and final")
             case .close: return String(localized: "close finish")
-            case .overtime: return rule.sport == .mlb ? "extra innings" : (rule.sport == .soccer ? String(localized: "extra time") : String(localized: "overtime"))
-            case .final: return "final"
+            case .overtime: return rule.sport == .mlb ? String(localized: "extra innings") : (rule.sport == .soccer ? String(localized: "extra time") : String(localized: "overtime"))
+            case .final: return String(localized: "final", comment: "Game alert moment, in a list: start, close finish and final")
             }
         }
-        let joined = names.count == 1 ? names[0] : names.dropLast().joined(separator: ", ") + " and " + names.last!
+        let joined = names.formatted(.list(type: .and))
         return joined.prefix(1).uppercased() + joined.dropFirst()
     }
 
     /// "Warriors at Lakers"; soccer lists the home side first.
     static func matchup(_ game: AlertGame, sport: SportType) -> String {
-        sport == .soccer ? "\(game.homeTeam) v \(game.awayTeam)" : "\(game.awayTeam) at \(game.homeTeam)"
+        sport == .soccer ? "\(game.homeTeam) v \(game.awayTeam)" : String(localized: "\(game.awayTeam) at \(game.homeTeam)")
     }
 }

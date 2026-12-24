@@ -169,9 +169,9 @@ struct SoccerShotMapView: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            legendItem("Goal") { Circle().fill(Color.primary).overlay(Circle().stroke(.white, lineWidth: 1.5)) }
-            legendItem("On target") { Circle().fill(Color.primary.opacity(0.7)) }
-            legendItem("Off target") { Circle().stroke(Color.primary, lineWidth: 1.5) }
+            legendItem(String(localized: "Goal")) { Circle().fill(Color.primary).overlay(Circle().stroke(.white, lineWidth: 1.5)) }
+            legendItem(String(localized: "On target")) { Circle().fill(Color.primary.opacity(0.7)) }
+            legendItem(String(localized: "Off target")) { Circle().stroke(Color.primary, lineWidth: 1.5) }
             Spacer()
             Text("Size = xG (est.)")
                 .font(.caption2)
@@ -214,7 +214,8 @@ struct SoccerShotMapView: View {
     }
 
     private static func description(of shot: SoccerShot) -> String {
-        let who = shot.playerName ?? "Unknown player"
-        return "\(shot.clock) \(who), \(howText(shot)), \(outcomeText(shot.outcome)), expected goals \(String(format: "%.2f", shot.xG))"
+        let who = shot.playerName ?? String(localized: "Unknown player")
+        let xG = String(format: "%.2f", shot.xG)
+        return "\(shot.clock) \(who), \(howText(shot)), \(outcomeText(shot.outcome)), " + String(localized: "expected goals \(xG)")
     }
 }

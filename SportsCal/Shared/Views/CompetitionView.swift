@@ -41,8 +41,10 @@ enum FavoriteReach {
     /// teams play in.
     static func emptyNote(_ name: String, sport: SportType) -> String {
         hasTeams(sport)
-            ? "None of your teams have \(name) games coming up, so it will stay empty."
-            : "None of the \(sport == .racing ? "drivers" : "players") you follow are in \(name) events right now, so it will stay empty."
+            ? String(localized: "None of your teams have \(name) games coming up, so it will stay empty.")
+            : sport == .racing
+                ? String(localized: "None of the drivers you follow are in \(name) events right now, so it will stay empty.")
+                : String(localized: "None of the players you follow are in \(name) events right now, so it will stay empty.")
     }
 
     /// Golf, tennis and racing follow players, not teams: no team picker to offer.
@@ -51,7 +53,7 @@ enum FavoriteReach {
     }
 
     static func pickTitle(_ sport: SportType) -> String {
-        hasTeams(sport) ? "Pick Teams…" : (sport == .racing ? "Pick Drivers…" : "Pick Players…")
+        hasTeams(sport) ? String(localized: "Pick Teams…") : (sport == .racing ? String(localized: "Pick Drivers…") : String(localized: "Pick Players…"))
     }
 }
 
@@ -62,7 +64,7 @@ struct EmptyFavoritesNote: View {
     var pickTeams: (() -> Void)? = nil
     var showAllGames: (() -> Void)? = nil
     /// "Pick Teams…", or "Pick Players…" / "Pick Drivers…" for golf, tennis and racing.
-    var pickTitle = "Pick Teams…"
+    var pickTitle = String(localized: "Pick Teams…")
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

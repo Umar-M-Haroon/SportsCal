@@ -57,10 +57,10 @@ final class FantasyHubModel {
         } catch is CancellationError {
         } catch let error as URLError where error.code == .cancelled {
         } catch NetworkHandler.FantasyError.notFound {
-            errorMessage = "No fantasy stats for this week yet."
+            errorMessage = String(localized: "No fantasy stats for this week yet.")
         } catch {
             // Keep a slate already on screen; say so only when there's nothing to show.
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? "Couldn't load fantasy stats."
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load fantasy stats.")
         }
     }
 
@@ -79,7 +79,7 @@ final class FantasyHubModel {
             lastLoaded = Date()
         } catch is CancellationError {
         } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? "Couldn't load fantasy stats."
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load fantasy stats.")
         }
     }
 
@@ -138,7 +138,7 @@ final class FantasyHubModel {
             return
         } catch {
             if matchup == nil {
-                matchupError = (error as? LocalizedError)?.errorDescription ?? "Couldn't load this week's matchup."
+                matchupError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load this week's matchup.")
             }
         }
         await loadAverages()
@@ -587,7 +587,7 @@ struct FantasyHubView: View {
     }
 
     private func footer(_ slate: FantasySlate) -> String {
-        var parts = ["Scored with \(scoring.name)."]
+        var parts = [String(localized: "Scored with \(scoring.name).")]
         if !settings.isSelectionInEffect(for: sport) {
             parts.append(String(localized: "Your custom or league scoring needs Scoreline Pro; showing \(scoring.name)."))
         }
@@ -672,10 +672,13 @@ struct FantasyPlayerRow: View {
     private var accessibilityText: String {
         var text = String(localized: "\(line.name), \(Self.matchup(line)). \(FantasyScoring.format(evaluation.points)) points")
         if let delta = evaluation.delta {
-            text += ", \(FantasyScoring.format(abs(delta))) \(delta >= 0 ? "above" : "below") average"
+            let amount = FantasyScoring.format(abs(delta))
+            text += ", " + (delta >= 0
+                ? String(localized: "\(amount) above average")
+                : String(localized: "\(amount) below average"))
         }
         if let status = Self.status(line) { text += ". \(status)" }
-        if teamOut { text += ". Team out of the NFL playoffs" }
+        if teamOut { text += ". " + String(localized: "Team out of the NFL playoffs") }
         return text
     }
 

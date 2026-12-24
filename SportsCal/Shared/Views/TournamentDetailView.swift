@@ -274,9 +274,9 @@ struct TournamentDetailView: View {
     private var tournamentContextLine: String? {
         guard let info = game.golfCourseInfo else { return nil }
         var parts: [String] = []
-        if let purse = info.purse, !purse.isEmpty { parts.append("\(purse) purse") }
-        if let champion = info.defendingChampion { parts.append("Defending: \(champion)") }
-        if let yards = info.yardage { parts.append("\(yards.formatted()) yds · Par \(info.par)") }
+        if let purse = info.purse, !purse.isEmpty { parts.append(String(localized: "\(purse) purse", comment: "Golf: tournament prize money, \"$6,000,000 purse\"")) }
+        if let champion = info.defendingChampion { parts.append(String(localized: "Defending: \(champion)", comment: "Golf: defending champion")) }
+        if let yards = info.yardage { parts.append(String(localized: "\(yards.formatted()) yds · Par \(info.par)", comment: "Golf course length and par")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -450,9 +450,9 @@ struct TournamentDetailView: View {
                 // Player rows, identified by name so expansion follows the player.
                 ForEach(Array(entries.enumerated()), id: \.element.name) { index, entry in
                     if let cutIdx = cutIndex, cutIdx == index, cutIdx > 0 {
-                        cutDivider(text: "CUT", color: .red)
+                        cutDivider(text: String(localized: "CUT"), color: .red)
                     } else if let projected = projectedCutIndex, projected.index == index {
-                        cutDivider(text: "PROJECTED CUT \(GolfScore.format(toPar: projected.score))", color: .orange)
+                        cutDivider(text: String(localized: "PROJECTED CUT \(GolfScore.format(toPar: projected.score))"), color: .orange)
                     }
                     leaderboardRow(entry: entry, index: index, label: labels[index], columns: columns, entries: entries)
                 }
@@ -704,22 +704,22 @@ struct TournamentDetailView: View {
     /// "Tied 3rd, Scottie Scheffler, 12 under, today 3 under, through 14."
     private func rowAccessibilityLabel(entry: LeaderboardEntry, label: String, isFavorite: Bool) -> String {
         var parts = [GolfScoreStyle.spokenPosition(label), entry.name]
-        if isFavorite { parts.append("favorite") }
+        if isFavorite { parts.append(String(localized: "favorite")) }
         parts.append(spokenToPar(entry.score))
-        if let today = entry.today { parts.append("today \(spokenToPar(today))") }
+        if let today = entry.today { parts.append(String(localized: "today \(spokenToPar(today))", comment: "Golf VoiceOver: today's round score")) }
         if let thru = entry.thruHole {
-            parts.append(thru == "F" ? "finished round" : "through \(thru.replacingOccurrences(of: "*", with: ""))")
+            parts.append(thru == "F" ? String(localized: "finished round") : String(localized: "through \(thru.replacingOccurrences(of: "*", with: ""))", comment: "Golf VoiceOver: holes completed, \"through 14\""))
         } else if let tee = GolfScoreStyle.teeTimeText(entry) {
             parts.append(String(localized: "tees off \(tee)"))
         }
-        if entry.isCut == true { parts.append("missed the cut") }
+        if entry.isCut == true { parts.append(String(localized: "missed the cut")) }
         return parts.joined(separator: ", ")
     }
 
     private func spokenToPar(_ text: String) -> String {
         guard let value = GolfScore.toPar(text) else { return text }
-        if value == 0 { return "even par" }
-        return value < 0 ? "\(-value) under" : "\(value) over"
+        if value == 0 { return String(localized: "even par") }
+        return value < 0 ? String(localized: "\(-value) under", comment: "Golf VoiceOver: strokes under par") : String(localized: "\(value) over", comment: "Golf VoiceOver: strokes over par")
     }
 
     @ViewBuilder
@@ -780,7 +780,7 @@ struct TournamentDetailView: View {
                 }
                 if entry.isOnCourse, let today = entry.today {
                     roundPill(title: "R\(entry.rounds.count + 1)", value: today,
-                              detail: entry.thruHole.map { "Thru \($0)" }, fill: Color.gray.opacity(0.35), isBest: false)
+                              detail: entry.thruHole.map { String(localized: "Thru \($0)") }, fill: Color.gray.opacity(0.35), isBest: false)
                         .accessibilityLabel("Round \(entry.rounds.count + 1) in progress, \(spokenToPar(today))")
                 }
             }

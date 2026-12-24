@@ -339,7 +339,7 @@ struct ThemeSettingsView: View {
             .tint(previewColor)
             .listRowBackground(Color.clear)
         } footer: {
-            Text(ProFeature.themes.blurb + " Preview anything here; applying it needs Scoreline Pro.")
+            Text(ProFeature.themes.blurb + " " + String(localized: "Preview anything here; applying it needs Scoreline Pro."))
         }
     }
 

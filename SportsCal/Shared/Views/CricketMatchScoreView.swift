@@ -152,9 +152,9 @@ struct CricketMatchScoreView: View {
     /// "144/2" reads as "144 for 2"; "137 & 144/2" as "137, then 144 for 2".
     static func spoken(_ score: String) -> String {
         score
-            .replacingOccurrences(of: " & ", with: ", then ")
-            .replacingOccurrences(of: "/", with: " for ")
-            .replacingOccurrences(of: "d", with: " declared")
+            .replacingOccurrences(of: " & ", with: String(localized: ", then ", comment: "Cricket VoiceOver: joins two innings scores, \"137, then 144 for 2\""))
+            .replacingOccurrences(of: "/", with: String(localized: " for ", comment: "Cricket VoiceOver: runs for wickets, \"144 for 2\""))
+            .replacingOccurrences(of: "d", with: String(localized: " declared", comment: "Cricket VoiceOver: a declared innings"))
     }
 }
 

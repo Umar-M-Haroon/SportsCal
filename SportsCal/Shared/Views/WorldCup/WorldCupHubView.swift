@@ -197,7 +197,7 @@ struct WorldCupHubView: View {
                 scorersSection
                 if isEnabled && data.allEmpty && model.groups.isEmpty && !model.hasBracket {
                     Section {
-                        emptyMessage("No World Cup matches scheduled right now. Check back closer to kickoff on June 11, 2026.")
+                        emptyMessage(String(localized: "No World Cup matches scheduled right now. Check back closer to kickoff on June 11, 2026."))
                     }
                     .listRowBackground(Color.clear)
                 }
@@ -211,7 +211,7 @@ struct WorldCupHubView: View {
                 }
                 if data.recentByGroup.isEmpty {
                     Section {
-                        emptyMessage("No completed matches yet.")
+                        emptyMessage(String(localized: "No completed matches yet."))
                     }
                     .listRowBackground(Color.clear)
                 }

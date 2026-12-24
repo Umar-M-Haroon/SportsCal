@@ -231,7 +231,7 @@ struct NotificationPrimerSheet: View {
         #endif
     }
 
-    private func reason(_ symbol: String, _ tint: Color, _ title: String, _ detail: String) -> some View {
+    private func reason(_ symbol: String, _ tint: Color, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: symbol)
                 .font(.title2)

@@ -306,13 +306,13 @@ struct TennisDrawView: View {
     }
 
     private func cardLabel(_ game: Game, followed: Bool) -> String {
-        var parts = ["\(game.strHomeTeam) versus \(game.strAwayTeam)"]
-        if game.isTennisMatchLive { parts.append("live") }
+        var parts = [String(localized: "\(game.strHomeTeam) versus \(game.strAwayTeam)")]
+        if game.isTennisMatchLive { parts.append(String(localized: "live")) }
         parts += TennisMatchPresentation.spokenScore(game)
         if game.tennisSets.isEmpty, let date = game.standardDate {
             parts.append(date.formatted(.dateTime.weekday(.wide).hour().minute()))
         }
-        if followed { parts.append("following") }
+        if followed { parts.append(String(localized: "following")) }
         return parts.joined(separator: ", ")
     }
 

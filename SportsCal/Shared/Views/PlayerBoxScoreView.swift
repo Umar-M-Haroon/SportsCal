@@ -334,7 +334,7 @@ struct PlayerStatTable: View {
         let names = didNotPlay.map { row in
             row.reason.map { "\(row.name) (\(Self.sentenceCase($0)))" } ?? row.name
         }
-        return Text("Did not play: " + names.joined(separator: ", "))
+        return Text("Did not play: \(names.joined(separator: ", "))")
             .font(.caption2)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -348,7 +348,7 @@ struct PlayerStatTable: View {
         if let note = row.note { name += ", \(note)" }
         var line = accessibilityLine(name: name, values: row.stats)
         if let points = fantasyPoints?[row.id] {
-            line += ", \(FantasyScoring.format(points)) fantasy points"
+            line += ", " + String(localized: "\(FantasyScoring.format(points)) fantasy points")
         }
         return line
     }

@@ -955,7 +955,7 @@ struct BrowseSportView: View {
             Image(systemName: "calendar.badge.clock")
                 .font(.largeTitle)
                 .foregroundColor(.secondary)
-            Text("No \(league?.leagueName ?? sport.displayName) games \(relativeDayPhrase(selectedDay))")
+            Text(noGamesSentence(league?.leagueName ?? sport.displayName, on: selectedDay))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
@@ -1216,13 +1216,14 @@ struct BrowseSportView: View {
         }
     }
 
-    /// "today" / "tomorrow" / "yesterday" / "on Saturday, Oct 11", to finish a sentence.
-    private func relativeDayPhrase(_ day: Date) -> String {
+    /// "No NBA games today" / "… tomorrow" / "… yesterday" / "… on Saturday, Oct 11",
+    /// one full sentence per case so each language can order its own words.
+    private func noGamesSentence(_ name: String, on day: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(day) || cal.isDateInTomorrow(day) || cal.isDateInYesterday(day) {
-            return dayLabel(day).lowercased()
-        }
-        return "on \(dayLabel(day))"
+        if cal.isDateInToday(day) { return String(localized: "No \(name) games today") }
+        if cal.isDateInTomorrow(day) { return String(localized: "No \(name) games tomorrow") }
+        if cal.isDateInYesterday(day) { return String(localized: "No \(name) games yesterday") }
+        return String(localized: "No \(name) games on \(dayLabel(day))")
     }
 
     private func dayLabel(_ day: Date) -> String {

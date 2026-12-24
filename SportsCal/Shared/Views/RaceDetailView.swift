@@ -535,8 +535,8 @@ struct RaceDetailView: View {
                 }
             } else {
                 Text(session.flatMap { $0.status == "pre" || $0.status == nil ? $0.startDate : nil }
-                    .map { "Starts \($0.formatted(.dateTime.weekday(.wide).hour().minute()))" }
-                    ?? "No standings available for this session")
+                    .map { String(localized: "Starts \($0.formatted(.dateTime.weekday(.wide).hour().minute()))") }
+                    ?? String(localized: "No standings available for this session"))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -615,7 +615,7 @@ struct RaceDetailView: View {
                 .accessibilityLabel(qualifyingAccessibility(entry, times: times))
 
                 if entry.position == cuts.q2 || entry.position == cuts.q1, index < entries.count - 1 {
-                    cutLine(entry.position == cuts.q2 ? "Q2 knockout" : "Q1 knockout")
+                    cutLine(entry.position == cuts.q2 ? String(localized: "Q2 knockout") : String(localized: "Q1 knockout"))
                 }
             }
         }
@@ -635,10 +635,10 @@ struct RaceDetailView: View {
     }
 
     private func qualifyingAccessibility(_ entry: LeaderboardEntry, times: [String]) -> String {
-        var parts = ["Position \(entry.position)", entry.name]
+        var parts = [String(localized: "Position \(entry.position)"), entry.name]
         if let constructor = entry.constructor { parts.append(constructor) }
         for (index, time) in times.enumerated() { parts.append("Q\(index + 1) \(time)") }
-        if times.count == 1 { parts.append("out in Q1") } else if times.count == 2 { parts.append("out in Q2") }
+        if times.count == 1 { parts.append(String(localized: "out in Q1")) } else if times.count == 2 { parts.append(String(localized: "out in Q2")) }
         return parts.joined(separator: ", ")
     }
 
@@ -865,8 +865,9 @@ struct RaceDetailView: View {
     }
 
     private func stintAccessibility(_ stints: [F1Stint]) -> String {
-        guard !stints.isEmpty else { return "No tyre data" }
-        return "Tyres: " + stints.map { "\($0.compound.capitalized), laps \($0.lapStart) to \($0.lapEnd)" }.joined(separator: "; ")
+        guard !stints.isEmpty else { return String(localized: "No tyre data") }
+        let list = stints.map { String(localized: "\($0.compound.capitalized), laps \($0.lapStart) to \($0.lapEnd)", comment: "F1 tyre stint: compound, lap range") }.joined(separator: "; ")
+        return String(localized: "Tyres: \(list)")
     }
 
     /// "Stops: L18 2.4s · L40 2.6s".
@@ -1064,16 +1065,18 @@ struct F1SessionPicker: View {
     }
 
     private func accessibilityLabel(_ session: EventSession) -> String {
-        var label = session.displayName
+        let name = session.displayName.appLocalized
         switch session.status {
-        case "in": label += ", live"
+        case "in": return String(localized: "\(name), live")
         case "post":
-            if let winner = session.leaderboard.first { label += ", finished, \(session.isTimedLapSession ? "fastest" : "won by") \(winner.name)" }
-            else { label += ", finished" }
+            guard let winner = session.leaderboard.first else { return String(localized: "\(name), finished") }
+            return session.isTimedLapSession
+                ? String(localized: "\(name), finished, fastest \(winner.name)")
+                : String(localized: "\(name), finished, won by \(winner.name)")
         default:
-            if let start = session.startDate { label += ", starts \(start.formatted(date: .abbreviated, time: .shortened))" }
+            guard let start = session.startDate else { return name }
+            return String(localized: "\(name), starts \(start.formatted(date: .abbreviated, time: .shortened))")
         }
-        return label
     }
 }
 

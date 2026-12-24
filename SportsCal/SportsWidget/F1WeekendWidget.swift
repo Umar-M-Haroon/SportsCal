@@ -88,7 +88,7 @@ struct F1WeekendProvider: TimelineProvider {
         } ?? racingGames.first
 
         guard let race = activeRace, let sessions = race.sessions else {
-            return F1WeekendEntry(date: .now, raceName: "No F1 Race", locality: nil, sessions: [])
+            return F1WeekendEntry(date: .now, raceName: String(localized: "No F1 Race"), locality: nil, sessions: [])
         }
 
         return F1WeekendEntry(
@@ -225,9 +225,9 @@ struct F1WeekendWidgetView: View {
         case "fp1", "practice 1": return "FP1"
         case "fp2", "practice 2": return "FP2"
         case "fp3", "practice 3": return "FP3"
-        case "qual", "qualifying": return "Qual"
-        case "sprint": return "Sprint"
-        case "race": return "Race"
+        case "qual", "qualifying": return String(localized: "Qual", comment: "Short for Qualifying in the F1 weekend widget")
+        case "sprint": return String(localized: "Sprint")
+        case "race": return String(localized: "Race")
         default: return type
         }
     }

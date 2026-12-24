@@ -243,21 +243,19 @@ enum TennisMatchPresentation {
         let sets = game.tennisSets
         if !sets.isEmpty {
             let won = game.tennisSetsWon
-            parts.append("sets \(won.home) to \(won.away)")
+            parts.append(String(localized: "sets \(won.home) to \(won.away)", comment: "Tennis VoiceOver: sets won, \"sets 1 to 0\""))
             parts.append(sets.map(\.spokenText).joined(separator: ", "))
         }
         if let server = game.tennisServer {
-            parts.append("\(server == .home ? game.strHomeTeam : game.strAwayTeam) serving")
+            parts.append(String(localized: "\(server == .home ? game.strHomeTeam : game.strAwayTeam) serving"))
         }
         if let winner = game.tennisMatchWinner {
             let name = winner == .home ? game.strHomeTeam : game.strAwayTeam
-            let how: String
             switch game.tennisResultMarker {
-            case "w/o": how = " by walkover"
-            case "ret.": how = ", opponent retired"
-            default: how = ""
+            case "w/o": parts.append(String(localized: "\(name) won by walkover"))
+            case "ret.": parts.append(String(localized: "\(name) won, opponent retired"))
+            default: parts.append(String(localized: "\(name) won"))
             }
-            parts.append("\(name) won\(how)")
         }
         return parts
     }

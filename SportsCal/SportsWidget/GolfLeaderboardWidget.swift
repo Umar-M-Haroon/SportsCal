@@ -152,7 +152,7 @@ struct GolfLeaderboardProvider: AppIntentTimelineProvider {
         }
 
         guard let game else {
-            let name = tour.map { "No \($0.leagueName) Event" } ?? "No Tournament"
+            let name = tour.map { String(localized: "No \($0.leagueName) Event") } ?? String(localized: "No Tournament")
             return GolfLeaderboardEntry(date: .now, tournamentName: name, venueName: nil, entries: [], status: nil, progress: nil)
         }
 

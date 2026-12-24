@@ -151,11 +151,11 @@ struct PlayoffBracketContent: View {
     private var note: String? {
         switch bracket.phase {
         case .tbd:
-            return "The field isn't set yet. Teams fill in as they qualify."
+            return String(localized: "The field isn't set yet. Teams fill in as they qualify.")
         case .projected:
             return league == .nfl
-                ? "Seeds if the season ended today. Projected teams are in italics."
-                : "Projected from the latest CFP rankings. Projected teams are in italics."
+                ? String(localized: "Seeds if the season ended today. Projected teams are in italics.")
+                : String(localized: "Projected from the latest CFP rankings. Projected teams are in italics.")
         case .set:
             return league == .ncaaf ? String(localized: "Seeded by the CFP selection committee.") : String(localized: "The field is set.")
         case .live, .complete:
@@ -266,15 +266,15 @@ struct PlayoffBracketContent: View {
 
     static func shortName(_ round: PlayoffBracket.Round) -> String {
         switch round.id {
-        case "conference": return "Conf."
-        case "first-round": return "1st Rd"
-        case "second-round": return "2nd Rd"
-        case "first-four": return "First 4"
-        case "elite-8": return "Elite 8"
-        case "final-four": return "Final 4"
-        case "quarterfinals": return "QF"
-        case "semifinals": return "Semis"
-        case "final": return "Final"
+        case "conference": return String(localized: "Conf.", comment: "Bracket round tab: conference championship round")
+        case "first-round": return String(localized: "1st Rd", comment: "Bracket round tab: first round")
+        case "second-round": return String(localized: "2nd Rd", comment: "Bracket round tab: second round")
+        case "first-four": return String(localized: "First 4", comment: "NCAA tournament round tab")
+        case "elite-8": return String(localized: "Elite 8", comment: "NCAA tournament round tab")
+        case "final-four": return String(localized: "Final 4", comment: "NCAA tournament round tab")
+        case "quarterfinals": return String(localized: "QF", comment: "Bracket round tab: quarterfinals")
+        case "semifinals": return String(localized: "Semis", comment: "Bracket round tab: semifinals")
+        case "final": return String(localized: "bracket.round.final", defaultValue: "Final", comment: "Bracket round tab: the final (not the game status)")
         default: return round.name
         }
     }

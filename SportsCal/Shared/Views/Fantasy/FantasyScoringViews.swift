@@ -43,7 +43,7 @@ struct FantasyScoringPicker: View {
 
                 Section {
                     if settings.hasCustomScoring(for: sport) {
-                        choiceRow(settings.customScoring(for: sport)?.name ?? "My scoring",
+                        choiceRow(settings.customScoring(for: sport)?.name ?? String(localized: "My scoring"),
                                   subtitle: String(localized: "Your own points per stat"),
                                   isSelected: selection == .custom, locked: !settings.isEntitled) {
                             gated { choose(.custom) }
@@ -52,7 +52,7 @@ struct FantasyScoringPicker: View {
                     Button {
                         gated { showEditor = true }
                     } label: {
-                        lockedLabel(settings.hasCustomScoring(for: sport) ? "Edit Custom Scoring…" : "Create Custom Scoring…",
+                        lockedLabel(settings.hasCustomScoring(for: sport) ? String(localized: "Edit Custom Scoring…") : String(localized: "Create Custom Scoring…"),
                                     systemImage: "slider.horizontal.3")
                     }
                 } header: {
@@ -85,8 +85,8 @@ struct FantasyScoringPicker: View {
                     Text("Your leagues")
                 } footer: {
                     Text(settings.isEntitled
-                         ? "Use your Sleeper or ESPN league's scoring, and see your roster under My Team."
-                         : ProFeature.fantasyLeagues.blurb + " Custom scoring and league import need Scoreline Pro.")
+                         ? String(localized: "Use your Sleeper or ESPN league's scoring, and see your roster under My Team.")
+                         : ProFeature.fantasyLeagues.blurb + " " + String(localized: "Custom scoring and league import need Scoreline Pro."))
                 }
             }
             .navigationTitle("Scoring")
@@ -387,7 +387,7 @@ struct FantasyLeagueImportView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(summary.name).foregroundStyle(.primary)
-                                Text([String(summary.season), summary.teamCount.map { "\($0) teams" }]
+                                Text([String(summary.season), summary.teamCount.map { String(localized: "\($0) teams") }]
                                         .compactMap { $0 }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
@@ -410,7 +410,7 @@ struct FantasyLeagueImportView: View {
         run {
             sleeperUser = try await NetworkHandler.fetchSleeperUser(username: name)
         } notFound: {
-            "No Sleeper user named “\(name)”."
+            String(localized: "No Sleeper user named “\(name)”.")
         }
     }
 
@@ -418,7 +418,7 @@ struct FantasyLeagueImportView: View {
         run {
             pending = try await NetworkHandler.fetchSleeperLeague(leagueID: summary.id, userID: userID)
         } notFound: {
-            "Couldn't find that league on Sleeper."
+            String(localized: "Couldn't find that league on Sleeper.")
         }
     }
 
@@ -441,7 +441,7 @@ struct FantasyLeagueImportView: View {
             }
             pending = league
         } notFound: {
-            "There aren't enough games yet this week to draft a demo league."
+            String(localized: "There aren't enough games yet this week to draft a demo league.")
         }
     }
 
@@ -476,7 +476,7 @@ struct FantasyLeagueImportView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(summary.name).foregroundStyle(.primary)
-                                Text([String(summary.season), summary.teamCount.map { "\($0) teams" }]
+                                Text([String(summary.season), summary.teamCount.map { String(localized: "\($0) teams") }]
                                         .compactMap { $0 }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
@@ -534,7 +534,7 @@ struct FantasyLeagueImportView: View {
             var leagues = (try? await NetworkHandler.fetchESPNFantasyLeagues(espnS2: result.espnS2, swid: result.swid)) ?? []
             // Leagues the user opened while signing in, in case the fan API missed them.
             for seen in result.leagueIDsSeen where !leagues.contains(where: { $0.id == seen.id }) {
-                leagues.append(FantasyLeagueSummary(id: seen.id, name: "ESPN League \(seen.id)",
+                leagues.append(FantasyLeagueSummary(id: seen.id, name: String(localized: "ESPN League \(seen.id)"),
                                                     season: seen.season ?? FantasySeason.current()))
             }
             espnLeagues = leagues
@@ -542,7 +542,7 @@ struct FantasyLeagueImportView: View {
                 pending = try await fetchESPN(leagueID: only.id, season: only.season)
             }
         } notFound: {
-            "Couldn't load your ESPN leagues."
+            String(localized: "Couldn't load your ESPN leagues.")
         }
     }
 
@@ -550,7 +550,7 @@ struct FantasyLeagueImportView: View {
         run {
             pending = try await fetchESPN(leagueID: id, season: season)
         } notFound: {
-            "No ESPN league \(id) for the \(String(season)) season."
+            String(localized: "No ESPN league \(id) for the \(String(season)) season.")
         }
     }
 
@@ -579,7 +579,7 @@ struct FantasyLeagueImportView: View {
             } catch let error as NetworkHandler.FantasyError {
                 errorMessage = error.errorDescription
             } catch is DecodingError {
-                errorMessage = "That league came back in a shape we can't read yet."
+                errorMessage = String(localized: "That league came back in a shape we can't read yet.")
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -693,7 +693,7 @@ struct FantasyLeagueDetailView: View {
             }
             settings.upsert(fresh)
         } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? "Couldn't re-sync the league."
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't re-sync the league.")
         }
     }
 }
@@ -776,7 +776,7 @@ extension FantasyLeague {
         for key in pools.keys {
             pools[key]?.sort { scoring.points($0.stats) > scoring.points($1.stats) }
         }
-        let names = [("Your Team", "You"), ("Gridiron Gang", "Sam"),
+        let names = [(String(localized: "Your Team"), String(localized: "You")), ("Gridiron Gang", "Sam"),
                      ("Fourth & Long", "Alex"), ("Hail Mary Heroes", "Jordan")]
         var rosters = Array(repeating: [String](), count: names.count)
         var starters = Array(repeating: [String](), count: names.count)
@@ -795,7 +795,7 @@ extension FantasyLeague {
                  athleteIDs: rosters[i], starterIDs: starters[i])
         }
         return FantasyLeague(id: demoID, provider: .sleeper, providerLeagueID: "demo",
-                             name: "Demo League", season: slate.season, sport: .nfl,
+                             name: String(localized: "Demo League"), season: slate.season, sport: .nfl,
                              scoring: scoring, teams: teams, myTeamID: "1", importedAt: now)
     }
 }

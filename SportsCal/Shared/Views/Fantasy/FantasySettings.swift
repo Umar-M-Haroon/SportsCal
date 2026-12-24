@@ -109,7 +109,7 @@ final class FantasySettings {
         if let custom = customScorings[sport.rawValue] { return custom }
         guard var base = FantasyScoring.defaultScoring(for: sport) else { return nil }
         base.id = Self.customID(for: sport)
-        base.name = "My scoring"
+        base.name = String(localized: "My scoring")
         return base
     }
 

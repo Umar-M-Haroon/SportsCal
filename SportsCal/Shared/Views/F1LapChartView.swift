@@ -139,12 +139,14 @@ struct F1LapChartView: View {
     }
 
     private var accessibilitySummary: String {
-        var parts = ["Lap chart over \(lastLap) laps"]
+        var parts = [String(localized: "Lap chart over \(lastLap) laps")]
         for period in detail.neutralizations {
-            parts.append("\(period.kind == .safetyCar ? "safety car" : "virtual safety car") laps \(period.startLap) to \(period.endLap)")
+            parts.append(period.kind == .safetyCar
+                ? String(localized: "safety car, laps \(period.startLap) to \(period.endLap)")
+                : String(localized: "virtual safety car, laps \(period.startLap) to \(period.endLap)"))
         }
         if !detail.redFlagLaps.isEmpty {
-            parts.append("red flag on lap \(detail.redFlagLaps.map(String.init).joined(separator: ", "))")
+            parts.append(String(localized: "red flag on lap \(detail.redFlagLaps.map(String.init).joined(separator: ", "))"))
         }
         let movers = lines.compactMap { line -> (String, Int)? in
             guard let start = line.positions.first, let end = line.positions.last, line.positions.count == lastLap + 1 else { return nil }
@@ -164,9 +166,9 @@ struct F1LapChartView: View {
         let hasVSC = detail.neutralizations.contains { $0.kind == .virtualSafetyCar }
         if hasSC || hasVSC || !detail.redFlagLaps.isEmpty {
             HStack(spacing: 12) {
-                if hasSC { swatch(Color.yellow.opacity(0.22), "Safety car") }
-                if hasVSC { swatch(Color.yellow.opacity(0.12), "Virtual SC") }
-                if !detail.redFlagLaps.isEmpty { swatch(.red, "Red flag") }
+                if hasSC { swatch(Color.yellow.opacity(0.22), String(localized: "Safety car")) }
+                if hasVSC { swatch(Color.yellow.opacity(0.12), String(localized: "Virtual SC")) }
+                if !detail.redFlagLaps.isEmpty { swatch(.red, String(localized: "Red flag")) }
             }
             .font(.caption2)
             .foregroundStyle(.secondary)

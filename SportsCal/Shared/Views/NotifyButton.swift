@@ -32,6 +32,15 @@ struct NotifyButton: View {
         return game.upcomingSessions().filter { $0.reminderKey != headlineKey }
     }
 
+    /// "When the race starts" / "… sprint …" / "… session …", one key each.
+    private var raceStartLabel: String {
+        switch game.headlineSession?.sessionType.lowercased() {
+        case "sr", "sprint": return String(localized: "When the sprint starts")
+        case "race", "r", nil: return String(localized: "When the race starts")
+        default: return String(localized: "When the session starts")
+        }
+    }
+
     var body: some View {
         Menu {
             // Game Starting Now option
@@ -39,7 +48,7 @@ struct NotifyButton: View {
                 scheduleNotification(duration: .gameStarting)
             } label: {
                 HStack {
-                    Text(game.isRace ? "When the \((game.headlineSession?.shortName ?? "race").lowercased()) starts" : "When game starts")
+                    Text(game.isRace ? raceStartLabel : String(localized: "When game starts"))
                     if scheduledNotifications.contains(.gameStarting) {
                         Image(systemName: "checkmark")
                     } else if isGated(.gameStarting) {
@@ -55,7 +64,7 @@ struct NotifyButton: View {
                 scheduleNotification(duration: .thirtyMinutes)
             } label: {
                 HStack {
-                    Text("\(NotificationDuration.thirtyMinutes.rawValue) before")
+                    Text("30 minutes before")
                     if scheduledNotifications.contains(.thirtyMinutes) {
                         Image(systemName: "checkmark")
                     } else if isGated(.thirtyMinutes) {
@@ -69,7 +78,7 @@ struct NotifyButton: View {
                 scheduleNotification(duration: .oneHour)
             } label: {
                 HStack {
-                    Text("\(NotificationDuration.oneHour.rawValue) before")
+                    Text("1 hour before")
                     if scheduledNotifications.contains(.oneHour) {
                         Image(systemName: "checkmark")
                     } else if isGated(.oneHour) {
@@ -83,7 +92,7 @@ struct NotifyButton: View {
                 scheduleNotification(duration: .twoHour)
             } label: {
                 HStack {
-                    Text("\(NotificationDuration.twoHour.rawValue) before")
+                    Text("2 hours before")
                     if scheduledNotifications.contains(.twoHour) {
                         Image(systemName: "checkmark")
                     } else if isGated(.twoHour) {

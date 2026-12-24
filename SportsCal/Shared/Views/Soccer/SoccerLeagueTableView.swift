@@ -208,7 +208,7 @@ struct SoccerLeagueTableView: View {
     }
 
     private func accessibilityLabel(_ row: SoccerTableRow) -> String {
-        var parts = ["\(row.rank). \(row.teamName)", "\(row.points) points", "played \(row.played)",
+        var parts = ["\(row.rank). \(row.teamName)", String(localized: "\(row.points) points"), String(localized: "played \(row.played)"),
                      String(localized: "goal difference \(row.goalDifference)")]
         if let zone = row.zone { parts.append(zone.description) }
         if !row.form.isEmpty {

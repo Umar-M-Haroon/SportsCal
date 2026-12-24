@@ -55,7 +55,7 @@ final class GameDetailSectionsModel {
         }
         guard let leagueID else {
             standingsLoading = false
-            standingsErrorMessage = "League information missing for this game"
+            standingsErrorMessage = String(localized: "League information missing for this game")
             return
         }
         do {
@@ -67,15 +67,15 @@ final class GameDetailSectionsModel {
             standingsLoading = false
             switch urlError.code {
             case .notConnectedToInternet, .networkConnectionLost:
-                standingsErrorMessage = "No internet connection"
+                standingsErrorMessage = String(localized: "No internet connection")
             case .timedOut:
-                standingsErrorMessage = "Request timed out"
+                standingsErrorMessage = String(localized: "Request timed out")
             default:
-                standingsErrorMessage = "Unable to load standings"
+                standingsErrorMessage = String(localized: "Unable to load standings")
             }
         } catch {
             standingsLoading = false
-            standingsErrorMessage = "Unable to load standings"
+            standingsErrorMessage = String(localized: "Unable to load standings")
         }
     }
 
@@ -338,8 +338,8 @@ struct GameDetailView: View {
         .accessibilityLabel([
             SeededName.spoken(name, seed: seed, isRank: game.isCollegeFootball),
             record,
-            hasBall ? "has the ball" : nil,
-            redCards > 0 ? (redCards == 1 ? "1 red card" : "\(redCards) red cards") : nil
+            hasBall ? String(localized: "has the ball") : nil,
+            redCards > 0 ? String(localized: "\(redCards) red cards") : nil
         ].compactMap { $0 }.joined(separator: ", "))
     }
 
@@ -492,8 +492,8 @@ struct GameDetailView: View {
     /// "Week 8", "Game 2 of a doubleheader", "Game 2 of 3 · PHI leads series 1-0".
     private var gameContextLine: [String] {
         var parts: [String] = []
-        if let week = game.footballWeek { parts.append("Week \(week)") }
-        if let number = game.doubleheaderGame { parts.append("Game \(number) of a doubleheader") }
+        if let week = game.footballWeek { parts.append(String(localized: "Week \(week)")) }
+        if let number = game.doubleheaderGame { parts.append(String(localized: "Game \(number) of a doubleheader")) }
         if game.playoff == nil, let series = sectionsModel.series { parts.append(series.displayText) }
         return parts
     }
@@ -963,16 +963,18 @@ struct GameDetailSections: View {
                                             homeTotal: Double, awayTotal: Double) -> String {
         func line(_ name: String, _ scores: [Double], _ total: Double, hits: Int?, errors: Int?) -> String {
             let periods = zip(labels, scores).map { "\($0) \(formatLinescoreValue($1))" }
-            var totals = [showsHitsAndErrors ? "\(formatLinescoreValue(total)) runs" : "total \(formatLinescoreValue(total))"]
+            var totals = [showsHitsAndErrors
+                ? String(localized: "\(Int(total)) runs")
+                : String(localized: "total \(formatLinescoreValue(total))")]
             if showsHitsAndErrors {
-                if let hits { totals.append("\(hits) hits") }
-                if let errors { totals.append("\(errors) errors") }
+                if let hits { totals.append(String(localized: "\(hits) hits")) }
+                if let errors { totals.append(String(localized: "\(errors) errors")) }
             }
             return "\(name): " + (periods + totals).joined(separator: ", ")
         }
         let awayName = awayTeam.strTeam ?? game.strAwayTeam
         let homeName = homeTeam.strTeam ?? game.strHomeTeam
-        return "Box score. " + line(awayName, away, awayTotal, hits: game.awayHits, errors: game.awayErrors)
+        return String(localized: "Box score.") + " " + line(awayName, away, awayTotal, hits: game.awayHits, errors: game.awayErrors)
             + ". " + line(homeName, home, homeTotal, hits: game.homeHits, errors: game.homeErrors)
     }
 

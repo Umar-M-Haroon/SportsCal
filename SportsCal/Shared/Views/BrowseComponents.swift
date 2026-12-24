@@ -309,6 +309,16 @@ struct PreviewGroupSection<Item: Identifiable, Row: View, Header: View>: View {
     let preview: Int
     /// "races", "tournaments" — finishes "Show 12 races" on a collapsed group.
     let noun: String
+
+    /// "Show 12 races": one plural-aware key per noun (callers pass "tournaments" or "races").
+    private var showCountLabel: String {
+        let n = items.count
+        switch noun {
+        case "races": return String(localized: "Show \(n) races")
+        case "tournaments": return String(localized: "Show \(n) tournaments")
+        default: return String(localized: "Show all \(n)")
+        }
+    }
     @Binding var isExpanded: Bool
     @ViewBuilder let header: () -> Header
     @ViewBuilder let row: (Item) -> Row
@@ -322,7 +332,7 @@ struct PreviewGroupSection<Item: Identifiable, Row: View, Header: View>: View {
                     withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
                 } label: {
                     Text(isExpanded ? String(localized: "Show fewer")
-                         : (preview == 0 ? "Show \(items.count) \(noun)" : "Show all \(items.count)"))
+                         : (preview == 0 ? showCountLabel : String(localized: "Show all \(items.count)")))
                         .font(.subheadline)
                 }
             }

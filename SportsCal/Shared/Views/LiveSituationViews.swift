@@ -193,7 +193,7 @@ extension GameSituation {
     var fieldPositionText: String? {
         guard let text = downDistanceText, let range = text.range(of: " at ") else { return nil }
         let spot = text[range.upperBound...].trimmingCharacters(in: .whitespaces)
-        return spot.isEmpty ? nil : "at \(spot)"
+        return spot.isEmpty ? nil : String(localized: "at \(spot)")
     }
 
     /// Baseball, between half-innings: the side batting next ("Mid 5th" → home).
@@ -218,9 +218,9 @@ extension GameSituation {
                 parts.append(BaseDiamond.accessibilityText(first: onFirst == true, second: onSecond == true, third: onThird == true))
             }
         } else if sport == .nfl, hasFootballState {
-            if let side = possession { parts.append("\(name(side)) ball") }
+            if let side = possession { parts.append(String(localized: "\(name(side)) ball")) }
             if let text = downDistanceText ?? shortDownDistanceText { parts.append(text) }
-            if isRedZone == true { parts.append("red zone") }
+            if isRedZone == true { parts.append(String(localized: "red zone")) }
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
@@ -367,7 +367,7 @@ struct HoopsHockeyStateLine: View {
                 .accessibilityLabel("\(name(side)) ball")
             }
             if let side = situation.runSide, let points = situation.runPoints {
-                SituationChip(text: "\(points)-0 run · \(name(side))", color: .orange)
+                SituationChip(text: String(localized: "\(points)-0 run · \(name(side))"), color: .orange)
                     .accessibilityLabel("\(name(side)) on a \(points) to nothing run")
             }
             ForEach(bonusSides, id: \.self) { side in
@@ -386,9 +386,9 @@ struct HoopsHockeyStateLine: View {
     }
 
     static func powerPlayAccessibility(team: String, situation: GameSituation) -> String {
-        var text = "\(team) power play"
+        var text = String(localized: "\(team) power play")
         if let strength = situation.strengthText { text += ", \(strength)" }
-        if let clock = situation.powerPlayClockText { text += ", \(clock) left" }
+        if let clock = situation.powerPlayClockText { text += ", " + String(localized: "\(clock) left") }
         return text
     }
 }

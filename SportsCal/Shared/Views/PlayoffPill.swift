@@ -66,8 +66,8 @@ struct PlayoffPill: View {
     ) -> String? {
         guard let home = playoff.homeWins, let away = playoff.awayWins else { return nil }
         if home == 0 && away == 0 { return nil } // Game 1 — show nothing here
-        if home == away { return "Tied \(home)-\(away)" }
-        let leader = home > away ? (homeShort ?? "Home") : (awayShort ?? "Away")
+        if home == away { return String(localized: "Tied \(home)-\(away)", comment: "Playoff series tied, \"Tied 2-2\"") }
+        let leader = home > away ? (homeShort ?? String(localized: "Home")) : (awayShort ?? String(localized: "Away"))
         let hi = max(home, away)
         let lo = min(home, away)
         return "\(leader) \(hi)-\(lo)"
@@ -78,16 +78,16 @@ struct PlayoffPill: View {
         guard let raw = title?.trimmingCharacters(in: .whitespacesAndNewlines),
               !raw.isEmpty else { return nil }
         let lowered = raw.lowercased()
-        if lowered.contains("conference final") { return "Conf. Finals" }
-        if lowered.contains("conference semifinal") { return "Conf. Semis" }
-        if lowered.contains("conference quarterfinal") { return "Conf. QF" }
-        if lowered.contains("division final") { return "Div. Finals" }
-        if lowered.contains("division series") { return "Div. Series" }
-        if lowered.contains("championship series") { return "Championship" }
-        if lowered.contains("wild card") { return "Wild Card" }
-        if lowered.contains("first round") { return "1st Round" }
-        if lowered.contains("second round") { return "2nd Round" }
-        if lowered.contains("semifinal") { return "Semifinals" }
+        if lowered.contains("conference final") { return String(localized: "Conf. Finals") }
+        if lowered.contains("conference semifinal") { return String(localized: "Conf. Semis") }
+        if lowered.contains("conference quarterfinal") { return String(localized: "Conf. QF") }
+        if lowered.contains("division final") { return String(localized: "Div. Finals") }
+        if lowered.contains("division series") { return String(localized: "Div. Series") }
+        if lowered.contains("championship series") { return String(localized: "Championship") }
+        if lowered.contains("wild card") { return String(localized: "Wild Card") }
+        if lowered.contains("first round") { return String(localized: "1st Round") }
+        if lowered.contains("second round") { return String(localized: "2nd Round") }
+        if lowered.contains("semifinal") { return String(localized: "Semifinals") }
         if lowered.contains("super bowl") { return "Super Bowl" }
         if lowered.contains("nba finals") || lowered.contains("stanley cup final") || lowered == "world series" || lowered.hasSuffix(" finals") {
             return String(localized: "Finals")

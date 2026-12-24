@@ -29,7 +29,7 @@ enum GameRowAccessibility {
     ) -> String {
         let base = baseLabel(game: game, awayName: awayName, homeName: homeName,
                              awayScore: awayScore, homeScore: homeScore, isLive: isLive, now: now)
-        let labeled = game.isPreseason ? "\(base), preseason" : base
+        let labeled = game.isPreseason ? String(localized: "\(base), preseason") : base
         let context = hoopsHockeyContext(game: game, awayName: awayName, homeName: homeName, isLive: isLive)
         return ([labeled] + context).joined(separator: ", ")
     }
@@ -44,7 +44,7 @@ enum GameRowAccessibility {
             parts.append(series)
         }
         func team(_ name: String, seed: Int?, record: String?) -> String? {
-            let bits = [seed.map { "seed \($0)" }, record.map { "record \($0)" }].compactMap { $0 }
+            let bits = [seed.map { String(localized: "seed \($0)") }, record.map { String(localized: "record \($0)") }].compactMap { $0 }
             return bits.isEmpty ? nil : "\(name) \(bits.joined(separator: ", "))"
         }
         // Records are part of what a scheduled or live row shows; finals already say who won.
@@ -92,10 +92,10 @@ enum GameRowAccessibility {
             // The row's diamond and field strip are folded into this one label, so
             // say what they show: outs and runners, the ball and the spot.
             let situation = game.situation?.accessibilityPhrase(sport: game.sportType, homeName: homeName, awayName: awayName)
-            return ["Live", score ?? matchup, status, situation, decision].compactMap { $0 }.joined(separator: ", ")
+            return [String(localized: "Live"), score ?? matchup, status, situation, decision].compactMap { $0 }.joined(separator: ", ")
         }
         if game.isFinalStatus {
-            return ["\(score ?? matchup), \(status?.lowercased() ?? "final")", decision].compactMap { $0 }.joined(separator: ", ")
+            return ["\(score ?? matchup), \(status?.lowercased() ?? String(localized: "final"))", decision].compactMap { $0 }.joined(separator: ", ")
         }
         // Not started yet: the kickoff time is what matters.
         if let date = game.standardDate, date > now {
@@ -116,7 +116,7 @@ enum GameRowAccessibility {
             if text.hasPrefix("Mid ") { status = "Middle " + text.dropFirst(4) }
         }
         guard let number = game.doubleheaderGame else { return status }
-        return [status, "game \(number) of a doubleheader"].compactMap { $0 }.joined(separator: ", ")
+        return [status, String(localized: "game \(number) of a doubleheader")].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// "7:30 PM" today, "Oct 5, 2026 at 7:30 PM" on other days.
@@ -478,7 +478,7 @@ struct SoccerScorerLine: View {
     /// "Arsenal goals: Saka 12', 67'. Chelsea goals: Palmer 60'", for a row's VoiceOver
     /// label. The names are the sides in display order.
     func spoken(firstName: String, secondName: String) -> String {
-        [first.map { "\(firstName) goals: \($0)" }, second.map { "\(secondName) goals: \($0)" }]
+        [first.map { String(localized: "\(firstName) goals: \($0)") }, second.map { String(localized: "\(secondName) goals: \($0)") }]
             .compactMap { $0 }.joined(separator: ". ")
     }
 }

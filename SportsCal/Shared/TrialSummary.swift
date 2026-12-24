@@ -159,16 +159,15 @@ enum TrialSummaryPolicy {
         let products = await SubscriptionManager.shared.purchases.products([productIdentifier])
         guard let product = products.first else { return nil }
         guard let period = product.subscriptionPeriod else { return product.localizedPriceString }
-        let unit: String
+        let price = product.localizedPriceString
+        let count = period.value
         switch period.unit {
-        case .day: unit = "day"
-        case .week: unit = "week"
-        case .month: unit = "month"
-        case .year: unit = "year"
-        @unknown default: return product.localizedPriceString
+        case .day: return count == 1 ? String(localized: "\(price)/day") : String(localized: "\(price) every \(count) days")
+        case .week: return count == 1 ? String(localized: "\(price)/week") : String(localized: "\(price) every \(count) weeks")
+        case .month: return count == 1 ? String(localized: "\(price)/month") : String(localized: "\(price) every \(count) months")
+        case .year: return count == 1 ? String(localized: "\(price)/year") : String(localized: "\(price) every \(count) years")
+        @unknown default: return price
         }
-        let per = period.value == 1 ? unit : "\(period.value) \(unit)s"
-        return "\(product.localizedPriceString)/\(per)"
     }
 }
 
@@ -253,13 +252,13 @@ struct TrialSummarySheet: View {
                     .font(.body)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    row("bell.badge", summary.alerts, one: "alert delivered", many: "alerts delivered")
-                    row("alarm", summary.reminders, one: "game reminder set", many: "game reminders set")
+                    row("bell.badge", summary.alerts, "**\(summary.alerts)** alerts delivered")
+                    row("alarm", summary.reminders, "**\(summary.reminders)** game reminders set")
                     #if os(iOS)
                     row("platter.filled.top.iphone", summary.liveActivities,
-                        one: "Live Activity on your Lock Screen", many: "Live Activities on your Lock Screen")
+                        "**\(summary.liveActivities)** Live Activities on your Lock Screen")
                     #endif
-                    row("paintpalette", summary.themes, one: "theme tried", many: "themes tried")
+                    row("paintpalette", summary.themes, "**\(summary.themes)** themes tried")
                 }
                 Text("Counted on this device only. Alerts cleared before you next opened Scoreline aren't included.")
                     .font(.caption)
@@ -294,19 +293,19 @@ struct TrialSummarySheet: View {
     private var renewalText: String {
         let end = summary.trial.endDate.formatted(.dateTime.weekday(.wide).month(.wide).day())
         guard summary.trial.willRenew else {
-            return "Your free trial ends on \(end). Renewal is off, so you won't be charged."
+            return String(localized: "Your free trial ends on \(end). Renewal is off, so you won't be charged.")
         }
         if let price = summary.renewalPrice {
-            return "Your free trial ends on \(end). Unless you cancel before then, Pro renews at \(price), charged to your Apple Account."
+            return String(localized: "Your free trial ends on \(end). Unless you cancel before then, Pro renews at \(price), charged to your Apple Account.")
         }
-        return "Your free trial ends on \(end). Unless you cancel before then, Pro renews at your plan's price, charged to your Apple Account."
+        return String(localized: "Your free trial ends on \(end). Unless you cancel before then, Pro renews at your plan's price, charged to your Apple Account.")
     }
 
     @ViewBuilder
-    private func row(_ symbol: String, _ count: Int, one: String, many: String) -> some View {
+    private func row(_ symbol: String, _ count: Int, _ text: LocalizedStringKey) -> some View {
         if count > 0 {
             Label {
-                Text("**\(count)** \(count == 1 ? one : many)")
+                Text(text)
             } icon: {
                 Image(systemName: symbol)
                     .foregroundStyle(Color.accentColor)

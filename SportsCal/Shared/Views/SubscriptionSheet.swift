@@ -372,7 +372,7 @@ struct ProPaywallView: View {
                         .monospacedDigit()
                     Text(freeTrialText(for: package) == nil
                          ? periodLabel(for: package)
-                         : "\(periodLabel(for: package)) after trial")
+                         : String(localized: "\(periodLabel(for: package)) after trial"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -454,20 +454,23 @@ struct ProPaywallView: View {
 
     private func periodLabel(for package: Package) -> String {
         switch package.packageType {
-        case .lifetime: return "once"
+        case .lifetime: return String(localized: "once")
         case .annual: return String(localized: "per year")
         case .monthly: return String(localized: "per month")
         case .weekly: return String(localized: "per week")
-        default: return package.storeProduct.subscriptionPeriod.map { "per \($0.value) \(unitName($0.unit))" } ?? ""
+        default: return package.storeProduct.subscriptionPeriod.map(Self.everyLabel) ?? ""
         }
     }
 
-    private func unitName(_ unit: SubscriptionPeriod.Unit) -> String {
-        switch unit {
-        case .day: return "days"
-        case .week: return "weeks"
-        case .month: return "months"
-        case .year: return "years"
+    /// "per 3 months" for plans without a named period. One plural-aware key per
+    /// unit, so no language has English unit words assembled into it.
+    private static func everyLabel(_ period: SubscriptionPeriod) -> String {
+        let n = period.value
+        switch period.unit {
+        case .day: return String(localized: "per \(n) days")
+        case .week: return String(localized: "per \(n) weeks")
+        case .month: return String(localized: "per \(n) months")
+        case .year: return String(localized: "per \(n) years")
         @unknown default: return ""
         }
     }
@@ -505,16 +508,14 @@ struct ProPaywallView: View {
         guard trialEligibleIDs.contains(package.identifier),
               let intro = package.storeProduct.introductoryDiscount,
               intro.paymentMode == .freeTrial else { return nil }
-        let period = intro.subscriptionPeriod
-        let unit: String
-        switch period.unit {
-        case .day: unit = period.value == 1 ? "day" : "days"
-        case .week: unit = period.value == 1 ? "week" : "weeks"
-        case .month: unit = period.value == 1 ? "month" : "months"
-        case .year: unit = period.value == 1 ? "year" : "years"
+        let n = intro.subscriptionPeriod.value
+        switch intro.subscriptionPeriod.unit {
+        case .day: return String(localized: "\(n) days free")
+        case .week: return String(localized: "\(n) weeks free")
+        case .month: return String(localized: "\(n) months free")
+        case .year: return String(localized: "\(n) years free")
         @unknown default: return nil
         }
-        return "\(period.value) \(unit) free"
     }
 
     /// When a free trial started now would end (and the first charge land).
@@ -533,20 +534,20 @@ struct ProPaywallView: View {
 
     private var ctaTitle: String {
         guard let selected else { return String(localized: "Continue") }
-        if freeTrialText(for: selected) != nil { return "Start Free Trial" }
+        if freeTrialText(for: selected) != nil { return String(localized: "Start Free Trial") }
         return selected.packageType == .lifetime ? String(localized: "Unlock Pro Forever") : String(localized: "Subscribe")
     }
 
     private var renewalDisclosure: String {
         if selected?.packageType == .lifetime {
-            return "One-time purchase. No subscription."
+            return String(localized: "One-time purchase. No subscription.")
         }
         if let selected, let trial = freeTrialText(for: selected),
            let firstCharge = trialEndDate(for: selected) {
             let date = firstCharge.formatted(.dateTime.month(.wide).day().year())
-            return "\(trial.capitalizedFirst). Then \(selected.storeProduct.localizedPriceString) \(periodLabel(for: selected)), first charged on \(date) to your Apple Account unless you cancel at least 24 hours before the trial ends. Renews automatically until cancelled in App Store settings."
+            return String(localized: "\(trial.capitalizedFirst). Then \(selected.storeProduct.localizedPriceString) \(periodLabel(for: selected)), first charged on \(date) to your Apple Account unless you cancel at least 24 hours before the trial ends. Renews automatically until cancelled in App Store settings.")
         }
-        return "Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period. Manage them in App Store settings."
+        return String(localized: "Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period. Manage them in App Store settings.")
     }
 
     // MARK: Actions
@@ -630,7 +631,7 @@ struct ProPaywallView: View {
             applyChosenStyle()
             onFinish()
         } else {
-            message = "No active Scoreline Pro purchase was found for this Apple Account."
+            message = String(localized: "No active Scoreline Pro purchase was found for this Apple Account.")
         }
     }
 }
@@ -750,8 +751,8 @@ struct LiveActivityStyleShowcase: View {
                 .padding(.vertical, 2)
             }
             .scrollClipDisabled()
-            Text(selection.map { "\($0.displayName) goes on your Lock Screen with Pro." }
-                 ?? "Tap a style to use it with Pro.")
+            Text(selection.map { String(localized: "\($0.displayName) goes on your Lock Screen with Pro.") }
+                 ?? String(localized: "Tap a style to use it with Pro."))
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.75))
                 .padding(.horizontal, 20)

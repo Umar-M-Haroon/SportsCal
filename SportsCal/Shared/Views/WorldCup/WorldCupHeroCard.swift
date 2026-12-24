@@ -79,15 +79,21 @@ private func wcCode(_ team: Team?, fallback: String) -> String {
     return String(name.prefix(3)).uppercased()
 }
 
-private func wcCountdown(to date: Date?) -> String? {
+/// "2h 5m" until kickoff; nil once it has passed.
+private func wcCountdownDuration(to date: Date?) -> String? {
     guard let date else { return nil }
     let interval = date.timeIntervalSinceNow
     guard interval > 0 else { return nil }
     let hrs = Int(interval) / 3600
     let mins = (Int(interval) % 3600) / 60
-    if hrs >= 24 { return "in \(hrs / 24)d \(hrs % 24)h" }
-    if hrs > 0 { return "in \(hrs)h \(mins)m" }
-    return "in \(mins)m"
+    if hrs >= 24 { return String(localized: "\(hrs / 24)d \(hrs % 24)h", comment: "Countdown: days and hours, \"2d 5h\"") }
+    if hrs > 0 { return String(localized: "\(hrs)h \(mins)m", comment: "Countdown: hours and minutes, \"2h 5m\"") }
+    return String(localized: "\(mins)m", comment: "Countdown: minutes, \"45m\"")
+}
+
+/// "in 2h 5m".
+private func wcCountdown(to date: Date?) -> String? {
+    wcCountdownDuration(to: date).map { String(localized: "in \($0)", comment: "Countdown to kickoff, \"in 2h 5m\"") }
 }
 
 /// Cached once — a `DateFormatter` is expensive to allocate, and `wcKickoff` is
@@ -259,25 +265,25 @@ struct WorldCupHeroCard: View {
 
         let marqueeCaption: (text: String, live: Bool)?
         if live.count > 1 {
-            marqueeCaption = ("Live now · \(live.count) matches", true)
+            marqueeCaption = (String(localized: "Live now · \(live.count) matches"), true)
         } else if live.count == 1 {
-            marqueeCaption = ("Featured · live now", true)
+            marqueeCaption = (String(localized: "Featured · live now"), true)
         } else if let m = marquee, wcState(m.game) == .pre {
             marqueeCaption = wcCountdown(to: m.game.standardDate)
-                .map { ("Next match · \($0)", false) } ?? ("Next match", false)
+                .map { (String(localized: "Next match · \($0)"), false) } ?? (String(localized: "Next match"), false)
         } else if !finals.isEmpty {
-            marqueeCaption = ("Matchday complete", false)
+            marqueeCaption = (String(localized: "Matchday complete"), false)
         } else {
             marqueeCaption = nil
         }
 
         let tickerCaption: String
         if !calendar.isDateInToday(date) {
-            tickerCaption = "Fixtures · group stage"
+            tickerCaption = String(localized: "Fixtures · group stage")
         } else if ticker.contains(where: { wcState($0.game) == .pre }) {
-            tickerCaption = "Later today · group stage"
+            tickerCaption = String(localized: "Later today · group stage")
         } else {
-            tickerCaption = "Today · results"
+            tickerCaption = String(localized: "Today · results")
         }
 
         return HeroContent(
@@ -311,7 +317,7 @@ struct WorldCupHeroCard: View {
                 }
 
                 if !data.alsoLive.isEmpty {
-                    WCRailCaption(text: "Also live · tap to feature", live: true)
+                    WCRailCaption(text: String(localized: "Also live · tap to feature"), live: true)
                         .padding(.horizontal, .appSpace4)
                         .padding(.top, .appSpace3)
                     VStack(spacing: 0) {
@@ -562,7 +568,7 @@ struct WorldCupHeroCard: View {
     @ViewBuilder
     private func standingsRail(dayIsEmpty: Bool) -> some View {
         if !standings.groups.isEmpty {
-            WCRailCaption(text: "Group stage · standings")
+            WCRailCaption(text: String(localized: "Group stage · standings"))
                 .padding(.horizontal, .appSpace4)
                 .padding(.top, .appSpace3)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -845,7 +851,7 @@ private struct WCFixtureRow: View {
                 .tracking(1)
                 .foregroundStyle(Color.appInkFaint)
         case .pre:
-            Text(wcCountdown(to: game.standardDate)?.replacingOccurrences(of: "in ", with: "") ?? "")
+            Text(wcCountdownDuration(to: game.standardDate) ?? "")
                 .font(.appFootnote)
                 .foregroundStyle(Color.appInkFaint)
                 .lineLimit(1)

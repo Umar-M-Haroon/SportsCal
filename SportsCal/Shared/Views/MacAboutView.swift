@@ -36,7 +36,7 @@ struct MacAboutView: View {
     private var versionString: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
-        return "Version \(version) (\(build))"
+        return String(localized: "Version \(version) (\(build))")
     }
 
     var body: some View {
@@ -152,10 +152,10 @@ struct MacAboutView: View {
         }
         if let expiry = pro.expirationDate {
             let date = expiry.formatted(date: .abbreviated, time: .omitted)
-            planStatus = pro.willRenew ? "Renews \(date)" : "Ends \(date)"
+            planStatus = pro.willRenew ? String(localized: "Renews \(date)") : String(localized: "Ends \(date)")
             managementURL = info.managementURL ?? Self.subscriptionsURL
         } else {
-            planStatus = "Lifetime"
+            planStatus = String(localized: "Lifetime")
             managementURL = nil
         }
     }
@@ -166,8 +166,8 @@ struct MacAboutView: View {
         Task {
             let restored = await SubscriptionManager.shared.restorePurchases()
             restoreMessage = restored
-                ? "Your purchases have been restored."
-                : "No previous purchases were found."
+                ? String(localized: "Your purchases have been restored.")
+                : String(localized: "No previous purchases were found.")
             isRestoring = false
         }
     }

@@ -95,7 +95,7 @@ struct BracketShareCardModel {
     var title: String { bracket.title }
 
     /// "2025 season" — ESPN's season year, which the January games belong to.
-    var seasonText: String { "\(String(bracket.season)) season" }
+    var seasonText: String { String(localized: "\(String(bracket.season)) season") }
 
     /// The round being played or up next ("Divisional"), or the champion.
     var statusText: String {
@@ -107,7 +107,7 @@ struct BracketShareCardModel {
             let index = bracket.currentRoundIndex
             guard bracket.rounds.indices.contains(index) else { return "" }
             let round = Self.roundPhrase(bracket.rounds[index].name)
-            return bracket.phase == .live ? "\(round) · Live" : round
+            return bracket.phase == .live ? String(localized: "\(round) · Live") : round
         }
     }
 
@@ -126,8 +126,8 @@ struct BracketShareCardModel {
         guard let best else { return nil }
         let name = best.team.shortName
         let roundName = bracket.rounds[best.round].name
-        if bracket.champion?.id == best.team.id { return "\(name) · Champions" }
-        if best.matchup.isBye { return "\(name) · First-round bye" }
+        if bracket.champion?.id == best.team.id { return String(localized: "\(name) · Champions") }
+        if best.matchup.isBye { return String(localized: "\(name) · First-round bye") }
         let lost = best.matchup.state == .final && best.matchup.advancing.map { $0.id != best.team.id } == true
         if lost {
             let isTitleGame = best.round == bracket.rounds.count - 1
@@ -142,7 +142,7 @@ struct BracketShareCardModel {
         if ["sweet 16", "elite eight", "final four", "first four"].contains(lower) { return name }
         if lower.hasSuffix("round") || lower.hasSuffix("s") || lower.contains("bowl")
             || lower.contains("championship") || lower == "conference" {
-            return lower == "conference" ? "Conference Championship" : name
+            return lower == "conference" ? String(localized: "Conference Championship") : name
         }
         return String(localized: "\(name) Round")
     }
