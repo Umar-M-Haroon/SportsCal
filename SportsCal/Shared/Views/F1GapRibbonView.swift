@@ -312,7 +312,7 @@ struct F1GapRibbonView: View {
         switch row.gap {
         case .leader: parts.append(isTimedLapSession ? "fastest" : "leader")
         case .time(let s): parts.append(String(format: String(localized: "%.3f seconds behind"), s))
-        case .laps(let n): parts.append("\(n) lap\(n == 1 ? "" : "s") down")
+        case .laps(let n): parts.append(String(localized: "\(n) laps down"))
         case .out: parts.append(row.entry.gap ?? String(localized: "not classified"))
         case .missing: parts.append(String(localized: "no time"))
         }

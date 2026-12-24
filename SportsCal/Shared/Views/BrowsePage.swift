@@ -234,13 +234,14 @@ struct BrowsePage: View {
             // Every game dated today, finished ones included — what the sport's page lists.
             let today = todayCounts[sport] ?? 0
             let laterToday = laterTodayCounts[sport] ?? 0
-            let noun = sport.isEventSport ? "event" : "game"
             if live > 0 {
                 // Tennis counts matches and golf events while their pages list tournaments, so name the unit.
-                let unit = sport == .tennis ? (live == 1 ? " match" : " matches") : sport == .golf ? (live == 1 ? " event" : " events") : ""
-                result[sport] = "\(live) live\(unit)" + (laterToday > 0 ? " · \(laterToday) more today" : "")
+                let liveText = sport == .tennis ? String(localized: "\(live) live matches")
+                    : sport == .golf ? String(localized: "\(live) live events")
+                    : String(localized: "\(live) live")
+                result[sport] = liveText + (laterToday > 0 ? " · " + String(localized: "\(laterToday) more today") : "")
             } else if today > 0 {
-                result[sport] = "\(today) \(noun)\(today == 1 ? "" : "s") today"
+                result[sport] = sport.isEventSport ? String(localized: "\(today) events today") : String(localized: "\(today) games today")
             } else if let game = next[sport], let start = game.standardDate {
                 // Golf's day markers shifted onto the real day, as the golf page shows them.
                 // A race weekend reads as race day, the date it was picked by, not FP1.

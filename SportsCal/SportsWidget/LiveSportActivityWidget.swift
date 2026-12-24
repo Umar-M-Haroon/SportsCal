@@ -689,8 +689,8 @@ private struct ActivitySide {
     /// "Arsenal 2, 1 red card", for VoiceOver.
     var spoken: String {
         var parts = ["\(name) \(score)"]
-        if redCards > 0 { parts.append(redCards == 1 ? "1 red card" : "\(redCards) red cards") }
-        if let timeouts { parts.append("\(timeouts) timeout\(timeouts == 1 ? "" : "s") left") }
+        if redCards > 0 { parts.append(String(localized: "\(redCards) red cards")) }
+        if let timeouts { parts.append(String(localized: "\(timeouts) timeouts left")) }
         return parts.joined(separator: ", ")
     }
 }

@@ -732,7 +732,7 @@ struct TournamentDetailView: View {
             HStack(spacing: 4) {
                 Color.clear.frame(width: positionWidth + headshotSize + 20) // align under name
                 if holesInOne > 0 {
-                    Text("\(holesInOne) hole-in-one\(holesInOne > 1 ? "s" : "")")
+                    Text("\(holesInOne) holes-in-one")
                         .foregroundColor(.yellow)
                         .fontWeight(.bold)
                     Text("·").foregroundColor(.secondary)

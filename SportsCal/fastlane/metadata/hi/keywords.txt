@@ -1,1 +1,1 @@
-cricket,ipl,t20,odi,test,psl,sa20,football,मैच,आईपीएल,टेस्ट,शेड्यूल,टेबल,अलर्ट,widget,scorecard
+cricket,ipl,t20,odi,test,psl,sa20,football,scorecard,schedule,widget,score,मैच,अलर्ट

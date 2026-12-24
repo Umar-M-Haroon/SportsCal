@@ -795,14 +795,14 @@ struct PlayoffPictureEntryView: View {
         }
         let detail: String
         if entry.loadFailed && entry.bracket == nil {
-            detail = "Couldn't load the bracket. Tap to open it in Scoreline."
+            detail = String(localized: "Couldn't load the bracket. Tap to open it in Scoreline.")
         } else if let start, start > entry.date,
                   let days = Calendar.current.dateComponents([.day], from: entry.date, to: start).day, days > 0 {
             detail = entry.league == .ncaaMBBTournament
-                ? "\(days) day\(days == 1 ? "" : "s") to the first game · the bracket fills in on Selection Sunday"
-                : "\(days) day\(days == 1 ? "" : "s") to go · the bracket fills in as the field is set"
+                ? String(localized: "\(days) days to the first game · the bracket fills in on Selection Sunday")
+                : String(localized: "\(days) days to go · the bracket fills in as the field is set")
         } else {
-            detail = "The bracket fills in as the field is set"
+            detail = String(localized: "The bracket fills in as the field is set")
         }
         return VStack(alignment: .leading, spacing: compact ? 4 : 8) {
             Spacer(minLength: 0)

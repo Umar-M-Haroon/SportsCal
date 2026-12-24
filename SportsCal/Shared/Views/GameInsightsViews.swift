@@ -191,9 +191,9 @@ struct LiveSituationPanel: View {
         let bonus: String? = situation.isInDoubleBonus(side, league: rules) ? "DOUBLE BONUS"
             : (situation.isInBonus(side, league: rules) == true ? "BONUS" : nil)
         var spoken = name
-        if let fouls { spoken += ", \(fouls) team foul\(fouls == 1 ? "" : "s")" }
+        if let fouls { spoken += ", " + String(localized: "\(fouls) team fouls") }
         if let bonus { spoken += ", in the \(bonus.lowercased())" }
-        if let timeoutsLeft { spoken += ", \(timeoutsLeft) timeout\(timeoutsLeft == 1 ? "" : "s") left" }
+        if let timeoutsLeft { spoken += ", " + String(localized: "\(timeoutsLeft) timeouts left") }
         return HStack(spacing: 10) {
             Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(color)
             if let fouls {

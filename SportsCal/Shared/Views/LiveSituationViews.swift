@@ -53,8 +53,9 @@ struct BaseDiamond: View {
         case (false, false, false): return String(localized: "Bases empty")
         case (true, true, true): return String(localized: "Bases loaded")
         default:
-            let on = [(first, "first"), (second, "second"), (third, "third")].filter(\.0).map(\.1)
-            return "Runner\(on.count > 1 ? "s" : "") on " + ListFormatter.localizedString(byJoining: on)
+            let on = [(first, String(localized: "first")), (second, String(localized: "second")), (third, String(localized: "third"))].filter(\.0).map(\.1)
+            let bases = ListFormatter.localizedString(byJoining: on)
+            return on.count > 1 ? String(localized: "Runners on \(bases)") : String(localized: "Runner on \(bases)")
         }
     }
 }
@@ -213,7 +214,7 @@ extension GameSituation {
             if let next = dueUpSide {
                 parts.append(String(localized: "\(name(next)) due up"))
             } else {
-                if let outs { parts.append("\(outs) out\(outs == 1 ? "" : "s")") }
+                if let outs { parts.append(String(localized: "\(outs) outs")) }
                 parts.append(BaseDiamond.accessibilityText(first: onFirst == true, second: onSecond == true, third: onThird == true))
             }
         } else if sport == .nfl, hasFootballState {

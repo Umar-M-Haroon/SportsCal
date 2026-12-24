@@ -30,7 +30,7 @@ public extension EmptyStateView {
     static func quietDay(tomorrowCount: Int? = nil, onPeekTomorrow: (() -> Void)? = nil) -> EmptyStateView {
         let body: String = {
             if let n = tomorrowCount, n > 0 {
-                return "Quiet day. Tomorrow has \(n) game\(n == 1 ? "" : "s") lined up — peek ahead?"
+                return String(localized: "Quiet day. Tomorrow has \(n) games lined up — peek ahead?")
             }
             return "No games on the board today. Check Browse to see what's coming up this week."
         }()
@@ -57,7 +57,7 @@ public extension EmptyStateView {
         EmptyStateView(
             symbol: "clock.badge.questionmark",
             headline: String(localized: "Your teams have the day off"),
-            message: "But there are \(otherGameCount) other game\(otherGameCount == 1 ? "" : "s") on tap. Want to peek?",
+            message: String(localized: "But there are \(otherGameCount) other games on tap. Want to peek?"),
             cta: CTA(label: String(localized: "Show all games"), action: onShowAll)
         )
     }
@@ -76,7 +76,7 @@ public extension EmptyStateView {
         EmptyStateView(
             symbol: "trophy",
             headline: String(localized: "All wrapped up"),
-            message: "All \(count) game\(count == 1 ? "" : "s") on the slate are final. Tap a card below to see results."
+            message: String(localized: "All \(count) games on the slate are final. Tap a card below to see results.")
         )
     }
 

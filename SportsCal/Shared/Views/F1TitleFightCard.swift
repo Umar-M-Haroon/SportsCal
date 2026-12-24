@@ -55,11 +55,11 @@ struct F1TitleFightCard: View {
     }
 
     private func roundsLeftText(_ fight: F1TitleFight) -> String {
-        var parts = ["\(fight.remainingRaces) race\(fight.remainingRaces == 1 ? "" : "s")"]
+        var parts = [String(localized: "\(fight.remainingRaces) races")]
         if fight.remainingSprints > 0 {
-            parts.append("\(fight.remainingSprints) sprint\(fight.remainingSprints == 1 ? "" : "s")")
+            parts.append(String(localized: "\(fight.remainingSprints) sprints"))
         }
-        return parts.joined(separator: " + ") + " · \(fight.pointsAvailable) pts left"
+        return parts.joined(separator: " + ") + " · " + String(localized: "\(fight.pointsAvailable) pts left")
     }
 
     // MARK: - Bars
