@@ -2996,6 +2996,40 @@
     "%@. %@": {
       "shouldTranslate": false
     },
+    "%@/month, billed yearly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/Monat, jährliche Abrechnung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/mes, facturado anualmente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/mois, facturé annuellement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/mese, fatturato annualmente"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/mês, cobrado anualmente"
+          }
+        }
+      }
+    },
     "%@: %.1f": {
       "shouldTranslate": false
     },
@@ -3646,6 +3680,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld games": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Spiele"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld partidos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld matchs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld partite"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld jogos"
           }
         }
       }
@@ -4783,6 +4851,9 @@
     "(%lld) %@": {
       "shouldTranslate": false
     },
+    "**%lld** %@": {
+      "shouldTranslate": false
+    },
     "+ %@": {
       "shouldTranslate": false
     },
@@ -4941,6 +5012,40 @@
         }
       }
     },
+    "+%lld more games": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld weitere Spiele"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld partidos más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld autres matchs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld altre partite"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld jogos a mais"
+          }
+        }
+      }
+    },
     "+/-": {
       "shouldTranslate": false
     },
@@ -5051,6 +5156,40 @@
     },
     "0": {
       "shouldTranslate": false
+    },
+    "1 game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Spiel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 partido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 match"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 partita"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 jogo"
+          }
+        }
+      }
     },
     "1 league": {
       "localizations": {
@@ -6654,6 +6793,40 @@
         }
       }
     },
+    "Add Scoreline from Edit Widgets for your next games and scores.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge Scoreline über „Widgets bearbeiten“ hinzu – für deine nächsten Spiele und Ergebnisse."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade Scoreline desde Editar widgets para ver tus próximos partidos y marcadores."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez Scoreline depuis Modifier les widgets pour vos prochains matchs et scores."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi Scoreline da Modifica widget per le prossime partite e i risultati."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione o Scoreline em Editar Widgets para ver seus próximos jogos e placares."
+          }
+        }
+      }
+    },
     "Add Sports": {
       "localizations": {
         "de": {
@@ -7478,6 +7651,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alertas ativados"
+          }
+        }
+      }
+    },
+    "Alerts on Your Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweise auf deinem Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas en tu Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des alertes sur votre Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvisi sul tuo Mac"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas no seu Mac"
+          }
+        }
+      }
+    },
+    "Alerts set up here come to this Mac. Turn on a team's start alerts from its page, and follow a single game with the bell in its toolbar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier eingerichtete Benachrichtigungen kommen auf diesen Mac. Aktiviere Spielbeginn-Hinweise für ein Team auf seiner Seite und folge einem einzelnen Spiel mit der Glocke in der Symbolleiste."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las alertas que configures aquí llegan a este Mac. Activa los avisos de inicio de un equipo desde su página y sigue un partido con la campana de la barra de herramientas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les alertes configurées ici arrivent sur ce Mac. Activez les alertes de début de match d'une équipe depuis sa page, et suivez un match avec la cloche de la barre d'outils."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli avvisi impostati qui arrivano su questo Mac. Attiva gli avvisi di inizio partita di una squadra dalla sua pagina e segui una singola partita con la campanella nella barra degli strumenti."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os alertas configurados aqui chegam a este Mac. Ative os avisos de início de um time na página dele e acompanhe um jogo com o sino na barra de ferramentas."
           }
         }
       }
@@ -12593,6 +12834,40 @@
         }
       }
     },
+    "Click the Scoreline icon at the top of the screen for your teams' games. With Scoreline Pro it shows live scores. Turn it on or off in Settings › General.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke oben auf dem Bildschirm auf das Scoreline-Symbol, um die Spiele deiner Teams zu sehen. Mit Scoreline Pro zeigt es Live-Ergebnisse. Ein- und ausschalten unter Einstellungen › Allgemein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en el icono de Scoreline en la parte superior de la pantalla para ver los partidos de tus equipos. Con Scoreline Pro muestra marcadores en vivo. Actívalo o desactívalo en Ajustes › General."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur l'icône Scoreline en haut de l'écran pour voir les matchs de vos équipes. Avec Scoreline Pro, elle affiche les scores en direct. Activez-la ou désactivez-la dans Réglages › Général."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fai clic sull'icona di Scoreline in alto sullo schermo per le partite delle tue squadre. Con Scoreline Pro mostra i risultati in diretta. Attivala o disattivala in Impostazioni › Generali."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clique no ícone do Scoreline no topo da tela para ver os jogos dos seus times. Com o Scoreline Pro, ele mostra placares ao vivo. Ative ou desative em Ajustes › Geral."
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "de": {
@@ -12623,6 +12898,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fechar"
+          }
+        }
+      }
+    },
+    "Close games, big moments for your teams, and soccer and golf alerts now come to your Mac too. Set them up in Settings › Notifications.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knappe Spiele, große Momente deiner Teams sowie Fußball- und Golf-Hinweise kommen jetzt auch auf deinen Mac. Einrichten unter Einstellungen › Mitteilungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partidos ajustados, grandes momentos de tus equipos y alertas de fútbol y golf ahora también llegan a tu Mac. Configúralas en Ajustes › Notificaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matchs serrés, grands moments de vos équipes, alertes football et golf : tout arrive désormais aussi sur votre Mac. À configurer dans Réglages › Notifications."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partite combattute, grandi momenti delle tue squadre e avvisi di calcio e golf ora arrivano anche sul tuo Mac. Impostali in Impostazioni › Notifiche."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogos apertados, grandes momentos dos seus times e alertas de futebol e golfe agora também chegam ao seu Mac. Configure em Ajustes › Notificações."
           }
         }
       }
@@ -12763,6 +13072,40 @@
         }
       }
     },
+    "College Basketball Tournament": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "College-Basketball-Turnier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torneo de baloncesto universitario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tournoi de basket universitaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torneo di basket universitario"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torneio de basquete universitário"
+          }
+        }
+      }
+    },
     "College Football": {
       "localizations": {
         "de": {
@@ -12895,6 +13238,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chaveamento do College Football Playoff"
+          }
+        }
+      }
+    },
+    "College basketball tournament bracket": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turnierbaum College-Basketball"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuadro del torneo de baloncesto universitario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableau du tournoi de basket universitaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellone del torneo di basket universitario"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave do torneio de basquete universitário"
           }
         }
       }
@@ -13949,6 +14326,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contagem para o próximo favorito"
+          }
+        }
+      }
+    },
+    "Counted on this device only. Alerts cleared before you next opened Scoreline aren't included.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf diesem Gerät gezählt. Hinweise, die du vor dem nächsten Öffnen von Scoreline gelöscht hast, sind nicht enthalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contado solo en este dispositivo. No incluye las alertas que borraste antes de volver a abrir Scoreline."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compté sur cet appareil uniquement. Les alertes effacées avant votre prochaine ouverture de Scoreline ne sont pas incluses."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conteggio solo su questo dispositivo. Non sono inclusi gli avvisi cancellati prima di riaprire Scoreline."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contado apenas neste dispositivo. Alertas apagados antes de você abrir o Scoreline de novo não entram na conta."
           }
         }
       }
@@ -18343,6 +18754,40 @@
         }
       }
     },
+    "Final Four": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Four"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Four"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Four"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Four"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final Four"
+          }
+        }
+      }
+    },
     "Final Score": {
       "localizations": {
         "de": {
@@ -18543,6 +18988,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajuste como os jogos são exibidos e filtrados."
+          }
+        }
+      }
+    },
+    "First Four": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Four"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Four"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Four"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Four"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Four"
           }
         }
       }
@@ -19393,6 +19872,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acompanhe os playoffs da NFL ou o College Football Playoff"
+          }
+        }
+      }
+    },
+    "Follow the NFL playoffs, the College Football Playoff or the college basketball tournament": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfolge die NFL-Playoffs, das College Football Playoff oder das College-Basketball-Turnier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue los playoffs de la NFL, el College Football Playoff o el torneo de baloncesto universitario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivez les playoffs NFL, le College Football Playoff ou le tournoi de basket universitaire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segui i playoff NFL, il College Football Playoff o il torneo di basket universitario"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acompanhe os playoffs da NFL, o College Football Playoff ou o torneio de basquete universitário"
           }
         }
       }
@@ -20382,6 +20895,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "De eventos recentes"
+          }
+        }
+      }
+    },
+    "Full Bracket": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzer Turnierbaum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuadro completo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableau complet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellone completo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave completa"
           }
         }
       }
@@ -22701,6 +23248,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Olá, mundo!"
+          }
+        }
+      }
+    },
+    "Here's what Pro did for you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat Pro für dich getan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto es lo que Pro hizo por ti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici ce que Pro a fait pour vous"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ecco cosa ha fatto Pro per te"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veja o que o Pro fez por você"
           }
         }
       }
@@ -27468,6 +28049,40 @@
         }
       }
     },
+    "Live in your menu bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live in deiner Menüleiste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vivo en tu barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En direct dans la barre des menus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diretta nella barra dei menu"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao vivo na barra de menus"
+          }
+        }
+      }
+    },
     "Live on your Lock Screen": {
       "localizations": {
         "de": {
@@ -27566,6 +28181,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Placares ao vivo na barra de menus fazem parte do Scoreline Pro"
+          }
+        }
+      }
+    },
+    "Live scores in your menu bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-Ergebnisse in der Menüleiste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcadores en vivo en la barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scores en direct dans la barre des menus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risultati in diretta nella barra dei menu"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placares ao vivo na barra de menus"
           }
         }
       }
@@ -28555,6 +29204,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gerenciar esportes"
+          }
+        }
+      }
+    },
+    "Manage Subscription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abo verwalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar suscripción"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gérer l'abonnement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestisci abbonamento"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerenciar assinatura"
           }
         }
       }
@@ -33996,6 +34679,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notificando"
+          }
+        }
+      }
+    },
+    "Now in Your Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt in deiner Sprache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora en tu idioma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désormais dans votre langue"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ora nella tua lingua"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora no seu idioma"
           }
         }
       }
@@ -43208,6 +43925,40 @@
         }
       }
     },
+    "Scoreline now speaks Spanish, French, German, Italian and Portuguese, with dates and times in your region's format.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline gibt es jetzt auf Deutsch, Spanisch, Französisch, Italienisch und Portugiesisch – mit Datum und Uhrzeit im Format deiner Region."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline ya está en español, francés, alemán, italiano y portugués, con fechas y horas en el formato de tu región."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline parle désormais français, espagnol, allemand, italien et portugais, avec les dates et heures au format de votre région."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline ora parla italiano, spagnolo, francese, tedesco e portoghese, con date e orari nel formato della tua zona."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Scoreline agora fala português, espanhol, francês, alemão e italiano, com datas e horários no formato da sua região."
+          }
+        }
+      }
+    },
     "Scores and big moments with Live Activities and widgets.": {
       "localizations": {
         "de": {
@@ -43306,6 +44057,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Placares em tempo real"
+          }
+        }
+      }
+    },
+    "Scores in Your Menu Bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse in deiner Menüleiste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcadores en tu barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les scores dans la barre des menus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risultati nella barra dei menu"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placares na sua barra de menus"
+          }
+        }
+      }
+    },
+    "Scores in the menu bar, widgets on your desktop, alerts for big moments.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse in der Menüleiste, Widgets auf dem Schreibtisch, Hinweise bei großen Momenten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcadores en la barra de menús, widgets en el escritorio y alertas en los grandes momentos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les scores dans la barre des menus, des widgets sur le bureau, des alertes pour les grands moments."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risultati nella barra dei menu, widget sulla scrivania, avvisi per i grandi momenti."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placares na barra de menus, widgets na mesa e alertas nos grandes momentos."
           }
         }
       }
@@ -45654,6 +46473,40 @@
         }
       }
     },
+    "Show Scoreline in the menu bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline in der Menüleiste zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar Scoreline en la barra de menús"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher Scoreline dans la barre des menus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra Scoreline nella barra dei menu"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar o Scoreline na barra de menus"
+          }
+        }
+      }
+    },
     "Show What's New": {
       "localizations": {
         "de": {
@@ -46972,6 +47825,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entre com seu e-mail da ESPN. Esta janela fecha quando você entrar."
+          }
+        }
+      }
+    },
+    "Since your trial started %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit Beginn deines Probezeitraums am %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde que empezó tu prueba el %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depuis le début de votre essai, le %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da quando è iniziata la prova, il %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde o início do seu teste em %@."
           }
         }
       }
@@ -50620,6 +51507,40 @@
         }
       }
     },
+    "Team Fixture and Playoff Picture join Upcoming Games and Standings. Right-click the desktop and choose Edit Widgets.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team-Spielplan und Playoff-Übersicht ergänzen Anstehende Spiele und Tabelle. Klicke mit der rechten Maustaste auf den Schreibtisch und wähle „Widgets bearbeiten“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partidos del equipo y Panorama de playoffs se suman a Próximos partidos y Clasificación. Haz clic derecho en el escritorio y elige Editar widgets."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rencontres de l'équipe et Course aux playoffs rejoignent Matchs à venir et Classement. Faites un clic droit sur le bureau et choisissez Modifier les widgets."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impegni squadra e Quadro playoff si aggiungono a Prossime partite e Classifica. Fai clic destro sulla scrivania e scegli Modifica widget."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda do time e Panorama dos playoffs se juntam a Próximos jogos e Classificação. Clique com o botão direito na mesa e escolha Editar Widgets."
+          }
+        }
+      }
+    },
     "Team Page": {
       "localizations": {
         "de": {
@@ -51130,6 +52051,40 @@
         }
       }
     },
+    "The College Football Playoff until early January, then the NFL, and the basketball tournament from mid-March": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis Anfang Januar das College Football Playoff, dann die NFL und ab Mitte März das Basketball-Turnier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El College Football Playoff hasta principios de enero, luego la NFL y, desde mediados de marzo, el torneo de baloncesto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le College Football Playoff jusqu'à début janvier, puis la NFL, et le tournoi de basket dès la mi-mars"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il College Football Playoff fino a inizio gennaio, poi la NFL e da metà marzo il torneo di basket"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O College Football Playoff até o início de janeiro, depois a NFL e, a partir de meados de março, o torneio de basquete"
+          }
+        }
+      }
+    },
     "The NFL playoffs and the College Football Playoff, seeded and filled in live. Find them in each league's hub, or under Playoff Picture in Browse.": {
       "localizations": {
         "de": {
@@ -51194,6 +52149,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Os playoffs da NFL ou o College Football Playoff: os jogos desta rodada e o caminho do seu time até o título."
+          }
+        }
+      }
+    },
+    "The NFL playoffs, the College Football Playoff or the college basketball tournament: this round's games and your team's road to the title.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die NFL-Playoffs, das College Football Playoff oder das College-Basketball-Turnier: die Spiele dieser Runde und der Weg deines Teams zum Titel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los playoffs de la NFL, el College Football Playoff o el torneo de baloncesto universitario: los partidos de esta ronda y el camino de tu equipo al título."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les playoffs NFL, le College Football Playoff ou le tournoi de basket universitaire : les matchs de ce tour et le parcours de votre équipe vers le titre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I playoff NFL, il College Football Playoff o il torneo di basket universitario: le partite di questo turno e il cammino della tua squadra verso il titolo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os playoffs da NFL, o College Football Playoff ou o torneio de basquete universitário: os jogos desta rodada e o caminho do seu time até o título."
           }
         }
       }
@@ -51266,6 +52255,74 @@
         }
       }
     },
+    "The Scoreline icon at the top of the screen. With Pro it shows your teams' live scores.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Scoreline-Symbol oben auf dem Bildschirm. Mit Pro zeigt es die Live-Ergebnisse deiner Teams."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El icono de Scoreline en la parte superior de la pantalla. Con Pro muestra los marcadores en vivo de tus equipos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'icône Scoreline en haut de l'écran. Avec Pro, elle affiche les scores en direct de vos équipes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'icona di Scoreline in alto sullo schermo. Con Pro mostra i risultati in diretta delle tue squadre."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ícone do Scoreline no topo da tela. Com o Pro, ele mostra os placares ao vivo dos seus times."
+          }
+        }
+      }
+    },
+    "The bracket isn't out yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Turnierbaum ist noch nicht da"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El cuadro aún no está disponible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tableau n'est pas encore connu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tabellone non è ancora uscito"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chave ainda não saiu"
+          }
+        }
+      }
+    },
     "The draw hasn't been published yet": {
       "localizations": {
         "de": {
@@ -51300,6 +52357,108 @@
         }
       }
     },
+    "The field is announced on Selection Sunday in March. Every game fills in here as soon as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilnehmerfeld wird am Selection Sunday im März bekannt gegeben. Danach erscheint hier sofort jedes Spiel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los participantes se anuncian el Selection Sunday de marzo. Cada partido aparecerá aquí en cuanto se conozca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tableau est annoncé lors du Selection Sunday en mars. Chaque match s'affichera ici dès qu'il sera connu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tabellone viene annunciato durante la Selection Sunday di marzo. Ogni partita comparirà qui appena definita."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os participantes são anunciados no Selection Sunday, em março. Cada jogo aparece aqui assim que for definido."
+          }
+        }
+      }
+    },
+    "The field is announced on Selection Sunday, %@. Every game fills in here as soon as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilnehmerfeld wird am Selection Sunday (%@) bekannt gegeben. Danach erscheint hier sofort jedes Spiel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los participantes se anuncian el Selection Sunday, %@. Cada partido aparecerá aquí en cuanto se conozca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tableau est annoncé lors du Selection Sunday, le %@. Chaque match s'affichera ici dès qu'il sera connu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tabellone viene annunciato durante la Selection Sunday, %@. Ogni partita comparirà qui appena definita."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os participantes são anunciados no Selection Sunday, %@. Cada jogo aparece aqui assim que for definido."
+          }
+        }
+      }
+    },
+    "The field is set in March": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilnehmerfeld steht im März fest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los participantes se conocen en marzo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tableau est connu en mars"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tabellone si definisce a marzo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os participantes são definidos em março"
+          }
+        }
+      }
+    },
     "The field is set.": {
       "localizations": {
         "de": {
@@ -51330,6 +52489,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "O field está definido."
+          }
+        }
+      }
+    },
+    "The field is set. Pick a region to follow its road to the Final Four.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilnehmerfeld steht. Wähle eine Region und verfolge ihren Weg ins Final Four."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya están los participantes. Elige una región y sigue su camino hacia la Final Four."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tableau est connu. Choisissez une région pour suivre son parcours jusqu'au Final Four."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tabellone è definito. Scegli una regione e seguine il cammino verso le Final Four."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os participantes estão definidos. Escolha uma região para acompanhar o caminho até o Final Four."
           }
         }
       }
@@ -53098,6 +54291,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chaves principais do circuito desde %@. W.O. não contam."
+          }
+        }
+      }
+    },
+    "Tournament Bracket": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turnierbaum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuadro del torneo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tableau du tournoi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabellone"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave do torneio"
           }
         }
       }
@@ -56208,6 +57435,74 @@
         }
       }
     },
+    "Widgets on Your Desktop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets auf deinem Schreibtisch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets en tu escritorio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des widgets sur votre bureau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget sulla tua scrivania"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets na sua mesa"
+          }
+        }
+      }
+    },
+    "Widgets on your desktop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets auf dem Schreibtisch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets en el escritorio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des widgets sur le bureau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget sulla scrivania"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets na mesa"
+          }
+        }
+      }
+    },
     "Win Probability": {
       "localizations": {
         "de": {
@@ -57133,6 +58428,40 @@
         }
       }
     },
+    "You haven't used much of Pro yet, so there's nothing to show here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast Pro bisher kaum genutzt, daher gibt es hier noch nichts zu zeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no has usado mucho Pro, así que no hay nada que mostrar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous n'avez pas encore beaucoup utilisé Pro, il n'y a donc rien à afficher ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non hai ancora usato molto Pro, quindi qui non c'è niente da mostrare."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você ainda não usou muito o Pro, então não há nada para mostrar aqui."
+          }
+        }
+      }
+    },
     "You're offline": {
       "localizations": {
         "de": {
@@ -57265,6 +58594,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suas ligas da ESPN"
+          }
+        }
+      }
+    },
+    "Your Pro trial": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Pro-Probezeitraum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu prueba de Pro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre essai Pro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua prova Pro"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu teste do Pro"
           }
         }
       }
@@ -57843,6 +59206,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seus times ainda não entraram em quadra."
+          }
+        }
+      }
+    },
+    "Your teams' games, one glance away, from the Scoreline icon at the top of the screen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Spiele deiner Teams auf einen Blick – über das Scoreline-Symbol oben auf dem Bildschirm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los partidos de tus equipos de un vistazo, desde el icono de Scoreline en la parte superior de la pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les matchs de vos équipes en un coup d'œil, depuis l'icône Scoreline en haut de l'écran."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le partite delle tue squadre a colpo d'occhio, dall'icona di Scoreline in alto sullo schermo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os jogos dos seus times num relance, pelo ícone do Scoreline no topo da tela."
           }
         }
       }

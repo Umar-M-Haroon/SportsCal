@@ -89,7 +89,10 @@ enum WhatsNewDestination: String, Hashable {
 
 extension WhatsNewRelease {
     /// Newest first.
+    /// A release with nothing for this device (3.8 on an English iPhone) is left out,
+    /// so it can't show an empty sheet.
     static let all: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "3.8", features: release38),
         WhatsNewRelease(version: "3.6", features: release36),
         WhatsNewRelease(version: "3.5", features: release35),
         WhatsNewRelease(version: "3.3", features: [
@@ -148,7 +151,53 @@ extension WhatsNewRelease {
                 tint: Color.app(.tennis)
             ),
         ]),
-    ]
+    ].filter { !$0.features.isEmpty }
+}
+
+extension WhatsNewRelease {
+    /// 3.8: the Mac gets the menu bar, desktop widgets and alerts; the app speaks five more languages.
+    static var release38: [WhatsNewFeature] {
+        var features: [WhatsNewFeature] = []
+        #if os(macOS)
+        features.append(WhatsNewFeature(
+            id: "mac-menu-bar-38",
+            title: String(localized: "Scores in Your Menu Bar"),
+            subtitle: String(localized: "Click the Scoreline icon at the top of the screen for your teams' games. With Scoreline Pro it shows live scores. Turn it on or off in Settings › General."),
+            systemImage: "menubar.rectangle",
+            tint: .orange
+        ))
+        features.append(WhatsNewFeature(
+            id: "mac-widgets-38",
+            title: String(localized: "Widgets on Your Desktop"),
+            subtitle: String(localized: "Team Fixture and Playoff Picture join Upcoming Games and Standings. Right-click the desktop and choose Edit Widgets."),
+            systemImage: "rectangle.3.group.fill",
+            tint: .blue
+        ))
+        features.append(WhatsNewFeature(
+            id: "mac-alerts-38",
+            title: String(localized: "Alerts on Your Mac"),
+            subtitle: String(localized: "Close games, big moments for your teams, and soccer and golf alerts now come to your Mac too. Set them up in Settings › Notifications."),
+            systemImage: "bell.badge.fill",
+            tint: .purple
+        ))
+        #endif
+        if Self.speaksNewLanguage {
+            features.append(WhatsNewFeature(
+                id: "languages-38",
+                title: String(localized: "Now in Your Language"),
+                subtitle: String(localized: "Scoreline now speaks Spanish, French, German, Italian and Portuguese, with dates and times in your region's format."),
+                systemImage: "globe",
+                tint: .teal
+            ))
+        }
+        return features
+    }
+
+    /// The device's preferred language is one 3.8 added.
+    private static var speaksNewLanguage: Bool {
+        let code = Bundle.main.preferredLocalizations.first?.prefix(2) ?? "en"
+        return ["es", "fr", "de", "it", "pt"].contains(String(code))
+    }
 }
 
 extension WhatsNewRelease {
