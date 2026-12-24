@@ -370,7 +370,9 @@ struct ProPaywallView: View {
                     Text(package.storeProduct.localizedPriceString)
                         .font(.headline)
                         .monospacedDigit()
-                    Text(periodLabel(for: package))
+                    Text(freeTrialText(for: package) == nil
+                         ? periodLabel(for: package)
+                         : "\(periodLabel(for: package)) after trial")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -406,7 +408,9 @@ struct ProPaywallView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .keyboardShortcut(.defaultAction)
+        // No Return-key shortcut: on the Mac a stray Return (the paywall opens
+        // over whatever the user was typing or pressing) went straight to Apple's
+        // purchase sheet, which they then cancelled. Buying takes a click.
         .disabled(selected == nil || isPurchasing || isRestoring)
     }
 
@@ -475,8 +479,10 @@ struct ProPaywallView: View {
         switch package.packageType {
         case .lifetime: return "Pay once, keep Pro forever"
         case .annual:
+            // Billed once a year: say so beside the monthly equivalent, so the
+            // smaller number isn't read as the charge.
             if let monthly = package.storeProduct.localizedPricePerMonth {
-                return "Just \(monthly) a month"
+                return "\(monthly)/month, billed yearly"
             }
             return "Billed yearly"
         case .monthly: return "Cancel anytime"
@@ -511,6 +517,20 @@ struct ProPaywallView: View {
         return "\(period.value) \(unit) free"
     }
 
+    /// When a free trial started now would end (and the first charge land).
+    private func trialEndDate(for package: Package) -> Date? {
+        guard let period = package.storeProduct.introductoryDiscount?.subscriptionPeriod else { return nil }
+        let component: Calendar.Component
+        switch period.unit {
+        case .day: component = .day
+        case .week: component = .weekOfYear
+        case .month: component = .month
+        case .year: component = .year
+        @unknown default: return nil
+        }
+        return Calendar.current.date(byAdding: component, value: period.value, to: .now)
+    }
+
     private var ctaTitle: String {
         guard let selected else { return "Continue" }
         if freeTrialText(for: selected) != nil { return "Start Free Trial" }
@@ -520,6 +540,11 @@ struct ProPaywallView: View {
     private var renewalDisclosure: String {
         if selected?.packageType == .lifetime {
             return "One-time purchase. No subscription."
+        }
+        if let selected, let trial = freeTrialText(for: selected),
+           let firstCharge = trialEndDate(for: selected) {
+            let date = firstCharge.formatted(.dateTime.month(.wide).day().year())
+            return "\(trial.capitalizedFirst). Then \(selected.storeProduct.localizedPriceString) \(periodLabel(for: selected)), first charged on \(date) to your Apple Account unless you cancel at least 24 hours before the trial ends. Renews automatically until cancelled in App Store settings."
         }
         return "Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period. Manage them in App Store settings."
     }
@@ -896,4 +921,9 @@ private struct MomentumSparkline: View {
 
 #Preview {
     SubscriptionSheet(subscriptionPresented: .constant(true))
+}
+
+private extension String {
+    /// Uppercases the first character only.
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
