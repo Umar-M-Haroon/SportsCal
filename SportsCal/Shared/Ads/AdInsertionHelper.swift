@@ -11,7 +11,7 @@ import Foundation
 ///
 /// The previous design applied `AdConfiguration.maxAdsPerScreen` independently
 /// inside *every* section, so a feed with N ad-bearing sections could show up to
-/// N × maxAds ads (e.g. `ModernDayPage`'s Live + Your Teams + For You + sport
+/// N × maxAds ads (e.g. a day feed's Live + Your Teams + For You + sport
 /// gaps → up to 12 from a pool of only 5 preloaded creatives, with repeats).
 ///
 /// `FeedAdPlan` is the result of allocating ads from ONE budget across the whole

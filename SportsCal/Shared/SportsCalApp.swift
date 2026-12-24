@@ -28,10 +28,6 @@ struct SportsCalApp: App {
     @Environment(\.openURL) private var openURL
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
-    // Mirrors UserDefaultStorage.appTheme, which is @ObservationIgnored there —
-    // a scene-level @AppStorage is what actually invalidates the menu bar.
-    @AppStorage("appTheme") private var menuAppTheme: AppTheme = .classic
-    @AppStorage("debugMode") private var menuDebugMode = false
     @AppStorage("board.emptyStyle") private var boardEmptyStyle: BoardEmptyStyle = .rail
     @AppStorage("board.liveFirst") private var boardLiveFirst = true
     #endif
@@ -281,14 +277,6 @@ struct SportsCalApp: App {
                     NotificationCenter.default.post(name: .toggleInspector, object: nil)
                 }
                 .keyboardShortcut("i", modifiers: [.command, .option])
-                Button("Toggle Agenda / Sections") {
-                    NotificationCenter.default.post(name: .toggleLayoutMode, object: nil)
-                }
-                .keyboardShortcut("l", modifiers: .command)
-                // Layout modes only exist in the EFRemix window; the Classic
-                // board has a single layout, so the command is disabled there.
-                // Same rule as UserDefaultStorage.effectiveAppTheme.
-                .disabled(!(menuDebugMode && menuAppTheme == .efRemix))
                 Button("Show Only Favorites") {
                     NotificationCenter.default.post(name: .toggleFavoritesOnly, object: nil)
                 }
@@ -454,7 +442,6 @@ extension Notification.Name {
     static let previousDay = Notification.Name("com.scoreline.previousDay")
     static let nextDay = Notification.Name("com.scoreline.nextDay")
     static let toggleInspector = Notification.Name("com.scoreline.toggleInspector")
-    static let toggleLayoutMode = Notification.Name("com.scoreline.toggleLayoutMode")
     static let toggleFavoritesOnly = Notification.Name("com.scoreline.toggleFavoritesOnly")
     static let printSchedule = Notification.Name("com.scoreline.printSchedule")
     static let focusSearch = Notification.Name("com.scoreline.focusSearch")

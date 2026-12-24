@@ -10,18 +10,14 @@
 //
 //  Layout follows the detail hero in soccer's order: home on the left, away on the
 //  right (`Game.displaysHomeFirst`).
-//  `style` switches the card chrome between the Classic and Modern detail screens.
 //
 
 import SwiftUI
 import SportsCalModel
 
 struct SoccerMatchCentreView: View {
-    enum Style { case classic, modern }
-
     let match: SoccerMatchDetail
     let game: Game
-    var style: Style = .classic
 
     @State private var lineupMode: LineupMode = .pitch
     @State private var showsAllCommentary = false
@@ -37,7 +33,7 @@ struct SoccerMatchCentreView: View {
     private var awayColor: Color { Color(hex: game.awayTeamColor ?? "") ?? .accentColor }
     private var homeColor: Color { Color(hex: game.homeTeamColor ?? "") ?? .secondary }
 
-    private var spacing: CGFloat { style == .modern ? .appSpace5 : 24 }
+    private var spacing: CGFloat { 24 }
 
     var body: some View {
         VStack(spacing: spacing) {
@@ -76,24 +72,14 @@ struct SoccerMatchCentreView: View {
 
     @ViewBuilder
     private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        switch style {
-        case .classic:
-            VStack(alignment: .leading, spacing: 12) {
-                Text(title).font(.headline)
-                content()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color.secondaryGroupedBackground)
-            .cornerRadius(12)
-        case .modern:
-            VStack(alignment: .leading, spacing: .appSpace3) {
-                Text(title.uppercased()).appEyebrow().foregroundStyle(Color.app(.soccer))
-                content()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .appCard()
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(Color.secondaryGroupedBackground)
+        .cornerRadius(12)
     }
 
     // MARK: - Match events timeline
