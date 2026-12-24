@@ -329,7 +329,8 @@ struct SportsCalApp: App {
                 #endif
                 #if os(iOS)
                 // Back from the Home Screen with the widget added: retire the tip.
-                PlayoffWidgetTip.refreshEligibility(footballOn: appStorage.shouldShowNFL || appStorage.shouldShowCFB)
+                PlayoffWidgetTip.refreshEligibility(footballOn: appStorage.shouldShowNFL || appStorage.shouldShowCFB,
+                                                   basketballOn: appStorage.shouldShowCBB)
                 #endif
             }
         }

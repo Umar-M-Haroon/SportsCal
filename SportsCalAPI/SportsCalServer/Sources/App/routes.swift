@@ -1680,7 +1680,8 @@ private func registerAPIRoutes(on routes: RoutesBuilder, app: Application) {
     }
 
     //MARK: - Playoff bracket
-    // NFL playoffs and the College Football Playoff. No query: the current season (a
+    // NFL playoffs, the College Football Playoff and the men's college basketball
+    // tournament (league 100). No query: the current season (a
     // projection until the field is set). `season`: an earlier one, e.g. 2025.
     routes.get("bracket", ":leagueID") { req async throws -> String in
         guard let leagueID = req.parameters.get("leagueID").flatMap(Int.init),

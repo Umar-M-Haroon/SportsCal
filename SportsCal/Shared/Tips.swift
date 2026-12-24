@@ -153,10 +153,13 @@ extension PlayoffWidgetTip {
     /// The widget's kind in SportsWidget/PlayoffPictureWidget.swift.
     static let widgetKind = "PlayoffPictureWidget"
 
-    /// Eligible while a playoff is on, football is turned on, and no Playoff
-    /// Picture widget is on the Home Screen yet. Adding one retires the tip for good.
-    static func refreshEligibility(footballOn: Bool, now: Date = .now) {
-        guard footballOn, isPlayoffSeason(now) else {
+    /// Eligible while a playoff is on for a sport that's turned on (football's from
+    /// mid-December to mid-February, the basketball tournament's from mid-March to
+    /// early April), and no Playoff Picture widget is on the Home Screen yet. Adding
+    /// one retires the tip for good.
+    static func refreshEligibility(footballOn: Bool, basketballOn: Bool = false, now: Date = .now) {
+        let inSeason = (footballOn && isPlayoffSeason(now)) || (basketballOn && isTournamentSeason(now))
+        guard inSeason else {
             isEligible = false
             return
         }
@@ -181,6 +184,13 @@ extension PlayoffWidgetTip {
         case 2: return day <= 15
         default: return false
         }
+    }
+
+    /// Selection Sunday week (March 10) through the title game (early April).
+    static func isTournamentSeason(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        guard let month = parts.month, let day = parts.day else { return false }
+        return (month == 3 && day >= 10) || (month == 4 && day <= 10)
     }
 }
 #endif
