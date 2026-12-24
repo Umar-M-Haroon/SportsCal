@@ -753,7 +753,7 @@ private struct TimeoutPips: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(count) timeout\(count == 1 ? "" : "s") left")
+        .accessibilityLabel("\(name), \(count) timeouts left")
     }
 }
 

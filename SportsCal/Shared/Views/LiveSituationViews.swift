@@ -74,7 +74,7 @@ struct OutsIndicator: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(outs) out\(outs == 1 ? "" : "s")")
+        .accessibilityLabel("\(outs) outs")
     }
 }
 

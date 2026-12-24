@@ -189,7 +189,7 @@ struct PollRankingsView: View {
                         .font(.subheadline.weight(followed ? .bold : .regular))
                         .lineLimit(1)
                     if !isWide, let votes = entry.firstPlaceVotes {
-                        Text("\(votes) first-place vote\(votes == 1 ? "" : "s")")
+                        Text("\(votes) first-place votes")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }

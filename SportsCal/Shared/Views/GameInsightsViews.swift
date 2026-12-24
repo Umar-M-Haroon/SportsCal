@@ -197,7 +197,7 @@ struct LiveSituationPanel: View {
         return HStack(spacing: 10) {
             Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(color)
             if let fouls {
-                Text("\(fouls) foul\(fouls == 1 ? "" : "s")").font(.subheadline.monospacedDigit())
+                Text("\(fouls) fouls").font(.subheadline.monospacedDigit())
             }
             if let bonus {
                 Text(bonus).font(.caption2.weight(.heavy)).foregroundStyle(.orange)
@@ -302,7 +302,7 @@ struct LiveSituationPanel: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(count) timeout\(count == 1 ? "" : "s") left")
+        .accessibilityLabel("\(name), \(count) timeouts left")
     }
 }
 

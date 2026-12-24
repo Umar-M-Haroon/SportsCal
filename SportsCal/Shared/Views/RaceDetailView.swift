@@ -805,7 +805,7 @@ struct RaceDetailView: View {
                                         .foregroundColor(.secondary)
                                         .frame(width: 64, alignment: .leading)
                                 }
-                                Text("\(driver.pitStops.count) stop\(driver.pitStops.count == 1 ? "" : "s")")
+                                Text("\(driver.pitStops.count) stops")
                                     .font(.caption2)
                                     .foregroundColor(.secondary)
                                 Spacer()
