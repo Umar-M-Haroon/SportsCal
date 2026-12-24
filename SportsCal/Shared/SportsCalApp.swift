@@ -34,6 +34,9 @@ struct SportsCalApp: App {
     @AppStorage("debugMode") private var menuDebugMode = false
     @AppStorage("board.emptyStyle") private var boardEmptyStyle: BoardEmptyStyle = .rail
     @AppStorage("board.liveFirst") private var boardLiveFirst = true
+    #if os(macOS)
+    @AppStorage(MenuBarPrefs.isShownKey) private var menuBarShown = true
+    #endif
     #endif
     @State private var versionChecker = APIVersionChecker.shared
 
@@ -347,7 +350,7 @@ struct SportsCalApp: App {
         #endif
 
         #if os(macOS)
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $menuBarShown) {
             if subscriptionManager.isPro {
                 MenuBarContentView()
                     .appAccentScope()
