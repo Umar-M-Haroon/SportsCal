@@ -2,8 +2,9 @@
 //  PlayoffBracket.swift
 //  SportsCalModel
 //
-//  A single-elimination playoff bracket — the NFL playoffs (Wild Card → Super Bowl) and
-//  the College Football Playoff (First Round → National Championship). Built by the
+//  A single-elimination playoff bracket — the NFL playoffs (Wild Card → Super Bowl),
+//  the College Football Playoff (First Round → National Championship) and the men's
+//  college basketball tournament (First Four → four regions → Final Four). Built by the
 //  server (`/bracket/:leagueID`) from ESPN's postseason scoreboard plus the seeds (NFL
 //  standings, CFP seedings poll), so the app only draws it.
 //
@@ -23,13 +24,19 @@ public struct PlayoffBracket: Codable, Equatable, Hashable, Sendable {
     public var phase: Phase
     /// Rounds in the order they're played.
     public var rounds: [Round]
+    /// The basketball tournament's regions in bracket order ("East", "South", "West",
+    /// "Midwest"): the first two meet in one national semifinal, the last two in the
+    /// other. Each regional matchup carries its region as `section`. Nil for brackets
+    /// without regions; empty until the field is announced (Selection Sunday).
+    public var regions: [String]?
 
-    public init(league: Int, season: Int, title: String, phase: Phase, rounds: [Round]) {
+    public init(league: Int, season: Int, title: String, phase: Phase, rounds: [Round], regions: [String]? = nil) {
         self.league = league
         self.season = season
         self.title = title
         self.phase = phase
         self.rounds = rounds
+        self.regions = regions
     }
 
     public enum Phase: String, Codable, Equatable, Hashable, Sendable {
@@ -221,5 +228,94 @@ public extension PlayoffBracket {
 
 public extension Leagues {
     /// Leagues with a `/bracket` route.
-    var hasPlayoffBracket: Bool { self == .nfl || self == .ncaaf }
+    var hasPlayoffBracket: Bool { self == .nfl || self == .ncaaf || self == .ncaaMBBTournament }
+}
+
+// MARK: - Tournament (regions)
+
+public extension PlayoffBracket {
+    /// Round IDs of the basketball tournament.
+    enum TournamentRoundID {
+        public static let opening = "first-four"
+        public static let firstRound = "first-round"
+        public static let secondRound = "second-round"
+        public static let sweet16 = "sweet-16"
+        public static let elite8 = "elite-8"
+        public static let finalFour = "final-four"
+        public static let final = "final"
+        /// The rounds played inside a region, in order.
+        public static let regional = [firstRound, secondRound, sweet16, elite8]
+    }
+
+    /// A bracket in regions (the basketball tournament), announced or not.
+    var isRegional: Bool { regions != nil }
+
+    /// The field has been announced: the regions are known.
+    var hasField: Bool { !(regions ?? []).isEmpty }
+
+    /// The play-in games (First Four), if the tournament has them.
+    var openingRound: Round? {
+        rounds.first { $0.id == TournamentRoundID.opening }
+    }
+
+    func openingGames(in region: String) -> [Matchup] {
+        (openingRound?.matchups ?? []).filter { $0.section == region }
+    }
+
+    /// The four rounds played inside `region` (64 → 1), each cut to that region's games.
+    func regionRounds(_ region: String) -> [Round] {
+        var out: [Round] = []
+        for round in rounds where TournamentRoundID.regional.contains(round.id) {
+            var copy = round
+            copy.matchups = round.matchups.filter { $0.section == region }
+            out.append(copy)
+        }
+        return out
+    }
+
+    /// The bracket from `roundID` on — the Sweet 16 onward fits a share card or a widget
+    /// where 63 games don't.
+    func from(round roundID: String) -> PlayoffBracket {
+        guard let start = rounds.firstIndex(where: { $0.id == roundID }) else { return self }
+        var copy = self
+        copy.rounds = Array(rounds[start...])
+        return copy
+    }
+
+    /// Only `region`'s rounds, the region's final last.
+    func regionBracket(_ region: String) -> PlayoffBracket {
+        var copy = self
+        copy.rounds = regionRounds(region)
+        copy.title = "\(region) Region"
+        return copy
+    }
+
+    /// The region `teamID` plays in.
+    func region(of teamID: String) -> String? {
+        for matchup in allMatchups where matchup.section != nil && matchup.involves(teamID) {
+            return matchup.section
+        }
+        return nil
+    }
+
+    /// The Sunday before the first game: when the field is announced.
+    func selectionSunday(calendar: Calendar = .usEastern) -> Date? {
+        guard let first = rounds.compactMap(\.start).min() else { return nil }
+        var day = calendar.startOfDay(for: first)
+        for _ in 0..<7 {
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { return nil }
+            day = previous
+            if calendar.component(.weekday, from: day) == 1 { return day }
+        }
+        return nil
+    }
+}
+
+public extension Calendar {
+    /// Gregorian in US Eastern time — the clock ESPN's placeholder dates are set on.
+    static var usEastern: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York") ?? .current
+        return calendar
+    }
 }
