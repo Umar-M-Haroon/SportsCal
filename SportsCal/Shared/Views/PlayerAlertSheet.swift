@@ -286,9 +286,10 @@ enum PlayerAlertEntry {
 }
 
 enum CustomAlertSupport {
-    /// Server-pushed alerts ride the iOS push setup (as soccer match alerts do).
+    /// Server-pushed alerts: iOS and the Mac both register an APNS token and re-sync
+    /// their registrations (ContentView), so the server pushes to either.
     static var isAvailable: Bool {
-        #if os(iOS)
+        #if os(iOS) || os(macOS)
         return true
         #else
         return false

@@ -304,6 +304,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let tokenString = deviceToken.map { String(format: "%02x", $0) }.joined()
         AppLogger.notifications.info("Registered for remote notifications with token: \(tokenString.prefix(12))…")
         UserDefaults(suiteName: "group.Komodo.SportsCal")?.set(tokenString, forKey: "apnsDeviceToken")
+        // Re-sends the server alert registrations with it (as on iOS): without this a
+        // first or rotated Mac token waited for the next favorites or rules change.
+        NotificationCenter.default.post(name: .apnsDeviceTokenDidUpdate, object: nil)
     }
 
     func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {

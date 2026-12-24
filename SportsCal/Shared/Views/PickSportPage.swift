@@ -527,14 +527,30 @@ struct NotificationPrimerPage: View {
     /// playoff game is the quickest way to a first one (Settings › Notifications
     /// turns it off). Push-started, so it needs no notification permission.
     @State private var followNFLPlayoffs = true
+    #if os(macOS)
+    /// The Mac's Live Activity: scores in the menu bar. On by default; offered here so
+    /// a new Mac user knows the icon up there is Scoreline, and can keep or drop it.
+    @AppStorage(MenuBarPrefs.isShownKey) private var menuBarShown = true
+    @Environment(SubscriptionManager.self) private var subscriptionManager
+    #endif
 
     /// NFL picked, and the playoffs not already on (an iCloud-restored setup).
     private var offersNFLPlayoffs: Bool {
         appStorage.shouldShowNFL && !appStorage.autoFollowPlayoffs.contains(.nfl)
     }
 
+    /// Tighter on the Mac, whose onboarding sheet is a fixed 560pt tall and also
+    /// carries the menu bar offer.
+    private var stackSpacing: CGFloat {
+        #if os(macOS)
+        20
+        #else
+        28
+        #endif
+    }
+
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: stackSpacing) {
             Spacer(minLength: 12)
             Image(systemName: "bell.badge.fill")
                 .font(.system(size: 64))
@@ -553,9 +569,35 @@ struct NotificationPrimerPage: View {
                                      title: "Kickoff reminders", detail: "A heads-up before your teams play.")
                 OnboardingFeatureRow(systemImage: "sportscourt.fill", tint: .green,
                                      title: "Scores as they happen", detail: "Goals, touchdowns and finals for the teams you follow.")
+                #if os(macOS)
+                OnboardingFeatureRow(systemImage: "rectangle.3.group.fill", tint: .blue,
+                                     title: "Widgets on your desktop", detail: "Add Scoreline from Edit Widgets for your next games and scores.")
+                #else
                 OnboardingFeatureRow(systemImage: "iphone.gen3.radiowaves.left.and.right", tint: .blue,
                                      title: "Live on your Lock Screen", detail: "Follow a game with a Live Activity without opening the app.")
+                #endif
             }
+            #if os(macOS)
+            Toggle(isOn: $menuBarShown) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text("Live scores in your menu bar")
+                            .font(.subheadline.weight(.semibold))
+                        if !subscriptionManager.isPro { ProBadge() }
+                    }
+                    Text(subscriptionManager.isPro
+                         ? "Your teams' games, one glance away, from the Scoreline icon at the top of the screen."
+                         : "The Scoreline icon at the top of the screen. With Pro it shows your teams' live scores.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .toggleStyle(.switch)
+            .padding(12)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .frame(maxWidth: 480)
+            #endif
             #if os(iOS)
             if offersNFLPlayoffs {
                 Toggle(isOn: $followNFLPlayoffs) {

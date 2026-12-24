@@ -34,9 +34,15 @@ struct OnboardingPage: View {
                         OnboardingFeatureRow(systemImage: "calendar", tint: .red,
                                              title: "One schedule for every league",
                                              detail: "The NFL to the Premier League, cricket to F1.")
+                        #if os(macOS)
+                        OnboardingFeatureRow(systemImage: "menubar.rectangle", tint: .orange,
+                                             title: "Live in your menu bar",
+                                             detail: "Scores in the menu bar, widgets on your desktop, alerts for big moments.")
+                        #else
                         OnboardingFeatureRow(systemImage: "bolt.fill", tint: .orange,
                                              title: "Live on your Lock Screen",
                                              detail: "Scores and big moments with Live Activities and widgets.")
+                        #endif
                         OnboardingFeatureRow(systemImage: "star.fill", tint: .yellow,
                                              title: "Built around your teams",
                                              detail: "Follow teams for reminders, alerts and a personal feed.")
