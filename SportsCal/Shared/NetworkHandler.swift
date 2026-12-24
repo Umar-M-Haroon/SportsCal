@@ -1361,6 +1361,11 @@ struct NetworkHandler {
     private static let apnsEnvironmentHint: String = {
         #if targetEnvironment(simulator)
         return "sandbox"
+        #elseif os(macOS)
+        // A Mac app's profile sits at Contents/embedded.provisionprofile, not in
+        // Resources, so `Bundle.url(forResource:)` never finds it.
+        let profileURL = Bundle.main.bundleURL.appendingPathComponent("Contents/embedded.provisionprofile")
+        return apnsEnvironment(fromProfile: try? Data(contentsOf: profileURL))
         #else
         let profileData = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
             .flatMap { try? Data(contentsOf: $0) }
@@ -1383,7 +1388,9 @@ struct NetworkHandler {
               let plistData = String(raw[start.lowerBound..<end.upperBound]).data(using: .isoLatin1),
               let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
               let entitlements = plist["Entitlements"] as? [String: Any],
-              let apsEnvironment = entitlements["aps-environment"] as? String
+              // macOS profiles spell it com.apple.developer.aps-environment.
+              let apsEnvironment = (entitlements["aps-environment"]
+                  ?? entitlements["com.apple.developer.aps-environment"]) as? String
         else {
             return "production"
         }

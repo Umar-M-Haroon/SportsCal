@@ -452,8 +452,7 @@ struct NotificationPermissionSection: View {
 }
 
 /// The server-pushed alert settings: player and game alerts, soccer match alerts and
-/// golf player alerts. Only where those pushes are wired up (iOS today; on the Mac
-/// the registrations never re-sync, so the toggles would do nothing).
+/// golf player alerts. Only where those pushes are wired up (iOS and the Mac).
 struct ServerAlertSettingsSections: View {
     var body: some View {
         if CustomAlertSupport.isAvailable {

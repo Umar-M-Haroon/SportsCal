@@ -116,9 +116,7 @@ private struct NotificationsSettingsTab: View {
                         if let url = NotificationPermission.systemSettingsURL { openURL(url) }
                     }
                 } footer: {
-                    if !CustomAlertSupport.isAvailable {
-                        Text("Player, game-situation, soccer and golf alerts are set up in Scoreline on iPhone. Follow a single game here with the bell in its toolbar.")
-                    }
+                    Text("Alerts set up here come to this Mac. Turn on a team's start alerts from its page, and follow a single game with the bell in its toolbar.")
                 }
             }
             .formStyle(.grouped)
