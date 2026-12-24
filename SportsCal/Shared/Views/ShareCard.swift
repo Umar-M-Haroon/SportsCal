@@ -972,6 +972,7 @@ nonisolated struct ShareCardImage: Transferable, Sendable {
                 let fields = ["sport": card.sport, "state": card.phase, "kind": card.kind]
                 await MainActor.run {
                     MonetizationTelemetry.record(MonetizationTelemetry.Event.shareCardShared, fields)
+                    MonetizationTelemetry.featureOpened(.shareCard)
                 }
             }
             return card.png

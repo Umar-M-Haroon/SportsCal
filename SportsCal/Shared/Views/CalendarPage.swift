@@ -123,6 +123,7 @@ struct CalendarPage: View {
                 spotlightDate = nil
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.calendar) }
     }
 
     // MARK: - Columns

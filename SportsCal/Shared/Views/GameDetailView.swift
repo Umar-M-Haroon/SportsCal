@@ -730,6 +730,7 @@ struct GameDetailSections: View {
         // section itself, so data still loads even when the section is hidden.
         .task(id: game.idEvent) {
             MonetizationTelemetry.firstGameDetailOpened()
+            MonetizationTelemetry.featureOpened(.gameDetail)
             await reloadPlays()
             await reloadSoccerMatch()
         }

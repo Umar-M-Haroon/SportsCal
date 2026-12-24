@@ -84,6 +84,7 @@ struct CricketMatchDetailView: View {
                 }
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.gameDetail) }
     }
 
     private func header(_ game: Game) -> some View {

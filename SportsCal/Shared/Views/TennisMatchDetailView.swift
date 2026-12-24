@@ -81,6 +81,7 @@ struct TennisMatchDetailView: View {
                 EmptyView()
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.gameDetail) }
     }
 
     // MARK: - Match Header

@@ -86,6 +86,7 @@ struct ThemeSettingsView: View {
             Text(iconError ?? "")
         }
         #endif
+        .onAppear { MonetizationTelemetry.featureOpened(.themes) }
     }
 
     // MARK: - Preview

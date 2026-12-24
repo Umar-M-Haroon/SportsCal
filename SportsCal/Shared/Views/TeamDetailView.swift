@@ -230,6 +230,7 @@ struct TeamDetailView: View {
                 EmptyView()
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.teamPage) }
     }
 
     // MARK: - Header

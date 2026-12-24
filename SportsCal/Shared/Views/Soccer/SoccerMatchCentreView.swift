@@ -66,6 +66,7 @@ struct SoccerMatchCentreView: View {
             SoccerPlayerView(athleteID: player.athleteID ?? "", name: player.name,
                              teamID: player.athleteID.flatMap(appTeamID(forAthlete:)))
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.matchCentre) }
     }
 
     // MARK: - Card chrome

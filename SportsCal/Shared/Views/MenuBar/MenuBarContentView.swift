@@ -97,6 +97,7 @@ struct MenuBarContentView: View {
                 flashingGameIDs.removeAll()
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.menuBar) }
     }
 
     // MARK: - Header

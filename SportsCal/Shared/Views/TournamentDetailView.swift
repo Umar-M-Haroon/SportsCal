@@ -123,6 +123,7 @@ struct TournamentDetailView: View {
                 GolfPlayerComparisonView(playerA: pair.0, playerB: pair.1, coursePar: game.coursePar)
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.gameDetail) }
     }
 
     // MARK: - Tournament Header

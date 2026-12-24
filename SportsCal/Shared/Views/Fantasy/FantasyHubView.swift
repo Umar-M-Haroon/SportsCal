@@ -309,6 +309,7 @@ struct FantasyHubView: View {
                                   alertPlayer: alertPlayer(for: evaluation.line))
                 .environment(favorites)
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.fantasy) }
     }
 
     /// The player as custom alerts know them, for "Alert me at N points": a followed
