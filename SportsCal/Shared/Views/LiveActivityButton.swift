@@ -65,7 +65,7 @@ struct LiveFollowActionButton: View {
                 Image(systemName: isFollowing ? "clock.badge.checkmark.fill" : "clock.badge")
                     .font(.title3)
                     .foregroundColor(isFollowing ? .appAccent : .secondary)
-                Text(isFollowing ? "Following" : "Follow")
+                Text(isFollowing ? String(localized: "Following") : String(localized: "Follow"))
                     .font(.caption2)
                     .foregroundColor(isFollowing ? .appAccent : .secondary)
             }
@@ -73,7 +73,7 @@ struct LiveFollowActionButton: View {
         }
         .popoverTip(tip, arrowEdge: .bottom)
         .sensoryFeedback(.success, trigger: isFollowing) { _, now in now }
-        .accessibilityLabel(isFollowing ? "Stop following on the Lock Screen" : "Follow live on the Lock Screen")
+        .accessibilityLabel(isFollowing ? String(localized: "Stop following on the Lock Screen") : String(localized: "Follow live on the Lock Screen"))
         .onAppear(perform: refresh)
     }
 

@@ -131,9 +131,9 @@ enum BoardEmptyStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .column: "Full Columns"
-        case .rail: "Narrow Rails"
-        case .tray: "Summary Strip"
+        case .column: String(localized: "Full Columns")
+        case .rail: String(localized: "Narrow Rails")
+        case .tray: String(localized: "Summary Strip")
         }
     }
 }
@@ -727,12 +727,12 @@ private struct NextGameDayPeek: View {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: date)).day ?? 0
         let relative = switch days {
         case 1: "tomorrow"
-        case 2...6: "in \(days) days"
+        case 2...6: String(localized: "in \(days) days")
         default: date.formatted(.relative(presentation: .named))
         }
         let count = column.upcomingGames.count
         let games = count == 1 ? "1 game" : "\(count) games"
-        return "\(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())) · \(relative) · \(games)"
+        return String(localized: "\(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())) · \(relative) · \(games)")
     }
 }
 

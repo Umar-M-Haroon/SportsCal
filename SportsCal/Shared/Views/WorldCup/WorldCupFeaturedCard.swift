@@ -56,7 +56,7 @@ struct WorldCupFeaturedCard: View {
 
     private var subtitle: String {
         if liveCount > 0 { return "\(liveCount) match\(liveCount == 1 ? "" : "es") live now" }
-        if hasGames { return "Schedule, groups & bracket" }
-        return "Starts Jun 11 · Tap to follow"
+        if hasGames { return String(localized: "Schedule, groups & bracket") }
+        return String(localized: "Starts Jun 11 · Tap to follow")
     }
 }

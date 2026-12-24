@@ -67,7 +67,7 @@ struct LiveSportActivityAttributes: ActivityAttributes {
     /// stands in. Matches the server's `ESPNFetchJob.raceActivitySubtitle(for:)`.
     static func raceSubtitle(for game: SportsCalModel.Game) -> String {
         if let tour = game.golfTour { return tour.leagueName }
-        return game.racingSeries?.leagueName ?? "Formula 1"
+        return game.racingSeries?.leagueName ?? String(localized: "Formula 1")
     }
 
     var homeTeam: String

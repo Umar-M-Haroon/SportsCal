@@ -193,7 +193,7 @@ struct SoccerPitchView: View {
         if let position = player.positionName { parts.append(position) }
         let goals = player.stat("totalGoals")
         if goals > 0 { parts.append(goals == 1 ? "scored" : "scored \(goals)") }
-        if player.stat("redCards") > 0 { parts.append("sent off") }
+        if player.stat("redCards") > 0 { parts.append(String(localized: "sent off")) }
         else if player.stat("yellowCards") > 0 { parts.append("booked") }
         if player.subbedOut { parts.append("substituted") }
         return parts.joined(separator: ", ")

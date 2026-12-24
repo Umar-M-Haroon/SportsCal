@@ -450,7 +450,7 @@ private struct GoalieStrip: View {
         let saves = value("SV", in: line) ?? "–"
         let pct = value("SV%", in: line) ?? "–"
         let toi = value("TOI", in: line) ?? "–"
-        return "\(line.team) goalie \(line.row.fullName ?? line.row.name): \(saves) saves on \(shots) shots, save percentage \(pct), time on ice \(toi)"
+        return String(localized: "\(line.team) goalie \(line.row.fullName ?? line.row.name): \(saves) saves on \(shots) shots, save percentage \(pct), time on ice \(toi)")
     }
 }
 

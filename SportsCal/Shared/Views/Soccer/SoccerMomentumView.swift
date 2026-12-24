@@ -166,6 +166,6 @@ struct SoccerMomentumView: View {
     private var accessibilitySummary: String {
         let homeMinutes = momentum.filter { $0.value > 0.05 }.count
         let awayMinutes = momentum.filter { $0.value < -0.05 }.count
-        return "\(homeName) on top for \(homeMinutes) minutes, \(awayName) for \(awayMinutes)"
+        return String(localized: "\(homeName) on top for \(homeMinutes) minutes, \(awayName) for \(awayMinutes)")
     }
 }

@@ -166,7 +166,7 @@ enum SpotlightIndexer {
         }
 
         let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "EEEE, MMM d"
+        dateFormatter.setLocalizedDateFormatFromTemplate("EEEEMMMd")
         let idFormatter = DateFormatter()
         idFormatter.dateFormat = "yyyy-MM-dd"
         // Hoisted out of the per-day loop: building a DateFormatter is expensive.

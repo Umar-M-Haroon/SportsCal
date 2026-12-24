@@ -252,7 +252,7 @@ private func inferredClutchSport(_ state: LiveSportActivityAttributes.ContentSta
 /// feed's own words otherwise ("End of 3rd", "Rain Delay").
 private func breakText(_ progress: String) -> String {
     let parsed = ActivityGameClock(progress)
-    if parsed.isPeriodOver, let word = parsed.periodWord { return "End \(word)" }
+    if parsed.isPeriodOver, let word = parsed.periodWord { return String(localized: "End \(word)") }
     return progress
 }
 
@@ -401,7 +401,7 @@ private struct RaceLeaderRow: View {
                     .monospacedDigit()
                     .foregroundStyle(ink.opacity(0.6))
             }
-            Text(driver.gap ?? "Leader")
+            Text(driver.gap ?? String(localized: "Leader"))
                 .font(.system(.caption, design: .rounded).weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(isGolf ? golfScoreColor(driver.gap, ink: ink) : ink.opacity(driver.gap == nil ? 1 : 0.7))
@@ -455,7 +455,7 @@ private struct TennisSideRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name)\(tennis.server == side ? ", serving" : ""), \(sets) \(sets == 1 ? "set" : "sets")")
+        .accessibilityLabel("\(name)\(tennis.server == side ? String(localized: ", serving") : ""), \(sets) \(sets == 1 ? "set" : "sets")")
     }
 }
 
@@ -1589,7 +1589,7 @@ private struct MomentumLockScreenView: View {
                     .font(.system(.caption, design: .rounded).weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(series.favoured.flatMap { activityTeamColor($0.colorHex, on: scheme) } ?? WidgetTokens.ink)
-                Text(series.kind == .winProbability ? "WIN PROB" : "LEAD")
+                Text(series.kind == .winProbability ? String(localized: "WIN PROB") : String(localized: "LEAD"))
                     .font(.system(size: 8, weight: .heavy, design: .rounded))
                     .tracking(0.5)
                     .foregroundStyle(WidgetTokens.inkFaint)
@@ -2451,10 +2451,10 @@ private let previewSoccerState = LiveSportActivityAttributes.ContentState(
     previewSoccerState
 }
 private let previewGolf = LiveActivityRace(session: "Round 3", leaders: [
-    .init(position: 1, code: "S. Scheffler", gap: "-15", label: "1", detail: "Thru 14"),
-    .init(position: 2, code: "R. McIlroy", gap: "-13", label: "T2", detail: "Thru 12"),
+    .init(position: 1, code: "S. Scheffler", gap: "-15", label: "1", detail: String(localized: "Thru 14")),
+    .init(position: 2, code: "R. McIlroy", gap: "-13", label: "T2", detail: String(localized: "Thru 12")),
     .init(position: 3, code: "X. Schauffele", gap: "-13", label: "T2", detail: "F"),
-], sport: "golf", following: .init(position: 24, code: "L. Åberg", gap: "-6", label: "T24", detail: "Thru 9"))
+], sport: "golf", following: .init(position: 24, code: "L. Åberg", gap: "-6", label: "T24", detail: String(localized: "Thru 9")))
 
 #Preview("Notification · Golf", as: .content, using: LiveSportActivityAttributes(homeTeam: "The Masters", awayTeam: "Ludvig Åberg", eventID: "golf", homeTeamShort: "GOLF")) {
     LiveSportActivityWidget()

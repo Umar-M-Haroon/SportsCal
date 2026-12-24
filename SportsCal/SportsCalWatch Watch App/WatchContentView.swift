@@ -81,9 +81,9 @@ private struct WatchUpdateStatusView: View {
     private var message: String {
         let updated = lastUpdated.map { "Updated \($0.formatted(.relative(presentation: .named)))" }
         if failed {
-            return updated.map { "Couldn't update · \($0)" } ?? "Couldn't update"
+            return updated.map { "Couldn't update · \($0)" } ?? String(localized: "Couldn't update")
         }
-        return updated ?? "Not updated"
+        return updated ?? String(localized: "Not updated")
     }
 }
 

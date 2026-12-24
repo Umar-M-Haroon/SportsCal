@@ -251,7 +251,7 @@ struct SettingsView: View {
                         PersonalizationSettingsPage()
                     } label: {
                         SettingsRowLabel(title: "Personalization", systemImage: "sparkles", color: .orange) {
-                            Text(appStorage.showSuggestedForYou ? "Suggestions on" : "Suggestions off")
+                            Text(appStorage.showSuggestedForYou ? String(localized: "Suggestions on") : String(localized: "Suggestions off"))
                         }
                     }
                 }
@@ -301,7 +301,7 @@ struct SettingsView: View {
                                 .navigationTitle("Developer")
                         } label: {
                             SettingsRowLabel(title: "Developer", systemImage: "hammer.fill", color: .gray) {
-                                Text(appStorage.debugMode ? "Debug on" : "")
+                                Text(appStorage.debugMode ? String(localized: "Debug on") : "")
                             }
                         }
                     } footer: {
@@ -414,7 +414,7 @@ struct SettingsView: View {
 
     private var enabledSportsSummary: String {
         let enabled = appStorage.enabledSports
-        if enabled.isEmpty { return "None" }
+        if enabled.isEmpty { return String(localized: "None") }
         if enabled.count <= 2 { return enabled.map(\.displayName).joined(separator: ", ") }
         return "\(enabled.count) sports"
     }
@@ -428,7 +428,7 @@ struct SettingsView: View {
         let players = favorites.followedPlayers.count
         if players == 1 { return "1 player" }
         if players > 1 { return "\(players) players" }
-        return appStorage.autoFollowFavorites ? "Auto-follow on" : ""
+        return appStorage.autoFollowFavorites ? String(localized: "Auto-follow on") : ""
     }
 }
 
@@ -503,7 +503,7 @@ struct LocalServerStatusView: View {
 
     private var activeLabel: String {
         let prefix = appStorage.serverEnvironment == .auto
-            ? "Auto → \(resolvedEnv.displayName): "
+            ? String(localized: "Auto → \(resolvedEnv.displayName): ")
             : ""
         return prefix + NetworkHandler.baseURL()
     }
@@ -516,8 +516,8 @@ struct LocalServerStatusView: View {
 
     private var statusText: String {
         if discovery.discoveredHost != nil { return "Connected" }
-        if discovery.isSearching { return "Searching..." }
-        return "Not Found"
+        if discovery.isSearching { return String(localized: "Searching...") }
+        return String(localized: "Not Found")
     }
 }
 
@@ -537,10 +537,10 @@ struct APNsEnvironmentMismatchBanner: View {
 
     private var message: String? {
         if isDebugBuild && resolved == .prod {
-            return "Debug build → Prod server: your sandbox APNs token won't pair with prod's production APNs key. Push-to-Start and Live Activities will appear to register, but no pushes will arrive."
+            return String(localized: "Debug build → Prod server: your sandbox APNs token won't pair with prod's production APNs key. Push-to-Start and Live Activities will appear to register, but no pushes will arrive.")
         }
         if !isDebugBuild && resolved != .prod {
-            return "Release build → \(resolved.displayName): your production APNs token won't pair with the dev server's sandbox APNs key. Push-to-Start and Live Activities will appear to register, but no pushes will arrive."
+            return String(localized: "Release build → \(resolved.displayName): your production APNs token won't pair with the dev server's sandbox APNs key. Push-to-Start and Live Activities will appear to register, but no pushes will arrive.")
         }
         return nil
     }
@@ -619,7 +619,7 @@ struct PushDiagnosticsRow: View {
 
     private var registeredLabel: String {
         guard let date = diagnostics.lastRegisteredAt,
-              let env = diagnostics.lastEnvironment else { return "Never" }
+              let env = diagnostics.lastEnvironment else { return String(localized: "Never") }
         return "\(env.displayName) @ \(Self.timestampFormatter.string(from: date))"
     }
 }

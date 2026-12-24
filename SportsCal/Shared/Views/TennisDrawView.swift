@@ -217,7 +217,7 @@ struct TennisDrawView: View {
             }
             .frame(width: cardWidth, height: cardHeight)
             .accessibilityElement()
-            .accessibilityLabel(isBye ? "Bye" : "To be decided")
+            .accessibilityLabel(isBye ? String(localized: "Bye") : String(localized: "To be decided"))
     }
 
     private func matchCard(_ game: Game) -> some View {

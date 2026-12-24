@@ -84,7 +84,7 @@ struct WatchRaceDetailView: View {
                                     }
                                 }
                                 Spacer()
-                                Text(entry.gap ?? (entry.position == 1 ? "Leader" : "-"))
+                                Text(entry.gap ?? (entry.position == 1 ? String(localized: "Leader") : String(localized: "-")))
                                     .font(.system(size: 10))
                                     .foregroundStyle(.secondary)
                                     .frame(width: 50, alignment: .trailing)

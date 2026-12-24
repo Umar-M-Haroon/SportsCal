@@ -199,7 +199,7 @@ struct PlayoffRun {
         if champion {
             status = "Champions"
         } else if out, let outRound {
-            status = best.round == lastRound ? "Runners-up" : "Out in the \(PlayoffPictureText.roundPhrase(outRound))"
+            status = best.round == lastRound ? String(localized: "Runners-up") : String(localized: "Out in the \(PlayoffPictureText.roundPhrase(outRound))")
         } else if best.projected {
             status = best.seed.map { "Projected \($0) seed" } ?? "Projected"
         } else {
@@ -228,7 +228,7 @@ enum PlayoffPictureText {
         if lower.hasSuffix("round") || lower.hasSuffix("s") || lower.contains("bowl") || lower.contains("championship") {
             return name
         }
-        return "\(name) Round"
+        return String(localized: "\(name) Round")
     }
 
     /// ESPN's placeholder games (time not set) sit at 05:00Z on their day: read those in
@@ -634,13 +634,13 @@ struct PlayoffPictureEntryView: View {
         case .live:
             HStack(spacing: 3) {
                 Circle().fill(WidgetTokens.live).frame(width: 5, height: 5)
-                Text(game.statusDetail ?? "Live")
+                Text(game.statusDetail ?? String(localized: "Live"))
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(WidgetTokens.live)
                     .lineLimit(1)
             }
         case .final:
-            Text(game.statusDetail ?? "Final")
+            Text(game.statusDetail ?? String(localized: "Final"))
                 .font(.system(size: 9, weight: .semibold, design: .rounded))
                 .foregroundStyle(WidgetTokens.inkSoft)
                 .lineLimit(1)
@@ -863,7 +863,7 @@ struct PlayoffPictureEntryView: View {
                 }
             }
             if !others.isEmpty {
-                Text((entry.currentRound.map { PlayoffPictureText.roundPhrase($0.name) } ?? "This round").uppercased())
+                Text((entry.currentRound.map { PlayoffPictureText.roundPhrase($0.name) } ?? String(localized: "This round")).uppercased())
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .tracking(0.8)
                     .foregroundStyle(WidgetTokens.inkSoft)
@@ -953,7 +953,7 @@ struct PlayoffPictureEntryView: View {
                     .font(.system(.caption, design: .rounded).weight(.heavy))
                     .monospacedDigit()
                     .foregroundStyle(WidgetTokens.ink)
-                Text(game.statusDetail ?? "Live")
+                Text(game.statusDetail ?? String(localized: "Live"))
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(WidgetTokens.live)
                     .lineLimit(1)
@@ -986,9 +986,9 @@ struct PlayoffPictureEntryView: View {
             Group {
                 switch game.state {
                 case .live:
-                    Text(game.statusDetail ?? "Live").foregroundStyle(WidgetTokens.live)
+                    Text(game.statusDetail ?? String(localized: "Live")).foregroundStyle(WidgetTokens.live)
                 case .final:
-                    Text(game.statusDetail ?? "Final").foregroundStyle(WidgetTokens.inkSoft)
+                    Text(game.statusDetail ?? String(localized: "Final")).foregroundStyle(WidgetTokens.inkSoft)
                 case .scheduled:
                     Text(PlayoffPictureText.kickoffLine(game, from: entry.date)).foregroundStyle(WidgetTokens.inkSoft)
                 }
@@ -1106,7 +1106,7 @@ struct PlayoffPictureEntryView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(accent)
             VStack(alignment: .leading, spacing: 0) {
-                Text(game.title ?? name ?? "Final")
+                Text(game.title ?? name ?? String(localized: "Final"))
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(WidgetTokens.ink)
                     .lineLimit(1)
@@ -1285,15 +1285,15 @@ enum PlayoffPictureSamples {
                   top: slot(chi, 2), bottom: slot(lar, 5), topFeeder: "nfc-wc-2v7", bottomFeeder: "nfc-wc-4v5"),
         ])
         let conference = PlayoffBracket.Round(id: "conference", name: "Conference", startDate: "2026-01-25T20:00Z", endDate: "2026-01-25T23:30Z", matchups: [
-            .init(id: "afc-conf", section: "AFC", title: "AFC Championship", date: "2026-01-25T05:00Z",
+            .init(id: "afc-conf", section: "AFC", title: String(localized: "AFC Championship"), date: "2026-01-25T05:00Z",
                   top: slot(nil, nil, placeholder: "Divisional winner"), bottom: slot(nil, nil, placeholder: "Divisional winner"),
                   topFeeder: "afc-div-1", bottomFeeder: "afc-div-2"),
-            .init(id: "nfc-conf", section: "NFC", title: "NFC Championship", date: "2026-01-25T05:00Z",
+            .init(id: "nfc-conf", section: "NFC", title: String(localized: "NFC Championship"), date: "2026-01-25T05:00Z",
                   top: slot(sea, 1), bottom: slot(nil, nil, placeholder: "Divisional winner"),
                   topFeeder: "nfc-div-1", bottomFeeder: "nfc-div-2"),
         ])
         let superBowl = PlayoffBracket.Round(id: "superbowl", name: "Super Bowl", startDate: "2026-02-08T23:30Z", endDate: "2026-02-08T23:30Z", matchups: [
-            .init(id: "superbowl", title: "Super Bowl LX", date: "2026-02-08T23:30Z", isTimeSet: true,
+            .init(id: "superbowl", title: String(localized: "Super Bowl LX"), date: "2026-02-08T23:30Z", isTimeSet: true,
                   top: slot(nil, nil, placeholder: "AFC champion"), bottom: slot(nil, nil, placeholder: "NFC champion"),
                   topFeeder: "afc-conf", bottomFeeder: "nfc-conf"),
         ])
@@ -1331,14 +1331,14 @@ enum PlayoffPictureSamples {
                                        bottomFeeder: "cfp-r1-\(high)v\(low)"))
         }
         let semis: [PlayoffBracket.Matchup] = [
-            .init(id: "cfp-sf-1", title: "Orange Bowl", date: "2027-01-15T00:30Z", isTimeSet: true,
+            .init(id: "cfp-sf-1", title: String(localized: "Orange Bowl"), date: "2027-01-15T00:30Z", isTimeSet: true,
                   top: slot(nil, nil, placeholder: "Peach Bowl winner"), bottom: slot(nil, nil, placeholder: "Rose Bowl winner"),
                   topFeeder: "cfp-qf-1", bottomFeeder: "cfp-qf-4"),
-            .init(id: "cfp-sf-2", title: "Sugar Bowl", date: "2027-01-16T00:30Z", isTimeSet: true,
+            .init(id: "cfp-sf-2", title: String(localized: "Sugar Bowl"), date: "2027-01-16T00:30Z", isTimeSet: true,
                   top: slot(nil, nil, placeholder: "Fiesta Bowl winner"), bottom: slot(nil, nil, placeholder: "Cotton Bowl winner"),
                   topFeeder: "cfp-qf-2", bottomFeeder: "cfp-qf-3"),
         ]
-        let championship = PlayoffBracket.Matchup(id: "cfp-final", title: "National Championship", date: "2027-01-26T00:30Z", isTimeSet: true,
+        let championship = PlayoffBracket.Matchup(id: "cfp-final", title: String(localized: "National Championship"), date: "2027-01-26T00:30Z", isTimeSet: true,
                                                   top: slot(nil, nil, placeholder: "Orange Bowl winner"),
                                                   bottom: slot(nil, nil, placeholder: "Sugar Bowl winner"),
                                                   topFeeder: "cfp-sf-1", bottomFeeder: "cfp-sf-2")

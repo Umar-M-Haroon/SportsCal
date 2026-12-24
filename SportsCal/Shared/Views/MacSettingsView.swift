@@ -128,9 +128,9 @@ private struct NotificationsSettingsTab: View {
 
     private var statusText: String {
         switch permission.status {
-        case .authorized, .provisional, .ephemeral: return "On"
-        case .denied: return "Off"
-        case .notDetermined: return "Not set up"
+        case .authorized, .provisional, .ephemeral: return String(localized: "On")
+        case .denied: return String(localized: "Off")
+        case .notDetermined: return String(localized: "Not set up")
         case .none: return ""
         @unknown default: return ""
         }

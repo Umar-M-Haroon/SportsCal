@@ -376,18 +376,18 @@ enum CustomAlertActions {
     static var categories: Set<UNNotificationCategory> {
         let mute = UNNotificationAction(
             identifier: CustomAlertNotification.muteActionID,
-            title: "Mute for This Game",
+            title: String(localized: "Mute for This Game"),
             options: []
         )
         let turnOff = UNNotificationAction(
             identifier: CustomAlertNotification.turnOffActionID,
-            title: "Turn Off This Alert",
+            title: String(localized: "Turn Off This Alert"),
             options: [.destructive]
         )
         // Followed games: the same action, worded for a game.
         let stopFollowing = UNNotificationAction(
             identifier: CustomAlertNotification.turnOffActionID,
-            title: "Stop Following This Game",
+            title: String(localized: "Stop Following This Game"),
             options: [.destructive]
         )
         return [

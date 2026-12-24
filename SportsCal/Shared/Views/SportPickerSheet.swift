@@ -218,7 +218,7 @@ struct SportPickerSheet: View {
             set: { storage.setFavoritesOnly(sport, value: $0); storage.bumpPreferenceVersion() }
         )) {
             Text("All games").tag(false)
-            Text(FavoriteReach.hasTeams(sport) ? "Only my teams" : "Only who I follow").tag(true)
+            Text(FavoriteReach.hasTeams(sport) ? String(localized: "Only my teams") : String(localized: "Only who I follow")).tag(true)
         }
         .pickerStyle(.menu)
         if showsEmptyNote(for: sport) {
@@ -248,7 +248,7 @@ struct SportPickerSheet: View {
         let hidden = sportLeagues.filter { storage.hiddenCompetitions.contains($0.leagueName) }.count
         return NavigationLink(value: sport) {
             LabeledContent("Leagues") {
-                Text(hidden > 0 ? "\(sportLeagues.count - hidden) of \(sportLeagues.count) shown" : "All \(sportLeagues.count) shown")
+                Text(hidden > 0 ? String(localized: "\(sportLeagues.count - hidden) of \(sportLeagues.count) shown") : String(localized: "All \(sportLeagues.count) shown"))
             }
         }
     }
@@ -310,7 +310,7 @@ struct SportPickerSheet: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(hiddenCount > 0 ? "\(sportLeagues.count - hiddenCount) of \(sportLeagues.count)" : "All \(sportLeagues.count)")
+                Text(hiddenCount > 0 ? "\(sportLeagues.count - hiddenCount) of \(sportLeagues.count)" : String(localized: "All \(sportLeagues.count)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

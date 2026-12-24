@@ -189,15 +189,15 @@ struct GolfPlayerComparisonView: View {
             .font(.caption2.bold())
             .foregroundColor(.secondary)
 
-            summaryRow(label: "Total", valueA: totalString(scoresA), valueB: totalString(scoresB))
-            summaryRow(label: "Best", valueA: bestString(scoresA), valueB: bestString(scoresB))
-            summaryRow(label: "Average", valueA: avgString(scoresA), valueB: avgString(scoresB))
+            summaryRow(label: String(localized: "Total"), valueA: totalString(scoresA), valueB: totalString(scoresB))
+            summaryRow(label: String(localized: "Best"), valueA: bestString(scoresA), valueB: bestString(scoresB))
+            summaryRow(label: String(localized: "Average"), valueA: avgString(scoresA), valueB: avgString(scoresB))
 
             if let par = coursePar {
                 let diffA = scoresA.reduce(0, +) - (par * scoresA.count)
                 let diffB = scoresB.reduce(0, +) - (par * scoresB.count)
                 summaryRow(
-                    label: "vs Par",
+                    label: String(localized: "vs Par"),
                     valueA: diffA == 0 ? "E" : (diffA > 0 ? "+\(diffA)" : "\(diffA)"),
                     valueB: diffB == 0 ? "E" : (diffB > 0 ? "+\(diffB)" : "\(diffB)")
                 )

@@ -86,7 +86,7 @@ struct SportsWidgetInlineView: View {
         var timeString = ""
         if let gameDate = game.standardDate {
             let formatter = DateFormatter()
-            formatter.dateFormat = "h:mm a"
+            formatter.setLocalizedDateFormatFromTemplate("jmm")
             formatter.timeZone = .current
             timeString = " \(formatter.string(from: gameDate))"
         }
@@ -121,7 +121,7 @@ struct SportsWidgetInlineView: View {
         var timeString = ""
         if let gameDate = game.standardDate {
             let formatter = DateFormatter()
-            formatter.dateFormat = "h:mm a"
+            formatter.setLocalizedDateFormatFromTemplate("jmm")
             formatter.timeZone = .current
             timeString = formatter.string(from: gameDate)
         }

@@ -20,7 +20,7 @@ public struct StaleDataBanner: View {
     }
 
     private var message: String {
-        isOffline ? "You're offline — showing saved data" : "Showing data from \(lastUpdatedAgo)"
+        isOffline ? String(localized: "You're offline — showing saved data") : String(localized: "Showing data from \(lastUpdatedAgo)")
     }
 
     public var body: some View {
@@ -53,7 +53,7 @@ public struct StaleDataBanner: View {
         }
         .buttonStyle(.plain)
         .disabled(isOffline)
-        .accessibilityLabel(Text(isOffline ? "You're offline, showing saved data." : "Showing data from \(lastUpdatedAgo). Tap to retry."))
+        .accessibilityLabel(Text(isOffline ? String(localized: "You're offline, showing saved data.") : String(localized: "Showing data from \(lastUpdatedAgo). Tap to retry.")))
         .accessibilityAddTraits(.isButton)
     }
 }

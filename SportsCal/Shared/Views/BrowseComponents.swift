@@ -162,7 +162,7 @@ struct CollapsibleSectionHeader: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isHeader)
-        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+        .accessibilityValue(isExpanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
     }
 }
 
@@ -175,7 +175,7 @@ struct BrowseChipItem: Identifiable, Hashable {
     /// The competition behind the chip; enables the long-press show/hide menu.
     var league: Leagues?
 
-    static let all = BrowseChipItem(id: "all", title: "All")
+    static let all = BrowseChipItem(id: "all", title: String(localized: "All"))
 
     init(id: String, title: String, league: Leagues? = nil) {
         self.id = id
@@ -252,7 +252,7 @@ struct BrowseChipStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(isHidden ? "Hidden from your schedule" : "")
+        .accessibilityValue(isHidden ? String(localized: "Hidden from your schedule") : "")
         .contextMenu {
             if let league = item.league {
                 if isHidden {
@@ -321,7 +321,7 @@ struct PreviewGroupSection<Item: Identifiable, Row: View, Header: View>: View {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
                 } label: {
-                    Text(isExpanded ? "Show fewer"
+                    Text(isExpanded ? String(localized: "Show fewer")
                          : (preview == 0 ? "Show \(items.count) \(noun)" : "Show all \(items.count)"))
                         .font(.subheadline)
                 }
@@ -435,7 +435,7 @@ struct RaceWeekendCard: View {
                 }
             }
             .frame(width: 14)
-            Text(session.displayName)
+            Text(session.displayName.appLocalized)
                 .font(.subheadline.weight(isFocused ? .semibold : .regular))
             Spacer()
             if isDone, let winner = session.leaderboard.first {

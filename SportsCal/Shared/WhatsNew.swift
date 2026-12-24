@@ -52,9 +52,9 @@ enum WhatsNewAction: Hashable {
     /// Button title before the action is taken.
     var title: String {
         switch self {
-        case .showCompetition(let league, _): return "Turn On \(league.leagueName)"
-        case .enableSport(let sport): return "Turn On \(sport.displayName)"
-        case .enableCollegeFootball: return "Turn On College Football"
+        case .showCompetition(let league, _): return String(localized: "Turn On \(league.leagueName)")
+        case .enableSport(let sport): return String(localized: "Turn On \(sport.displayName)")
+        case .enableCollegeFootball: return String(localized: "Turn On College Football")
         case .manageSports(let title): return title
         case .open(_, let title): return title
         }
@@ -63,9 +63,9 @@ enum WhatsNewAction: Hashable {
     /// Button title once the action's effect is already in place.
     var doneTitle: String {
         switch self {
-        case .showCompetition(let league, _): return "\(league.leagueName) On"
-        case .enableSport(let sport): return "\(sport.displayName) On"
-        case .enableCollegeFootball: return "College Football On"
+        case .showCompetition(let league, _): return String(localized: "\(league.leagueName) On")
+        case .enableSport(let sport): return String(localized: "\(sport.displayName) On")
+        case .enableCollegeFootball: return String(localized: "College Football On")
         case .manageSports, .open: return title
         }
     }
@@ -95,55 +95,55 @@ extension WhatsNewRelease {
         WhatsNewRelease(version: "3.3", features: [
             WhatsNewFeature(
                 id: "college-football",
-                title: "College Football",
-                subtitle: "Every FBS game with AP rankings, bowls and the Playoff. Pick the Top 25 and any conferences, each with its own section — teams you follow always show.",
+                title: String(localized: "College Football"),
+                subtitle: String(localized: "Every FBS game with AP rankings, bowls and the Playoff. Pick the Top 25 and any conferences, each with its own section — teams you follow always show."),
                 systemImage: "football.fill",
                 tint: Color.app(.nfl),
                 action: .enableCollegeFootball
             ),
             WhatsNewFeature(
                 id: "soccer-match-centre",
-                title: "Soccer Match Centre",
-                subtitle: "Lineups on the pitch, a shot map, momentum and live commentary for every league, plus goal alerts for a team you follow.",
+                title: String(localized: "Soccer Match Centre"),
+                subtitle: String(localized: "Lineups on the pitch, a shot map, momentum and live commentary for every league, plus goal alerts for a team you follow."),
                 systemImage: "sportscourt.fill",
                 tint: Color.app(.soccer)
             ),
             WhatsNewFeature(
                 id: "racing-series",
-                title: "NASCAR, IndyCar, IMSA & WEC",
-                subtitle: "Every race weekend with results for each session, live running orders, NASCAR's stages and the Chase, endurance classes and crews, and standings. Pick the series you follow.",
+                title: String(localized: "NASCAR, IndyCar, IMSA & WEC"),
+                subtitle: String(localized: "Every race weekend with results for each session, live running orders, NASCAR's stages and the Chase, endurance classes and crews, and standings. Pick the series you follow."),
                 systemImage: "flag.checkered.2.crossed",
                 tint: Color.app(.racing),
-                action: .manageSports(title: "Choose Series")
+                action: .manageSports(title: String(localized: "Choose Series"))
             ),
             WhatsNewFeature(
                 id: "a-league",
                 title: "A-League",
-                subtitle: "Fixtures, live scores, standings, and team widgets for Australia's top flight.",
+                subtitle: String(localized: "Fixtures, live scores, standings, and team widgets for Australia's top flight."),
                 systemImage: "soccerball",
                 tint: Color.app(.soccer),
                 action: .showCompetition(.A_League, sport: .soccer)
             ),
             WhatsNewFeature(
                 id: "tour-tiers",
-                title: "Tennis & Golf Coverage",
-                subtitle: "Just the Grand Slams and majors, the big events, or every tournament. Players you follow always show.",
+                title: String(localized: "Tennis & Golf Coverage"),
+                subtitle: String(localized: "Just the Grand Slams and majors, the big events, or every tournament. Players you follow always show."),
                 systemImage: "trophy.fill",
                 tint: .orange,
-                action: .manageSports(title: "Choose Coverage")
+                action: .manageSports(title: String(localized: "Choose Coverage"))
             ),
             WhatsNewFeature(
                 id: "more-golf-tours",
-                title: "More Golf Tours",
-                subtitle: "DP World, LPGA, LIV, Champions, and Korn Ferry tours join the PGA TOUR.",
+                title: String(localized: "More Golf Tours"),
+                subtitle: String(localized: "DP World, LPGA, LIV, Champions, and Korn Ferry tours join the PGA TOUR."),
                 systemImage: "figure.golf",
                 tint: Color.app(.golf),
                 action: .enableSport(.golf)
             ),
             WhatsNewFeature(
                 id: "golf-tennis-live",
-                title: "Golf & Tennis, Live",
-                subtitle: "Follow a tournament or match from your Lock Screen, open the full singles draw with real head-to-heads, and get alerts for golfers you follow.",
+                title: String(localized: "Golf & Tennis, Live"),
+                subtitle: String(localized: "Follow a tournament or match from your Lock Screen, open the full singles draw with real head-to-heads, and get alerts for golfers you follow."),
                 systemImage: "bell.badge.fill",
                 tint: Color.app(.tennis)
             ),
@@ -157,23 +157,23 @@ extension WhatsNewRelease {
         var features = [
             WhatsNewFeature(
                 id: "playoff-brackets",
-                title: "Playoff Brackets",
-                subtitle: "The NFL playoffs and the College Football Playoff, seeded and filled in live. Find them in each league's hub, or under Playoff Picture in Browse.",
+                title: String(localized: "Playoff Brackets"),
+                subtitle: String(localized: "The NFL playoffs and the College Football Playoff, seeded and filled in live. Find them in each league's hub, or under Playoff Picture in Browse."),
                 systemImage: "trophy.fill",
                 tint: Color.app(.nfl)
             ),
             WhatsNewFeature(
                 id: "fantasy-playoffs",
-                title: "Fantasy Playoffs",
-                subtitle: "This week's matchup sits at the top of Fantasy: live totals, projections, who's still to play, and whether you're through.",
+                title: String(localized: "Fantasy Playoffs"),
+                subtitle: String(localized: "This week's matchup sits at the top of Fantasy: live totals, projections, who's still to play, and whether you're through."),
                 systemImage: "football.fill",
                 tint: .brown,
-                action: .open(.fantasy, title: "Open Fantasy")
+                action: .open(.fantasy, title: String(localized: "Open Fantasy"))
             ),
             WhatsNewFeature(
                 id: "follow-game",
-                title: "Follow Any Game",
-                subtitle: "With Scoreline Pro, tap the bell on any game for alerts when it starts, gets close, goes to overtime and ends.",
+                title: String(localized: "Follow Any Game"),
+                subtitle: String(localized: "With Scoreline Pro, tap the bell on any game for alerts when it starts, gets close, goes to overtime and ends."),
                 systemImage: "bell.badge.fill",
                 tint: .purple
             ),
@@ -181,23 +181,23 @@ extension WhatsNewRelease {
         #if os(iOS)
         features.append(WhatsNewFeature(
             id: "big-games-auto",
-            title: "Big Games, Automatically",
-            subtitle: "In Settings › Notifications › Big Games, turn on the NFL playoffs, the College Football Playoff, or Thursday, Sunday and Monday night football, and each game starts its own Live Activity. No team to follow needed.",
+            title: String(localized: "Big Games, Automatically"),
+            subtitle: String(localized: "In Settings › Notifications › Big Games, turn on the NFL playoffs, the College Football Playoff, or Thursday, Sunday and Monday night football, and each game starts its own Live Activity. No team to follow needed."),
             systemImage: "moon.stars.fill",
             tint: .indigo
         ))
         features.append(WhatsNewFeature(
             id: "live-activity-styles-36",
-            title: "Momentum & Team Colours",
-            subtitle: "Two new Scoreline Pro Live Activity styles: a live momentum line of the game so far, and a card in both teams' colours. Tap any Live Activity or alert to jump straight to the game.",
+            title: String(localized: "Momentum & Team Colours"),
+            subtitle: String(localized: "Two new Scoreline Pro Live Activity styles: a live momentum line of the game so far, and a card in both teams' colours. Tap any Live Activity or alert to jump straight to the game."),
             systemImage: "chart.line.uptrend.xyaxis",
             tint: .orange
         ))
         #endif
         features.append(WhatsNewFeature(
             id: "settings-36",
-            title: "A Simpler Settings",
-            subtitle: "Settings is now a short list of pages — Sports & Leagues, Notifications, Appearance and more — so everything is easier to find.",
+            title: String(localized: "A Simpler Settings"),
+            subtitle: String(localized: "Settings is now a short list of pages — Sports & Leagues, Notifications, Appearance and more — so everything is easier to find."),
             systemImage: "gearshape.fill",
             tint: .gray
         ))
@@ -208,41 +208,41 @@ extension WhatsNewRelease {
         var features = [
             WhatsNewFeature(
                 id: "fantasy",
-                title: "Fantasy Football",
-                subtitle: "See who's going off and who's letting you down, live, in your league's scoring. With Scoreline Pro, import your Sleeper or ESPN league to follow your own roster.",
+                title: String(localized: "Fantasy Football"),
+                subtitle: String(localized: "See who's going off and who's letting you down, live, in your league's scoring. With Scoreline Pro, import your Sleeper or ESPN league to follow your own roster."),
                 systemImage: "football.fill",
                 tint: .brown,
-                action: .open(.fantasy, title: "Open Fantasy")
+                action: .open(.fantasy, title: String(localized: "Open Fantasy"))
             ),
             WhatsNewFeature(
                 id: "injuries",
-                title: "Injury Report",
-                subtitle: "Who's out across the NBA, NFL, NHL and MLB, what the injury is, and when they're expected back. Also on every team page.",
+                title: String(localized: "Injury Report"),
+                subtitle: String(localized: "Who's out across the NBA, NFL, NHL and MLB, what the injury is, and when they're expected back. Also on every team page."),
                 systemImage: "cross.case.fill",
                 tint: .red,
-                action: .open(.injuries, title: "See Injuries")
+                action: .open(.injuries, title: String(localized: "See Injuries"))
             ),
         ]
         #if os(iOS)
         features.append(WhatsNewFeature(
             id: "injury-search",
-            title: "Ask About a Player",
-            subtitle: "Search a player's name in Spotlight, or ask Siri \u{201C}When is [player] back in Scoreline?\u{201D}, to see their status and expected return.",
+            title: String(localized: "Ask About a Player"),
+            subtitle: String(localized: "Search a player's name in Spotlight, or ask Siri \u{201C}When is [player] back in Scoreline?\u{201D}, to see their status and expected return."),
             systemImage: "magnifyingglass",
             tint: .blue
         ))
         features.append(WhatsNewFeature(
             id: "live-activity-styles",
-            title: "Live Activity Styles",
-            subtitle: "Scoreline Pro adds Scorebug and Minimal styles for the Lock Screen, plus a StandBy layout and a clutch-time glow for close games.",
+            title: String(localized: "Live Activity Styles"),
+            subtitle: String(localized: "Scoreline Pro adds Scorebug and Minimal styles for the Lock Screen, plus a StandBy layout and a clutch-time glow for close games."),
             systemImage: "platter.filled.bottom.iphone",
             tint: .orange
         ))
         #endif
         features.append(WhatsNewFeature(
             id: "themes-alerts",
-            title: "Themes & Custom Alerts",
-            subtitle: "With Scoreline Pro, pick an app theme and get alerts for exactly what you care about: a close finish, a player's milestone, or a fantasy points total.",
+            title: String(localized: "Themes & Custom Alerts"),
+            subtitle: String(localized: "With Scoreline Pro, pick an app theme and get alerts for exactly what you care about: a close finish, a player's milestone, or a fantasy points total."),
             systemImage: "bell.and.waves.left.and.right.fill",
             tint: .purple
         ))

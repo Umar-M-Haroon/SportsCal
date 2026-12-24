@@ -44,7 +44,7 @@ struct FantasyScoringPicker: View {
                 Section {
                     if settings.hasCustomScoring(for: sport) {
                         choiceRow(settings.customScoring(for: sport)?.name ?? "My scoring",
-                                  subtitle: "Your own points per stat",
+                                  subtitle: String(localized: "Your own points per stat"),
                                   isSelected: selection == .custom, locked: !settings.isEntitled) {
                             gated { choose(.custom) }
                         }
@@ -168,7 +168,7 @@ struct FantasyScoringPicker: View {
 
     static func presetSubtitle(_ scoring: FantasyScoring) -> String {
         let perReception = scoring.weights[FantasyStatKey.NFL.receptions] ?? 0
-        return perReception == 0 ? "No points per reception" : "\(FantasyScoring.format(perReception)) per reception"
+        return perReception == 0 ? String(localized: "No points per reception") : String(localized: "\(FantasyScoring.format(perReception)) per reception")
     }
 }
 
@@ -280,7 +280,7 @@ struct FantasyCustomScoringEditor: View {
             if !inFamily.isEmpty { out.append(Group(title: title, keys: inFamily)) }
         }
         let rest = keys.filter { !used.contains($0) }
-        if !rest.isEmpty { out.insert(Group(title: "Other", keys: rest), at: min(3, out.count)) }
+        if !rest.isEmpty { out.insert(Group(title: String(localized: "Other"), keys: rest), at: min(3, out.count)) }
         return out
     }
 
@@ -455,7 +455,7 @@ struct FantasyLeagueImportView: View {
     @ViewBuilder
     private var espnSections: some View {
         Section {
-            Button(hasESPNCookies ? "Sign In Again" : "Sign In with ESPN",
+            Button(hasESPNCookies ? String(localized: "Sign In Again") : String(localized: "Sign In with ESPN"),
                    systemImage: "person.crop.circle.badge.checkmark") {
                 showingESPNSignIn = true
             }

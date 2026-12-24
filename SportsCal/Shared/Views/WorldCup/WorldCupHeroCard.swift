@@ -95,7 +95,7 @@ private func wcCountdown(to date: Date?) -> String? {
 /// churned dozens of allocations + format-string parses per frame.
 private let wcKickoffFormatter: DateFormatter = {
     let f = DateFormatter()
-    f.dateFormat = "h:mm a"
+    f.setLocalizedDateFormatFromTemplate("jmm")
     return f
 }()
 
@@ -423,7 +423,7 @@ struct WorldCupHeroCard: View {
             HStack(spacing: 6) {
                 Image(systemName: followWorldCup ? "bell.fill" : "bell")
                     .font(.caption2)
-                Text(followWorldCup ? "Following" : "Follow World Cup")
+                Text(followWorldCup ? String(localized: "Following") : String(localized: "Follow World Cup"))
                     .font(.appFootnote)
                     .tracking(0.5)
             }
@@ -866,7 +866,7 @@ struct WCGroupCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: .appSpace2) {
             HStack(alignment: .firstTextBaseline) {
-                Text((group.name ?? "Group").uppercased())
+                Text((group.name ?? String(localized: "Group")).uppercased())
                     .font(.appFootnote)
                     .tracking(1.2)
                     .foregroundStyle(Color.appInkFaint)

@@ -29,7 +29,7 @@ struct WorldCupSquadView: View {
                         Divider().background(Color.appDivider)
                     }
                 } else {
-                    Text(errorMessage ?? "Squad not available yet.")
+                    Text(errorMessage ?? String(localized: "Squad not available yet."))
                         .font(.appCaption)
                         .foregroundStyle(Color.appInkSoft)
                         .frame(maxWidth: .infinity, alignment: .center)

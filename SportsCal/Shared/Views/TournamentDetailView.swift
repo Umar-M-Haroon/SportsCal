@@ -382,7 +382,7 @@ struct TournamentDetailView: View {
                     Image(systemName: isFollowing ? "clock.badge.fill" : "clock.badge")
                         .font(.title3)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
-                    Text(isFollowing ? "Following" : "Auto-Follow")
+                    Text(isFollowing ? String(localized: "Following") : String(localized: "Auto-Follow"))
                         .font(.caption2)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
                 }
@@ -544,8 +544,8 @@ struct TournamentDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(rowAccessibilityLabel(entry: entry, label: label, isFavorite: isFavPlayer))
-                .accessibilityHint(entry.rounds.isEmpty ? "" : (isExpanded ? "Collapses round details" : "Shows round details"))
-                .accessibilityAction(named: isFavPlayer ? "Remove from Favorites" : "Add to Favorites") {
+                .accessibilityHint(entry.rounds.isEmpty ? "" : (isExpanded ? String(localized: "Collapses round details") : String(localized: "Shows round details")))
+                .accessibilityAction(named: isFavPlayer ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
                     toggleFavorite(entry.name)
                 }
                 favoriteButton(name: entry.name, isFavorite: isFavPlayer)
@@ -554,7 +554,7 @@ struct TournamentDetailView: View {
             .background(comparingPlayerName == entry.name ? Color.appAccent.opacity(0.1) : Color.clear)
             .cornerRadius(4)
             .contextMenu {
-                Button(isFavPlayer ? "Remove from Favorites" : "Add to Favorites",
+                Button(isFavPlayer ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
                        systemImage: isFavPlayer ? "star.slash" : "star") {
                     toggleFavorite(entry.name)
                 }
@@ -609,7 +609,7 @@ struct TournamentDetailView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isFavorite ? "Remove \(name) from favorites" : "Add \(name) to favorites")
+        .accessibilityLabel(isFavorite ? String(localized: "Remove \(name) from favorites") : String(localized: "Add \(name) to favorites"))
         .sensoryFeedback(.selection, trigger: isFavorite)
     }
 
@@ -709,7 +709,7 @@ struct TournamentDetailView: View {
         if let thru = entry.thruHole {
             parts.append(thru == "F" ? "finished round" : "through \(thru.replacingOccurrences(of: "*", with: ""))")
         } else if let tee = GolfScoreStyle.teeTimeText(entry) {
-            parts.append("tees off \(tee)")
+            parts.append(String(localized: "tees off \(tee)"))
         }
         if entry.isCut == true { parts.append("missed the cut") }
         return parts.joined(separator: ", ")
@@ -801,17 +801,17 @@ struct TournamentDetailView: View {
                                     statPill(label: "GIR", value: gir)
                                 }
                                 if let putts = stats.putts {
-                                    statPill(label: "Putts", value: "\(putts)")
+                                    statPill(label: String(localized: "Putts"), value: "\(putts)")
                                 }
                                 Spacer()
                                 if let b = stats.birdies, b > 0 {
-                                    scoringPill(count: b, label: "Birdie", color: .green)
+                                    scoringPill(count: b, label: String(localized: "Birdie"), color: .green)
                                 }
                                 if let e = stats.eagles, e > 0 {
-                                    scoringPill(count: e, label: "Eagle", color: Color(red: 0, green: 0.5, blue: 0.7))
+                                    scoringPill(count: e, label: String(localized: "Eagle"), color: Color(red: 0, green: 0.5, blue: 0.7))
                                 }
                                 if let bog = stats.bogeys, bog > 0 {
-                                    scoringPill(count: bog, label: "Bogey", color: .red)
+                                    scoringPill(count: bog, label: String(localized: "Bogey"), color: .red)
                                 }
                             }
                         }

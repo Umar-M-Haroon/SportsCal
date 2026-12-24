@@ -33,7 +33,7 @@ enum SeededName {
     /// "Number 5 Ohio State" / "5 seed Bills", for an accessibility label.
     static func spoken(_ name: String, seed: Int?, isRank: Bool) -> String {
         guard let seed else { return name }
-        return isRank ? "Number \(seed) \(name)" : "\(seed) seed \(name)"
+        return isRank ? String(localized: "Number \(seed) \(name)") : String(localized: "\(seed) seed \(name)")
     }
 }
 
@@ -252,7 +252,7 @@ struct SoccerRedCardMark: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(count == 1 ? "1 red card" : "\(count) red cards")
+        .accessibilityLabel(count == 1 ? String(localized: "1 red card") : String(localized: "\(count) red cards"))
     }
 }
 

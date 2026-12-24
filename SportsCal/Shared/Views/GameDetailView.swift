@@ -602,7 +602,7 @@ struct GameDetailView: View {
                     Image(systemName: isFollowing ? "clock.badge.fill" : "clock.badge")
                         .font(.title3)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
-                    Text(isFollowing ? "Following" : "Auto-Follow")
+                    Text(isFollowing ? String(localized: "Following") : String(localized: "Auto-Follow"))
                         .font(.caption2)
                         .foregroundColor(isFollowing ? .appAccent : .secondary)
                 }
@@ -766,7 +766,7 @@ struct GameDetailSections: View {
     private func playoffRichSection(playoff: PlayoffContext) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(playoff.seriesTitle ?? "Postseason")
+                Text(playoff.seriesTitle ?? String(localized: "Postseason"))
                     .font(.headline)
                 Spacer()
                 if let best = playoff.bestOf {
@@ -849,13 +849,13 @@ struct GameDetailSections: View {
         let homeShort = Team.shortCode(strTeamShort: homeTeam.strTeamShort, name: game.strHomeTeam, idTeam: homeTeam.idTeam)
         let awayShort = Team.shortCode(strTeamShort: awayTeam.strTeamShort, name: game.strAwayTeam, idTeam: awayTeam.idTeam)
         if seriesCompleted {
-            if homeWins > awayWins { return "\(homeShort) win series \(homeWins)-\(awayWins)" }
-            if awayWins > homeWins { return "\(awayShort) win series \(awayWins)-\(homeWins)" }
-            return "Series tied \(homeWins)-\(awayWins)"
+            if homeWins > awayWins { return String(localized: "\(homeShort) win series \(homeWins)-\(awayWins)") }
+            if awayWins > homeWins { return String(localized: "\(awayShort) win series \(awayWins)-\(homeWins)") }
+            return String(localized: "Series tied \(homeWins)-\(awayWins)")
         }
         if homeWins == awayWins { return "Series tied \(homeWins)-\(awayWins)" }
-        if homeWins > awayWins { return "\(homeShort) lead \(homeWins)-\(awayWins)" }
-        return "\(awayShort) lead \(awayWins)-\(homeWins)"
+        if homeWins > awayWins { return String(localized: "\(homeShort) lead \(homeWins)-\(awayWins)") }
+        return String(localized: "\(awayShort) lead \(awayWins)-\(homeWins)")
     }
 
     // MARK: Box score
@@ -1557,7 +1557,7 @@ struct GameDetailSections: View {
                     }
                 } else {
                     VStack(spacing: 8) {
-                        Text(model.standingsErrorMessage ?? "Standings not available")
+                        Text(model.standingsErrorMessage ?? String(localized: "Standings not available"))
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                         Button {
@@ -1685,7 +1685,7 @@ struct GameDetailSections: View {
             ForEach(rows) { row in
                 switch row {
                 case .inning(let half):
-                    Text("\(half.isTop ? "Top" : "Bottom") \(Leagues.mlb.periodName(half.inning))")
+                    Text("\(half.isTop ? String(localized: "Top") : String(localized: "Bottom")) \(Leagues.mlb.periodName(half.inning))")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -1731,7 +1731,7 @@ struct GameDetailSections: View {
             if let team = drive.team {
                 Text(team).font(.caption.weight(.bold))
             }
-            Text(drive.result ?? "Drive in progress")
+            Text(drive.result ?? String(localized: "Drive in progress"))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(drive.isScore == true ? Color.appAccent : .primary)
             if let summary = drive.summary {
@@ -1962,7 +1962,7 @@ private struct BaseballAtBatRow: View {
                         .background(Color.secondary.opacity(0.12), in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(showsPitches ? "Hide \(atBat.pitches.count) pitches" : "Show \(atBat.pitches.count) pitches")
+                    .accessibilityLabel(showsPitches ? String(localized: "Hide \(atBat.pitches.count) pitches") : String(localized: "Show \(atBat.pitches.count) pitches"))
                 }
             }
             if showsPitches {

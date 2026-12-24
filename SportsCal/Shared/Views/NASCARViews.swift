@@ -53,11 +53,11 @@ extension RaceState.Flag {
 
     var label: String {
         switch self {
-        case .green: "Green"
-        case .yellow: "Caution"
-        case .red: "Red Flag"
-        case .white: "White Flag"
-        case .checkered: "Checkered"
+        case .green: String(localized: "Green")
+        case .yellow: String(localized: "Caution")
+        case .red: String(localized: "Red Flag")
+        case .white: String(localized: "White Flag")
+        case .checkered: String(localized: "Checkered")
         case .none: "—"
         }
     }
@@ -137,7 +137,7 @@ struct NASCARRaceStateBar: View {
                 HStack(spacing: 0) {
                     ForEach(Array(ends.enumerated()), id: \.offset) { index, end in
                         let isCurrent = isLive && state.stage == index + 1
-                        Text(index == ends.count - 1 ? "Final · L\(end)" : "Stage \(index + 1) · L\(end)")
+                        Text(index == ends.count - 1 ? String(localized: "Final · L\(end)") : String(localized: "Stage \(index + 1) · L\(end)"))
                             .font(.caption2.weight(isCurrent ? .bold : .regular))
                             .foregroundStyle(isCurrent ? .primary : .secondary)
                             .frame(maxWidth: .infinity, alignment: index == 0 ? .leading : (index == ends.count - 1 ? .trailing : .center))
@@ -384,7 +384,7 @@ struct MotorsportRaceDetailView<Actions: View>: View {
                 .font(.headline)
             ForEach(Array(shown.enumerated()), id: \.offset) { _, note in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(note.lap == 0 ? "Pre" : "L\(note.lap)")
+                    Text(note.lap == 0 ? String(localized: "Pre") : String(localized: "L\(note.lap)"))
                         .font(.caption.monospacedDigit().weight(.semibold))
                         .frame(width: 36, alignment: .leading)
                     Circle()
@@ -398,7 +398,7 @@ struct MotorsportRaceDetailView<Actions: View>: View {
                 .accessibilityElement(children: .combine)
             }
             if notes.count > 8 {
-                Button(showAllNotes ? "Show Less" : "Show All \(notes.count)") {
+                Button(showAllNotes ? String(localized: "Show Less") : String(localized: "Show All \(notes.count)")) {
                     withAnimation { showAllNotes.toggle() }
                 }
                 .font(.subheadline)
@@ -476,7 +476,7 @@ struct NASCARLeaderboard: View {
             switch session.status {
             case "post": return "Results"
             case "in": return "Running Order"
-            default: return "Starting Lineup"
+            default: return String(localized: "Starting Lineup")
             }
         }
         return session.displayName
@@ -496,13 +496,13 @@ struct NASCARLeaderboard: View {
             if !classes.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        classChip(nil, label: "Overall")
+                        classChip(nil, label: String(localized: "Overall"))
                         ForEach(classes, id: \.self) { classChip($0, label: $0) }
                     }
                 }
             }
             if entries.isEmpty {
-                Text(session.progress == "Canceled" ? "Canceled" : (session.status == "post" ? "No results" : "Not started"))
+                Text(session.progress == "Canceled" ? String(localized: "Canceled") : (session.status == "post" ? String(localized: "No results") : String(localized: "Not started")))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
@@ -511,7 +511,7 @@ struct NASCARLeaderboard: View {
                     if entry.position != shown.last?.position { Divider() }
                 }
                 if entries.count > 15 {
-                    Button(showAll ? "Show Less" : "Show All \(entries.count)") {
+                    Button(showAll ? String(localized: "Show Less") : String(localized: "Show All \(entries.count)")) {
                         withAnimation { showAll.toggle() }
                     }
                     .font(.subheadline)
@@ -608,9 +608,9 @@ struct NASCARLeaderboard: View {
 
     private func trailing(_ entry: LeaderboardEntry) -> String {
         if isRace {
-            if entry.position == 1 { return session.status == "post" ? "Winner" : (session.status == "in" ? "Leader" : "Pole") }
+            if entry.position == 1 { return session.status == "post" ? String(localized: "Winner") : (session.status == "in" ? String(localized: "Leader") : String(localized: "Pole")) }
             if selectedClass != nil, entry.stockCar?.classPosition == 1 {
-                return session.status == "post" ? "Class winner" : "Class leader"
+                return session.status == "post" ? String(localized: "Class winner") : String(localized: "Class leader")
             }
             // In a class view, the gap to that class's leader, not the overall one.
             if selectedClass != nil, let classGap = entry.stockCar?.classGap { return classGap }
@@ -855,7 +855,7 @@ struct NASCARStandingsCard: View {
                 row(driver)
             }
             if standings.drivers.count > drivers.count || showAll {
-                Button(showAll ? "Show Less" : "Show All \(standings.drivers.count)") {
+                Button(showAll ? String(localized: "Show Less") : String(localized: "Show All \(standings.drivers.count)")) {
                     withAnimation { showAll.toggle() }
                 }
                 .font(.subheadline)
@@ -943,7 +943,7 @@ struct ClassStandingsCard: View {
                     .accessibilityElement(children: .combine)
                 }
                 if table.drivers.count > 10 {
-                    Button(showAll ? "Show Less" : "Show All \(table.drivers.count)") {
+                    Button(showAll ? String(localized: "Show Less") : String(localized: "Show All \(table.drivers.count)")) {
                         withAnimation { showAll.toggle() }
                     }
                     .font(.subheadline)

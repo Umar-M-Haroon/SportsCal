@@ -154,7 +154,7 @@ struct PlayoffBracketContent: View {
                 ? "Seeds if the season ended today. Projected teams are in italics."
                 : "Projected from the latest CFP rankings. Projected teams are in italics."
         case .set:
-            return league == .ncaaf ? "Seeded by the CFP selection committee." : "The field is set."
+            return league == .ncaaf ? String(localized: "Seeded by the CFP selection committee.") : String(localized: "The field is set.")
         case .live, .complete:
             return nil
         }
@@ -376,7 +376,7 @@ struct PlayoffPictureLink: View {
                     .foregroundStyle(Color.app(sport))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Playoff Picture").font(.headline)
-                    Text(league == .ncaaf ? "College Football Playoff bracket" : "NFL playoff bracket")
+                    Text(league == .ncaaf ? String(localized: "College Football Playoff bracket") : String(localized: "NFL playoff bracket"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -395,7 +395,7 @@ struct PlayoffBracketScreen: View {
                 .padding(.vertical, .appSpace3)
         }
         .background(Color.appBackground.ignoresSafeArea())
-        .navigationTitle(league == .ncaaf ? "College Football Playoff" : "NFL Playoffs")
+        .navigationTitle(league == .ncaaf ? String(localized: "College Football Playoff") : String(localized: "NFL Playoffs"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -508,15 +508,15 @@ enum PlayoffBracketMock {
                   top: slot(chi, 2), bottom: slot(lar, 5), topFeeder: "nfc-wc-2v7", bottomFeeder: "nfc-wc-4v5"),
         ])
         let conference = PlayoffBracket.Round(id: "conference", name: "Conference", startDate: "2026-01-25T20:00Z", endDate: "2026-01-25T23:30Z", matchups: [
-            .init(id: "afc-conf", section: "AFC", title: "AFC Championship", date: "2026-01-25T05:00Z",
+            .init(id: "afc-conf", section: "AFC", title: String(localized: "AFC Championship"), date: "2026-01-25T05:00Z",
                   top: slot(nil, nil, placeholder: "Divisional winner"), bottom: slot(nil, nil, placeholder: "Divisional winner"),
                   topFeeder: "afc-div-1", bottomFeeder: "afc-div-2"),
-            .init(id: "nfc-conf", section: "NFC", title: "NFC Championship", date: "2026-01-25T05:00Z",
+            .init(id: "nfc-conf", section: "NFC", title: String(localized: "NFC Championship"), date: "2026-01-25T05:00Z",
                   top: slot(sea, 1), bottom: slot(nil, nil, placeholder: "Divisional winner"),
                   topFeeder: "nfc-div-1", bottomFeeder: "nfc-div-2"),
         ])
         let superBowl = PlayoffBracket.Round(id: "superbowl", name: "Super Bowl", startDate: "2026-02-08T23:30Z", endDate: "2026-02-08T23:30Z", matchups: [
-            .init(id: "superbowl", title: "Super Bowl LX", date: "2026-02-08T23:30Z", isTimeSet: true,
+            .init(id: "superbowl", title: String(localized: "Super Bowl LX"), date: "2026-02-08T23:30Z", isTimeSet: true,
                   top: slot(nil, nil, placeholder: "AFC champion"), bottom: slot(nil, nil, placeholder: "NFC champion"),
                   topFeeder: "afc-conf", bottomFeeder: "nfc-conf"),
         ])
@@ -557,14 +557,14 @@ enum PlayoffBracketMock {
                                        bottomFeeder: "cfp-r1-\(high)v\(low)"))
         }
         let semis: [PlayoffBracket.Matchup] = [
-            .init(id: "cfp-sf-1", title: "Orange Bowl", date: "2027-01-15T00:30Z", isTimeSet: true,
+            .init(id: "cfp-sf-1", title: String(localized: "Orange Bowl"), date: "2027-01-15T00:30Z", isTimeSet: true,
                   top: slot(nil, nil, placeholder: "Peach Bowl winner"), bottom: slot(nil, nil, placeholder: "Rose Bowl winner"),
                   topFeeder: "cfp-qf-1", bottomFeeder: "cfp-qf-4"),
-            .init(id: "cfp-sf-2", title: "Sugar Bowl", date: "2027-01-16T00:30Z", isTimeSet: true,
+            .init(id: "cfp-sf-2", title: String(localized: "Sugar Bowl"), date: "2027-01-16T00:30Z", isTimeSet: true,
                   top: slot(nil, nil, placeholder: "Fiesta Bowl winner"), bottom: slot(nil, nil, placeholder: "Cotton Bowl winner"),
                   topFeeder: "cfp-qf-2", bottomFeeder: "cfp-qf-3"),
         ]
-        let championship = PlayoffBracket.Matchup(id: "cfp-final", title: "National Championship", date: "2027-01-26T00:30Z", isTimeSet: true,
+        let championship = PlayoffBracket.Matchup(id: "cfp-final", title: String(localized: "National Championship"), date: "2027-01-26T00:30Z", isTimeSet: true,
                                            top: slot(nil, nil, placeholder: "Orange Bowl winner"),
                                            bottom: slot(nil, nil, placeholder: "Sugar Bowl winner"),
                                            topFeeder: "cfp-sf-1", bottomFeeder: "cfp-sf-2")

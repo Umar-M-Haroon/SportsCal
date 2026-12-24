@@ -165,14 +165,14 @@ enum GolfScoreStyle {
         case -1: return "birdie"
         case 0: return "par"
         case 1: return "bogey"
-        case 2: return "double bogey"
-        default: return "\(score - par) over par"
+        case 2: return String(localized: "double bogey")
+        default: return String(localized: "\(score - par) over par")
         }
     }
 
     /// "Hole 4, birdie, 3".
     static func holeLabel(hole: Int, score: Int, par: Int) -> String {
-        "Hole \(hole), \(holeName(score: score, par: par)), \(score)"
+        String(localized: "Hole \(hole), \(holeName(score: score, par: par)), \(score)")
     }
 
     /// "Tied 3rd" from "T3"; the label itself otherwise.

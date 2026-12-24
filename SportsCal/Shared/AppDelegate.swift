@@ -226,7 +226,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         }
 
         let content = UNMutableNotificationContent()
-        content.title = "Final Score"
+        content.title = String(localized: "Final Score")
         content.body = "\(awayTeam) \(awayScore) - \(homeTeam) \(homeScore)"
         content.sound = .default
 

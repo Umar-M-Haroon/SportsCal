@@ -135,22 +135,22 @@ struct WatchEmptyState: View {
     // Common presets — match iOS Phase E catalog
     static var quietDay: WatchEmptyState {
         WatchEmptyState(symbol: "sportscourt",
-                        title: "No games today",
-                        detail: "Check back later or open SportsCal on iPhone.")
+                        title: String(localized: "No games today"),
+                        detail: String(localized: "Check back later or open SportsCal on iPhone."))
     }
     static var noFavorites: WatchEmptyState {
         WatchEmptyState(symbol: "heart.slash",
-                        title: "No favorites",
-                        detail: "Add teams on iPhone to see them here.")
+                        title: String(localized: "No favorites"),
+                        detail: String(localized: "Add teams on iPhone to see them here."))
     }
     static var offline: WatchEmptyState {
         WatchEmptyState(symbol: "wifi.slash",
-                        title: "Offline",
-                        detail: "Re-sync once you're back online.")
+                        title: String(localized: "Offline"),
+                        detail: String(localized: "Re-sync once you're back online."))
     }
     static var reachabilityLost: WatchEmptyState {
         WatchEmptyState(symbol: "iphone.gen3.slash",
-                        title: "Open SportsCal on iPhone",
-                        detail: "Your watch can't reach your phone.")
+                        title: String(localized: "Open SportsCal on iPhone"),
+                        detail: String(localized: "Your watch can't reach your phone."))
     }
 }

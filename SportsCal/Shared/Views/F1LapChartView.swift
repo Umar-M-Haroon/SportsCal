@@ -60,7 +60,7 @@ struct F1LapChartView: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("\(weather.rainfall ? "Rain" : "Dry"), air up to \(temperature(weather.airTempMax)), track up to \(temperature(weather.trackTempMax))")
+                .accessibilityLabel("\(weather.rainfall ? String(localized: "Rain") : String(localized: "Dry")), air up to \(temperature(weather.airTempMax)), track up to \(temperature(weather.trackTempMax))")
             }
         }
     }
@@ -127,7 +127,7 @@ struct F1LapChartView: View {
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 6)) { value in
                 AxisGridLine().foregroundStyle(Color.secondary.opacity(0.1))
-                AxisValueLabel { if let lap = value.as(Int.self) { Text(lap == 0 ? "Grid" : "\(lap)") } }
+                AxisValueLabel { if let lap = value.as(Int.self) { Text(lap == 0 ? String(localized: "Grid") : String(localized: "\(lap)")) } }
             }
         }
         .chartXScale(domain: 0...lastLap)
@@ -151,7 +151,7 @@ struct F1LapChartView: View {
             return (line.name, start - end)
         }.sorted { $0.1 > $1.1 }
         if let best = movers.first, best.1 > 0 {
-            parts.append("biggest gain \(best.0), \(best.1) places")
+            parts.append(String(localized: "biggest gain \(best.0), \(best.1) places"))
         }
         return parts.joined(separator: ". ")
     }

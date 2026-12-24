@@ -50,10 +50,10 @@ struct FavoritesView: View {
 
     private func dateLabel(for date: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return "Today" }
-        if cal.isDateInTomorrow(date) { return "Tomorrow" }
+        if cal.isDateInToday(date) { return String(localized: "Today") }
+        if cal.isDateInTomorrow(date) { return String(localized: "Tomorrow") }
         let formatter = DateFormatter()
-        formatter.dateFormat = "EEE, MMM d"
+        formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")
         return formatter.string(from: date)
     }
 }

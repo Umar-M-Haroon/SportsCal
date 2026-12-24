@@ -46,7 +46,7 @@ public struct FinalGameRow: View {
         if let resultLine { return resultLine }
         if homeScore == awayScore { return "FINAL · TIE" }
         let winner = homeWon ? homeAbbr : awayAbbr
-        return "FINAL · \(winner) won by \(margin)"
+        return String(localized: "FINAL · \(winner) won by \(margin)")
     }
 
     public var body: some View {

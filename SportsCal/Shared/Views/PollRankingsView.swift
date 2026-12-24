@@ -46,10 +46,10 @@ struct PollRankingsView: View {
                 pollTable(poll)
                     .opacity(isLoading ? 0.5 : 1)
                 if !poll.others.isEmpty {
-                    othersCard(title: "Others receiving votes", entries: poll.others)
+                    othersCard(title: String(localized: "Others receiving votes"), entries: poll.others)
                 }
                 if !poll.droppedOut.isEmpty {
-                    othersCard(title: "Dropped out", entries: poll.droppedOut)
+                    othersCard(title: String(localized: "Dropped out"), entries: poll.droppedOut)
                 }
             } else if didFail {
                 ContentUnavailableView("No Rankings", systemImage: "trophy",
@@ -270,7 +270,7 @@ private struct MovementBadge: View {
                     .font(.caption2.weight(.semibold).monospacedDigit())
             }
             .foregroundStyle(movement > 0 ? Color.appPositive : Color.appNegative)
-            .accessibilityLabel(movement > 0 ? "Up \(movement)" : "Down \(-movement)")
+            .accessibilityLabel(movement > 0 ? String(localized: "Up \(movement)") : String(localized: "Down \(-movement)"))
         }
     }
 }

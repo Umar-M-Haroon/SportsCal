@@ -87,7 +87,7 @@ struct TeamDetailView: View {
                 }
 
                 if let featured = schedule.live.first ?? schedule.next {
-                    Section(schedule.live.isEmpty ? "Next Game" : "Live Now") {
+                    Section(schedule.live.isEmpty ? String(localized: "Next Game") : String(localized: "Live Now")) {
                         nextGameCard(featured, isLive: !schedule.live.isEmpty)
                     }
                 }
@@ -173,7 +173,7 @@ struct TeamDetailView: View {
                     Image(systemName: isFavorited ? "star.fill" : "star")
                         .foregroundStyle(isFavorited ? .yellow : .secondary)
                 }
-                .accessibilityLabel(isFavorited ? "Remove favorite" : "Add favorite")
+                .accessibilityLabel(isFavorited ? String(localized: "Remove favorite") : String(localized: "Add favorite"))
             }
             if let calendarURL = webTeamID.flatMap(DeepLink.teamCalendarURL(teamID:)) {
                 ToolbarItem(placement: .secondaryAction) {
@@ -239,7 +239,7 @@ struct TeamDetailView: View {
             badge(team.strTeamBadge, size: 96)
 
             VStack(spacing: 4) {
-                Text(team.strTeam ?? "Team")
+                Text(team.strTeam ?? String(localized: "Team"))
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
 
@@ -265,7 +265,7 @@ struct TeamDetailView: View {
             }
 
             Button(action: toggleFavorite) {
-                Label(isFavorited ? "Following" : "Follow",
+                Label(isFavorited ? String(localized: "Following") : String(localized: "Follow"),
                       systemImage: isFavorited ? "star.fill" : "star")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
@@ -298,7 +298,7 @@ struct TeamDetailView: View {
                     .foregroundStyle(.primary)
             }
             HStack {
-                Text(group.phase?.displayName ?? season.displayName)
+                Text(group.phase?.displayName.appLocalized ?? season.displayName)
                 Spacer()
                 if let record {
                     Text(record)
@@ -354,7 +354,7 @@ struct TeamDetailView: View {
                 if isLive {
                     HStack(spacing: 6) {
                         Circle().fill(.red).frame(width: 6, height: 6)
-                        Text(game.displayStatus ?? "Live")
+                        Text(game.displayStatus ?? String(localized: "Live"))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

@@ -20,8 +20,8 @@ struct LiveNowView: View {
                 if favLive.isEmpty && otherLive.isEmpty {
                     WatchEmptyState(
                         symbol: "dot.radiowaves.left.and.right",
-                        title: "Nothing live",
-                        detail: "Your teams haven't tipped off yet."
+                        title: String(localized: "Nothing live"),
+                        detail: String(localized: "Your teams haven't tipped off yet.")
                     )
                     .listRowBackground(Color.clear)
                 }

@@ -14,9 +14,9 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .classic: return "Classic"
-        case .ambient: return "Ambient"
-        case .efRemix: return "Modern"
+        case .classic: return String(localized: "Classic")
+        case .ambient: return String(localized: "Ambient")
+        case .efRemix: return String(localized: "Modern")
         }
     }
 }

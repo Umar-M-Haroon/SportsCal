@@ -424,7 +424,7 @@ struct TeamFixtureEntryView: View {
                             .font(.system(size: 8, design: .rounded).weight(.semibold))
                             .minimumScaleFactor(0.7)
                     } else if entry.phase == .ended {
-                        Text(finalScore(game) ?? "Ended")
+                        Text(finalScore(game) ?? String(localized: "Ended"))
                             .font(.system(size: 8, design: .rounded).weight(.semibold))
                             .monospacedDigit()
                     }
@@ -432,7 +432,7 @@ struct TeamFixtureEntryView: View {
                     Text(teamCode)
                         .font(.system(size: 12, design: .rounded).weight(.bold))
                         .widgetAccentable()
-                    Text(entry.loadFailed ? "Offline" : "No games")
+                    Text(entry.loadFailed ? String(localized: "Offline") : String(localized: "No games"))
                         .font(.system(size: 7, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
@@ -479,7 +479,7 @@ struct TeamFixtureEntryView: View {
                 Text(entry.team?.name ?? "")
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .widgetAccentable()
-                Text(entry.loadFailed ? "Couldn't load games" : "No upcoming games")
+                Text(entry.loadFailed ? String(localized: "Couldn't load games") : String(localized: "No upcoming games"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -508,7 +508,7 @@ struct TeamFixtureEntryView: View {
                 }
             }
         } else {
-            Text("\(teamCode) · \(entry.loadFailed ? "Couldn't load games" : "No upcoming games")")
+            Text("\(teamCode) · \(entry.loadFailed ? String(localized: "Couldn't load games") : String(localized: "No upcoming games"))")
         }
     }
 
@@ -553,7 +553,7 @@ struct TeamFixtureEntryView: View {
                 Rectangle()
                     .fill(WidgetTokens.inkFaint.opacity(0.4))
                     .frame(width: 0.5)
-                upcomingList(title: "Next")
+                upcomingList(title: String(localized: "Next"))
                     .frame(maxWidth: .infinity)
             }
         }
@@ -582,7 +582,7 @@ struct TeamFixtureEntryView: View {
                     sportIcon(game)
                 }
                 heroCard(game)
-                upcomingList(title: "Upcoming")
+                upcomingList(title: String(localized: "Upcoming"))
                 Spacer(minLength: 0)
                 WidgetUpdatedLabel(date: entry.date)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -680,7 +680,7 @@ struct TeamFixtureEntryView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
-            Text(entry.loadFailed ? "Couldn't load games" : "No upcoming games")
+            Text(entry.loadFailed ? String(localized: "Couldn't load games") : String(localized: "No upcoming games"))
                 .font(.system(.caption, design: .rounded))
                 .foregroundStyle(WidgetTokens.inkSoft)
         }
@@ -833,7 +833,7 @@ struct TeamFixtureEntryView: View {
     private func endedDetail(_ game: Game) -> String {
         if let score = finalScore(game) { return "\(game.displayStatus ?? "Final") · \(score)" }
         if let status = game.displayStatus { return status }
-        return "Tap for the result"
+        return String(localized: "Tap for the result")
     }
 
     /// Days from the entry's date — entries are rendered ahead of time, so "today"

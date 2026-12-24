@@ -306,7 +306,7 @@ struct CricketMatchDetailView: View {
             statColumns([batter.runs, batter.balls, batter.fours, batter.sixes], emphasizeFirst: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(batter.name), \(batter.dismissal ?? (batter.isOut ? "out" : "not out")), \(batter.runs) off \(batter.balls) balls, \(batter.fours) fours, \(batter.sixes) sixes")
+        .accessibilityLabel("\(batter.name), \(batter.dismissal ?? (batter.isOut ? String(localized: "out") : String(localized: "not out"))), \(batter.runs) off \(batter.balls) balls, \(batter.fours) fours, \(batter.sixes) sixes")
     }
 
     private func bowlerRow(_ bowler: CricketScorecard.Bowler) -> some View {

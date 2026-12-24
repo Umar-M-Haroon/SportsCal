@@ -17,9 +17,9 @@ enum ScheduleShowMode: Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .hidden: "Hidden"
-        case .allGames: "All games"
-        case .myTeams: "Only my teams"
+        case .hidden: String(localized: "Hidden")
+        case .allGames: String(localized: "All games")
+        case .myTeams: String(localized: "Only my teams")
         }
     }
 }

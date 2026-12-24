@@ -1022,10 +1022,10 @@ struct NetworkHandler {
 
         var errorDescription: String? {
             switch self {
-            case .notFound: return "Nothing found."
-            case .privateLeague: return "This ESPN league is private. Add your espn_s2 and SWID cookies, or check that they're current."
-            case .invalidLeagueID: return "League IDs are numbers only."
-            case .server(let code): return "The server returned an error (\(code))."
+            case .notFound: return String(localized: "Nothing found.")
+            case .privateLeague: return String(localized: "This ESPN league is private. Add your espn_s2 and SWID cookies, or check that they're current.")
+            case .invalidLeagueID: return String(localized: "League IDs are numbers only.")
+            case .server(let code): return String(localized: "The server returned an error (\(code)).")
             }
         }
     }

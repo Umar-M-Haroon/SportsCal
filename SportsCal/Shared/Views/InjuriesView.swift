@@ -119,7 +119,7 @@ struct InjuriesView: View {
             }
         }
         .navigationTitle("Injuries")
-        .searchable(text: $search, prompt: "Search players")
+        .searchable(text: $search, prompt: String(localized: "Search players"))
         .refreshable { await store.refreshIfStale(maxAge: 0) }
         .task {
             if !didSetScope {
@@ -138,7 +138,7 @@ struct InjuriesView: View {
             ContentUnavailableView("No injury for “\(query)”", systemImage: "figure.run",
                                    description: Text("They aren't on the NBA, NFL, NHL or MLB injury report."))
         } else if scope == .myTeams {
-            ContentUnavailableView(followsAnyTeam ? "Your teams are healthy" : "No teams followed",
+            ContentUnavailableView(followsAnyTeam ? String(localized: "Your teams are healthy") : String(localized: "No teams followed"),
                                    systemImage: followsAnyTeam ? "checkmark.seal" : "star",
                                    description: Text(followsAnyTeam
                                                      ? "Nobody on your NBA, NFL, NHL or MLB teams is on the injury report."
@@ -364,29 +364,29 @@ extension InjuryFeed {
                      headshot: "https://a.espncdn.com/i/headshots/nba/players/full/3146557.png",
                      league: "nba", teamName: "Atlanta Hawks", teamAbbreviation: "ATL", status: "Out",
                      bodyPart: "Hip", injury: "Inflammation", side: "Right", returnDate: "2026-11-29",
-                     summary: "Landale (hip) is out for Friday's game against the Celtics.",
+                     summary: String(localized: "Landale (hip) is out for Friday's game against the Celtics."),
                      details: "Landale won't suit up Friday and this will be his fifth consecutive absence. His next chance to play will come against the Knicks on Sunday.",
                      updated: "2026-11-26T22:44Z"),
         PlayerInjury(id: "2", playerName: "CJ McCollum", position: "G", league: "nba", teamName: "Atlanta Hawks",
                      teamAbbreviation: "ATL", status: "Out", bodyPart: "Calf", injury: "Strain", side: "Left",
                      returnDate: "2026-12-19",
-                     summary: "McCollum (calf) will miss at least four weeks, per Brad Rowland of the Locked On Podcast Network.",
+                     summary: String(localized: "McCollum (calf) will miss at least four weeks, per Brad Rowland of the Locked On Podcast Network."),
                      updated: "2026-11-25T18:10Z"),
         PlayerInjury(id: "3", playerName: "Asa Newell", position: "F", league: "nba", teamName: "Atlanta Hawks",
                      teamAbbreviation: "ATL", status: "Out", bodyPart: "Toe", side: "Left", returnDate: "2027-03-17",
-                     summary: "Newell underwent surgery Tuesday for a plantar plate tear in his left great toe.",
+                     summary: String(localized: "Newell underwent surgery Tuesday for a plantar plate tear in his left great toe."),
                      updated: "2026-11-24T20:00Z"),
         PlayerInjury(id: "4", playerName: "Carson Beck", position: "QB", league: "nfl", teamName: "Arizona Cardinals",
                      teamAbbreviation: "ARI", status: "Questionable", bodyPart: "Back", injury: "Spasms",
                      returnDate: "2026-11-29",
-                     summary: "Beck (back) was listed as a non-participant on Thursday's injury report.",
+                     summary: String(localized: "Beck (back) was listed as a non-participant on Thursday's injury report."),
                      updated: "2026-11-26T21:00Z"),
         PlayerInjury(id: "5", playerName: "Leo Carlsson", position: "C", league: "nhl", teamName: "Anaheim Ducks",
                      teamAbbreviation: "ANA", status: "Day-To-Day", bodyPart: "Upper Body", returnDate: "2026-11-27",
                      updated: "2026-11-26T16:00Z"),
         PlayerInjury(id: "6", playerName: "Ryan Poehling", position: "C", league: "nhl", teamName: "Anaheim Ducks",
                      teamAbbreviation: "ANA", status: "Injured Reserve", bodyPart: "Knee", returnDate: "2026-11-27",
-                     summary: "Poehling (knee) is expected back in the short term.", updated: "2026-11-26T15:00Z"),
+                     summary: String(localized: "Poehling (knee) is expected back in the short term."), updated: "2026-11-26T15:00Z"),
     ])
 }
 

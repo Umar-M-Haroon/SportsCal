@@ -117,7 +117,7 @@ struct F1GapRibbonView: View {
                     Button {
                         withAnimation(.smooth) { showAll.toggle() }
                     } label: {
-                        Label(showAll ? "Show top \(Self.collapsedCount)" : "Show all \(rows.count)",
+                        Label(showAll ? String(localized: "Show top \(Self.collapsedCount)") : String(localized: "Show all \(rows.count)"),
                               systemImage: showAll ? "chevron.up" : "chevron.down")
                             .font(.caption.weight(.medium))
                             .frame(maxWidth: .infinity)
@@ -136,7 +136,7 @@ struct F1GapRibbonView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Gap Chart")
                     .font(.headline)
-                Text(isTimedLapSession ? "Gap to fastest lap" : "Gap to leader")
+                Text(isTimedLapSession ? String(localized: "Gap to fastest lap") : String(localized: "Gap to leader"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -296,7 +296,7 @@ struct F1GapRibbonView: View {
     private func gapText(_ row: Row) -> String {
         switch row.gap {
         // P1's feed value is the total race time / fastest lap.
-        case .leader: row.entry.gap ?? "Leader"
+        case .leader: row.entry.gap ?? String(localized: "Leader")
         case .time(let seconds):
             // Show the computed gap when the feed sent an absolute time.
             RaceGap.parse(row.entry.gap) == .time(seconds) ? (row.entry.gap ?? "") : String(format: "+%.3f", seconds)
@@ -311,10 +311,10 @@ struct F1GapRibbonView: View {
         if let constructor = row.entry.constructor { parts.append(constructor) }
         switch row.gap {
         case .leader: parts.append(isTimedLapSession ? "fastest" : "leader")
-        case .time(let s): parts.append(String(format: "%.3f seconds behind", s))
+        case .time(let s): parts.append(String(format: String(localized: "%.3f seconds behind"), s))
         case .laps(let n): parts.append("\(n) lap\(n == 1 ? "" : "s") down")
-        case .out: parts.append(row.entry.gap ?? "not classified")
-        case .missing: parts.append("no time")
+        case .out: parts.append(row.entry.gap ?? String(localized: "not classified"))
+        case .missing: parts.append(String(localized: "no time"))
         }
         return parts.joined(separator: ", ")
     }

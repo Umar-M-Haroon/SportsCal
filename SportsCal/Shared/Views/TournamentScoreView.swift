@@ -28,7 +28,7 @@ struct TournamentScoreView: View {
         if let thru = entry.thruHole {
             parts.append(thru == "F" ? "finished round" : "through \(thru.replacingOccurrences(of: "*", with: ""))")
         } else if let tee = GolfScoreStyle.teeTimeText(entry) {
-            parts.append("tees off \(tee)")
+            parts.append(String(localized: "tees off \(tee)"))
         }
         return parts.joined(separator: ", ")
     }

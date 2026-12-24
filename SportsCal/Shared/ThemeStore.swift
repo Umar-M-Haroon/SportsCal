@@ -218,12 +218,12 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .standard: return "Classic"
-        case .midnight: return "Midnight"
-        case .crimson:  return "Crimson"
-        case .purple:   return "Purple"
-        case .graphite: return "Graphite"
-        case .gold:     return "Gold"
+        case .standard: return String(localized: "Classic")
+        case .midnight: return String(localized: "Midnight")
+        case .crimson:  return String(localized: "Crimson")
+        case .purple:   return String(localized: "Purple")
+        case .graphite: return String(localized: "Graphite")
+        case .gold:     return String(localized: "Gold")
         }
     }
 

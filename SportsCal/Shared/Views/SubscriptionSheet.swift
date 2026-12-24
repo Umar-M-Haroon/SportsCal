@@ -224,7 +224,7 @@ struct ProPaywallView: View {
 
     /// The line under "Scoreline Pro": the moment's own words, else the featured pitch.
     private var headline: String {
-        trigger.headline ?? featured?.pitch ?? "More from every game you follow."
+        trigger.headline ?? featured?.pitch ?? String(localized: "More from every game you follow.")
     }
 
     /// This platform's benefits, the featured one first.
@@ -417,7 +417,7 @@ struct ProPaywallView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 14) {
-                Button(isRestoring ? "Restoring…" : "Restore Purchases") {
+                Button(isRestoring ? String(localized: "Restoring…") : String(localized: "Restore Purchases")) {
                     Task { await restore() }
                 }
                 .disabled(isRestoring || isPurchasing)
@@ -437,13 +437,13 @@ struct ProPaywallView: View {
 
     private func title(for package: Package) -> String {
         switch package.packageType {
-        case .lifetime: return "Lifetime"
-        case .annual: return "Yearly"
-        case .sixMonth: return "6 Months"
-        case .threeMonth: return "3 Months"
-        case .twoMonth: return "2 Months"
-        case .monthly: return "Monthly"
-        case .weekly: return "Weekly"
+        case .lifetime: return String(localized: "Lifetime")
+        case .annual: return String(localized: "Yearly")
+        case .sixMonth: return String(localized: "6 Months")
+        case .threeMonth: return String(localized: "3 Months")
+        case .twoMonth: return String(localized: "2 Months")
+        case .monthly: return String(localized: "Monthly")
+        case .weekly: return String(localized: "Weekly")
         default: return package.storeProduct.localizedTitle
         }
     }
@@ -451,9 +451,9 @@ struct ProPaywallView: View {
     private func periodLabel(for package: Package) -> String {
         switch package.packageType {
         case .lifetime: return "once"
-        case .annual: return "per year"
-        case .monthly: return "per month"
-        case .weekly: return "per week"
+        case .annual: return String(localized: "per year")
+        case .monthly: return String(localized: "per month")
+        case .weekly: return String(localized: "per week")
         default: return package.storeProduct.subscriptionPeriod.map { "per \($0.value) \(unitName($0.unit))" } ?? ""
         }
     }
@@ -470,17 +470,17 @@ struct ProPaywallView: View {
 
     private func subtitle(for package: Package) -> String {
         if let trial = freeTrialText(for: package) {
-            return "\(trial), then \(package.storeProduct.localizedPriceString) \(periodLabel(for: package))"
+            return String(localized: "\(trial), then \(package.storeProduct.localizedPriceString) \(periodLabel(for: package))")
         }
         switch package.packageType {
-        case .lifetime: return "Pay once, keep Pro forever"
+        case .lifetime: return String(localized: "Pay once, keep Pro forever")
         case .annual:
             if let monthly = package.storeProduct.localizedPricePerMonth {
-                return "Just \(monthly) a month"
+                return String(localized: "Just \(monthly) a month")
             }
-            return "Billed yearly"
-        case .monthly: return "Cancel anytime"
-        default: return "Auto-renews"
+            return String(localized: "Billed yearly")
+        case .monthly: return String(localized: "Cancel anytime")
+        default: return String(localized: "Auto-renews")
         }
     }
 
@@ -492,7 +492,7 @@ struct ProPaywallView: View {
         let saving = (1 - package.storeProduct.price / yearAtMonthly) * 100
         // Via Double: NSDecimalNumber.intValue misreads long-mantissa decimals.
         let percent = Int(NSDecimalNumber(decimal: saving).doubleValue.rounded(.down))
-        return percent >= 10 ? "SAVE \(percent)%" : "BEST VALUE"
+        return percent >= 10 ? String(localized: "SAVE \(percent)%") : String(localized: "BEST VALUE")
     }
 
     private func freeTrialText(for package: Package) -> String? {
@@ -512,9 +512,9 @@ struct ProPaywallView: View {
     }
 
     private var ctaTitle: String {
-        guard let selected else { return "Continue" }
+        guard let selected else { return String(localized: "Continue") }
         if freeTrialText(for: selected) != nil { return "Start Free Trial" }
-        return selected.packageType == .lifetime ? "Unlock Pro Forever" : "Subscribe"
+        return selected.packageType == .lifetime ? String(localized: "Unlock Pro Forever") : String(localized: "Subscribe")
     }
 
     private var renewalDisclosure: String {
@@ -656,43 +656,43 @@ enum PaywallFeature: String, CaseIterable {
     var title: String {
         switch self {
         case .scoreAlerts: return ProFeature.goalAlerts.displayName
-        case .adFree: return "No Ads"
-        case .menuBar: return "Live scores in the menu bar"
+        case .adFree: return String(localized: "No Ads")
+        case .menuBar: return String(localized: "Live scores in the menu bar")
         case .customAlerts: return ProFeature.customAlerts.displayName
         case .reminders: return ProFeature.preGameReminders.displayName
         case .themes: return ProFeature.themes.displayName
-        case .fantasy: return "Fantasy Leagues"
+        case .fantasy: return String(localized: "Fantasy Leagues")
         case .proSettings: return ProFeature.proSettings.displayName
-        case .liveActivityStyles: return "Live Activity Styles"
+        case .liveActivityStyles: return String(localized: "Live Activity Styles")
         }
     }
 
     var detail: String {
         switch self {
-        case .scoreAlerts: return "Your phone buzzes the moment your team scores."
-        case .adFree: return "Scores and schedules without ads."
-        case .menuBar: return "Every game you follow, one glance away."
+        case .scoreAlerts: return String(localized: "Your phone buzzes the moment your team scores.")
+        case .adFree: return String(localized: "Scores and schedules without ads.")
+        case .menuBar: return String(localized: "Every game you follow, one glance away.")
         case .customAlerts: return ProFeature.customAlerts.blurb
-        case .reminders: return "Reminders before kickoff, for every team you follow."
-        case .themes: return "Accent colors, team colors and app icons."
-        case .fantasy: return "Your Sleeper or ESPN league's scoring and roster, live."
+        case .reminders: return String(localized: "Reminders before kickoff, for every team you follow.")
+        case .themes: return String(localized: "Accent colors, team colors and app icons.")
+        case .fantasy: return String(localized: "Your Sleeper or ESPN league's scoring and roster, live.")
         case .proSettings: return ProFeature.proSettings.blurb
-        case .liveActivityStyles: return "Scorebug, Momentum, Team Colours and Minimal on your Lock Screen."
+        case .liveActivityStyles: return String(localized: "Scorebug, Momentum, Team Colours and Minimal on your Lock Screen.")
         }
     }
 
     /// The header line when the paywall leads with this feature.
     var pitch: String {
         switch self {
-        case .scoreAlerts: return "Feel every goal, even with your phone locked."
-        case .adFree: return "Keep the scores, lose the ads."
-        case .menuBar: return "Live scores, right in your menu bar."
-        case .customAlerts: return "Alerts for every player and moment you care about."
-        case .reminders: return "Never miss kickoff for any team you follow."
-        case .themes: return "Make Scoreline yours."
-        case .fantasy: return "Your fantasy league, scored live."
-        case .proSettings: return "Shape the schedule the way you like it."
-        case .liveActivityStyles: return "Your games, styled on your Lock Screen."
+        case .scoreAlerts: return String(localized: "Feel every goal, even with your phone locked.")
+        case .adFree: return String(localized: "Keep the scores, lose the ads.")
+        case .menuBar: return String(localized: "Live scores, right in your menu bar.")
+        case .customAlerts: return String(localized: "Alerts for every player and moment you care about.")
+        case .reminders: return String(localized: "Never miss kickoff for any team you follow.")
+        case .themes: return String(localized: "Make Scoreline yours.")
+        case .fantasy: return String(localized: "Your fantasy league, scored live.")
+        case .proSettings: return String(localized: "Shape the schedule the way you like it.")
+        case .liveActivityStyles: return String(localized: "Your games, styled on your Lock Screen.")
         }
     }
 }
