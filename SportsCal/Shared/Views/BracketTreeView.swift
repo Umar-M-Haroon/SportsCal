@@ -44,6 +44,8 @@ struct BracketTreeView<Cell: View>: View {
     /// False: no round titles above the columns (the share card's lower half, under
     /// the same columns already titled above it).
     var showsHeaders: Bool = true
+    /// Rounds run right to left (the right half of a full tournament bracket).
+    var mirrored: Bool = false
     @ViewBuilder let cell: (_ column: Int, _ row: Int) -> Cell
 
     private var headerHeight: CGFloat { showsHeaders ? 30 : 0 }
@@ -54,6 +56,13 @@ struct BracketTreeView<Cell: View>: View {
         return columns.contains { $0.subtitle != nil } ? headerHeight + 16 : headerHeight
     }
 
+    /// How far below the tree's top its first slot starts (headers and their gap), so
+    /// views beside the tree can line up with its rows.
+    static func slotsTop(columns: [Column], showsHeaders: Bool = true) -> CGFloat {
+        guard showsHeaders else { return 0 }
+        return (columns.contains { $0.subtitle != nil } ? 46 : 30) + 12
+    }
+
     /// Every column fills the same height, so slots stay aligned.
     var totalHeight: CGFloat {
         CGFloat(max(columns.map(\.count).max() ?? 1, 1)) * unitSlot
@@ -61,9 +70,10 @@ struct BracketTreeView<Cell: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
-                columnView(column, index: index)
-                if index < columns.count - 1 {
+            ForEach(displayOrder, id: \.self) { position in
+                let index = mirrored ? columns.count - 1 - position : position
+                columnView(columns[index], index: index)
+                if position < columns.count - 1 {
                     Color.clear.frame(width: connectorWidth, height: headerBlock + headerGap + totalHeight)
                 }
             }
@@ -71,6 +81,8 @@ struct BracketTreeView<Cell: View>: View {
         // Connectors render behind the cards, so elbows never draw over card chrome.
         .background(alignment: .topLeading) { connectorCanvas }
     }
+
+    private var displayOrder: [Int] { Array(columns.indices) }
 
     private func columnView(_ column: Column, index: Int) -> some View {
         let slot = totalHeight / CGFloat(max(column.count, 1))
@@ -115,13 +127,17 @@ struct BracketTreeView<Cell: View>: View {
         let cardWidth = self.cardWidth
         let connectorWidth = self.connectorWidth
         let stroke = accent.opacity(0.4)
+        let mirrored = self.mirrored
         return Canvas { ctx, _ in
             for c in links.indices where c + 1 < columns.count {
                 let slotL = totalHeight / CGFloat(max(columns[c].count, 1))
                 let slotR = totalHeight / CGFloat(max(columns[c + 1].count, 1))
-                let cardRight = CGFloat(c) * (cardWidth + connectorWidth) + cardWidth
-                let nextCardLeft = cardRight + connectorWidth
-                let midX = cardRight + connectorWidth / 2
+                // Mirrored, column c sits at position n-1-c and feeds the one to its left.
+                let position = mirrored ? CGFloat(columns.count - 1 - c) : CGFloat(c)
+                let cardLeft = position * (cardWidth + connectorWidth)
+                let cardRight = mirrored ? cardLeft : cardLeft + cardWidth
+                let nextCardLeft = mirrored ? cardLeft - connectorWidth : cardRight + connectorWidth
+                let midX = (cardRight + nextCardLeft) / 2
                 for link in links[c] {
                     let fromY = yOffset + slotL * (CGFloat(link.from) + 0.5)
                     let toY = yOffset + slotR * (CGFloat(link.to) + 0.5)

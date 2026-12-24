@@ -2,7 +2,8 @@
 //  PlayoffPictureWidget.swift
 //  SportsWidgetExtension
 //
-//  "Playoff Picture": the NFL playoffs or the College Football Playoff on the Home
+//  "Playoff Picture": the NFL playoffs, the College Football Playoff or the college
+//  basketball tournament on the Home
 //  Screen, from the same `/bracket/:leagueID` payload the app's `PlayoffBracketView`
 //  draws (`PlayoffBracket` in SportsCalModel).
 //  - Medium: the round being played (or up next): teams, seeds, scores or kickoff,
@@ -25,29 +26,35 @@ import SportsCalModel
 // MARK: - Intent
 
 enum PlayoffLeagueSelection: String, AppEnum {
-    case automatic, nfl, cfp
+    case automatic, nfl, cfp, cbb
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Playoffs" }
 
     static var caseDisplayRepresentations: [PlayoffLeagueSelection: DisplayRepresentation] {
         [
             .automatic: DisplayRepresentation(title: "Automatic",
-                                              subtitle: "The College Football Playoff until early January, then the NFL"),
+                                              subtitle: "The College Football Playoff until early January, then the NFL, and the basketball tournament from mid-March"),
             .nfl: "NFL Playoffs",
             .cfp: "College Football Playoff",
+            .cbb: "College Basketball Tournament",
         ]
     }
 
     /// The league to show on `date`. Automatic follows the calendar: the CFP from
     /// December through its semifinals, the NFL from Wild Card weekend (the second
-    /// weekend of January) on, and the NFL's projection the rest of the year.
+    /// weekend of January) on, the basketball tournament from Selection Sunday week to
+    /// its final (March 10 – April 10), and the NFL's projection the rest of the year.
     func league(on date: Date = Date(), calendar: Calendar = .current) -> Leagues {
         switch self {
         case .nfl: return .nfl
         case .cfp: return .ncaaf
+        case .cbb: return .ncaaMBBTournament
         case .automatic:
             let parts = calendar.dateComponents([.month, .day], from: date)
             if parts.month == 12 || (parts.month == 1 && (parts.day ?? 1) < 10) { return .ncaaf }
+            if (parts.month == 3 && (parts.day ?? 1) >= 10) || (parts.month == 4 && (parts.day ?? 1) <= 10) {
+                return .ncaaMBBTournament
+            }
             return .nfl
         }
     }
@@ -55,7 +62,7 @@ enum PlayoffLeagueSelection: String, AppEnum {
 
 struct PlayoffPictureIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Playoff Picture"
-    static var description: IntentDescription = "Follow the NFL playoffs or the College Football Playoff"
+    static var description: IntentDescription = "Follow the NFL playoffs, the College Football Playoff or the college basketball tournament"
 
     @Parameter(title: "Playoffs", default: .automatic)
     var playoffs: PlayoffLeagueSelection
@@ -82,7 +89,12 @@ struct PlayoffPictureEntry: TimelineEntry {
     var relevance: TimelineEntryRelevance?
 
     var title: String {
-        bracket?.title ?? (league == .ncaaf ? "College Football Playoff" : "NFL Playoffs")
+        if let title = bracket?.title { return title }
+        switch league {
+        case .ncaaf: return String(localized: "College Football Playoff")
+        case .ncaaMBBTournament: return String(localized: "College Basketball Tournament")
+        default: return String(localized: "NFL Playoffs")
+        }
     }
 
     var sport: SportType { SportType(league: league) }
@@ -101,11 +113,36 @@ struct PlayoffPictureEntry: TimelineEntry {
         return bracket.rounds.indices.contains(index) ? bracket.rounds[index] : nil
     }
 
-    /// The current round's games, without byes.
+    /// The current round's games, without byes. A round too big to show whole (the
+    /// basketball tournament's 32 first-round games) leads with followed teams, then
+    /// games on now, then the next to tip off, then the latest results.
     var roundGames: [PlayoffBracket.Matchup] {
         let matchups = currentRound?.matchups ?? []
         let games = matchups.filter { !$0.isBye }
-        return games.isEmpty ? matchups : games
+        let all = games.isEmpty ? matchups : games
+        guard all.count > 8 else { return all }
+        func rank(_ game: PlayoffBracket.Matchup) -> Int {
+            if isFavorite(game.top) || isFavorite(game.bottom) { return 0 }
+            switch game.state {
+            case .live: return 1
+            case .scheduled: return 2
+            case .final: return 3
+            }
+        }
+        return all.sorted { a, b in
+            let ra = rank(a), rb = rank(b)
+            if ra != rb { return ra < rb }
+            let da = a.kickoff ?? .distantFuture, db = b.kickoff ?? .distantFuture
+            // Results: the latest first; everything else soonest first.
+            return ra == 3 ? da > db : da < db
+        }
+    }
+
+    /// The tournament before its Sweet 16: too many games for a tree.
+    var isEarlyTournament: Bool {
+        guard let bracket, bracket.isRegional, let round = currentRound else { return false }
+        typealias IDs = PlayoffBracket.TournamentRoundID
+        return [IDs.opening, IDs.firstRound, IDs.secondRound].contains(round.id)
     }
 
     var isLive: Bool {
@@ -184,6 +221,8 @@ struct PlayoffRun {
                     break
                 }
             } else if index < firstRound {
+                // The tournament's play-in games are only for the teams in them.
+                if bracket.isRegional { continue }
                 // The CFP's top four seeds sit out the first round without a bye matchup.
                 steps.append(Step(round: round, kind: .bye))
             } else {
@@ -225,6 +264,7 @@ enum PlayoffPictureText {
     static func roundPhrase(_ name: String) -> String {
         let lower = name.lowercased()
         if lower == "conference" { return "Conference Championship" }
+        if ["sweet 16", "elite eight", "final four", "first four"].contains(lower) { return name }
         if lower.hasSuffix("round") || lower.hasSuffix("s") || lower.contains("bowl") || lower.contains("championship") {
             return name
         }
@@ -312,7 +352,11 @@ struct PlayoffPictureProvider: AppIntentTimelineProvider {
         let league = configuration.playoffs.league()
         if context.isPreview {
             // The gallery: a filled-in bracket shows what the widget does.
-            return league == .ncaaf ? PlayoffPictureSamples.cfpEntry : PlayoffPictureSamples.nflEntry
+            switch league {
+            case .ncaaf: return PlayoffPictureSamples.cfpEntry
+            case .ncaaMBBTournament: return PlayoffPictureSamples.tournamentEntry
+            default: return PlayoffPictureSamples.nflEntry
+            }
         }
         return await Self.load(league: league, family: context.family)
     }
@@ -345,7 +389,7 @@ struct PlayoffPictureProvider: AppIntentTimelineProvider {
         }
 
         let favoriteIDs = bracket.map { favoriteIDs(in: $0, league: league) } ?? []
-        let logos = await logos(for: bracket, family: family)
+        let logos = await logos(for: bracket, family: family, favoriteIDs: favoriteIDs)
         return PlayoffPictureEntry(date: now, league: league, bracket: bracket, favoriteIDs: favoriteIDs,
                                    logos: logos, fetchedAt: fetchedAt, loadFailed: failed,
                                    relevance: relevance(for: bracket, favoriteIDs: favoriteIDs, now: now))
@@ -358,7 +402,7 @@ struct PlayoffPictureProvider: AppIntentTimelineProvider {
         var ids: Set<String> = []
         for matchup in bracket.allMatchups {
             for team in [matchup.top.team, matchup.bottom.team].compactMap({ $0 }) where !ids.contains(team.id) {
-                let followed = league == .ncaaf
+                let followed = league == .ncaaf || league == .ncaaMBBTournament
                     ? favorites.teamIDs.contains(league.teamID(espnID: team.id))
                     : favorites.contains(team.displayName)
                 if followed { ids.insert(team.id) }
@@ -414,10 +458,21 @@ struct PlayoffPictureProvider: AppIntentTimelineProvider {
     /// Logos for the teams the size shows (medium: this round; large: the bracket),
     /// shrunk to 64px: a full ESPN logo is 500px and a dozen of them decoded would
     /// crowd the widget's memory. Failures fall back to a coloured initial.
-    private static func logos(for bracket: PlayoffBracket?, family: WidgetFamily) async -> [String: Data] {
+    private static func logos(for bracket: PlayoffBracket?, family: WidgetFamily,
+                              favoriteIDs: Set<String> = []) async -> [String: Data] {
         guard let bracket else { return [:] }
         let matchups: [PlayoffBracket.Matchup]
-        if family == .systemLarge {
+        if bracket.isRegional {
+            // 68 logos is too many for a widget: the games it can show.
+            let entry = PlayoffPictureEntry(date: Date(), league: Leagues(rawValue: bracket.league) ?? .ncaaMBBTournament,
+                                            bracket: bracket, favoriteIDs: favoriteIDs)
+            var shown = Array(entry.roundGames.prefix(family == .systemLarge ? 10 : 6))
+            if family == .systemLarge {
+                shown += bracket.allMatchups.filter { game in favoriteIDs.contains { game.involves($0) } }
+                if !entry.isEarlyTournament { shown += bracket.from(round: PlayoffBracket.TournamentRoundID.sweet16).allMatchups }
+            }
+            matchups = shown
+        } else if family == .systemLarge {
             matchups = bracket.allMatchups
         } else {
             let index = bracket.currentRoundIndex
@@ -728,7 +783,10 @@ struct PlayoffPictureEntryView: View {
         let rounds = (entry.bracket?.rounds ?? []).filter { $0.start != nil }
         let start = rounds.first?.start
         let headline: String
-        if let start, start > entry.date {
+        if entry.league == .ncaaMBBTournament {
+            headline = entry.bracket?.selectionSunday().map { "Selection Sunday · \(PlayoffPictureText.day($0))" }
+                ?? String(localized: "The field is set in March")
+        } else if let start, start > entry.date {
             headline = "Playoffs start \(PlayoffPictureText.day(start))"
         } else if entry.league == .ncaaf {
             headline = "The Playoff starts in December"
@@ -740,7 +798,9 @@ struct PlayoffPictureEntryView: View {
             detail = "Couldn't load the bracket. Tap to open it in Scoreline."
         } else if let start, start > entry.date,
                   let days = Calendar.current.dateComponents([.day], from: entry.date, to: start).day, days > 0 {
-            detail = "\(days) day\(days == 1 ? "" : "s") to go · the bracket fills in as the field is set"
+            detail = entry.league == .ncaaMBBTournament
+                ? "\(days) day\(days == 1 ? "" : "s") to the first game · the bracket fills in on Selection Sunday"
+                : "\(days) day\(days == 1 ? "" : "s") to go · the bracket fills in as the field is set"
         } else {
             detail = "The bracket fills in as the field is set"
         }
@@ -803,6 +863,9 @@ struct PlayoffPictureEntryView: View {
                 waiting(compact: false)
             } else if let run = entry.favoriteRun {
                 path(run)
+                Spacer(minLength: 0)
+            } else if entry.isEarlyTournament {
+                roundList
                 Spacer(minLength: 0)
             } else {
                 tree
@@ -1000,10 +1063,32 @@ struct PlayoffPictureEntryView: View {
         }
     }
 
+    // MARK: Large · a round too big for a tree
+
+    /// The tournament's early rounds: the games that matter most right now, one line each.
+    private var roundList: some View {
+        let games = Array(entry.roundGames.prefix(10))
+        let remaining = max(entry.roundGames.count - games.count, 0)
+        return VStack(alignment: .leading, spacing: 4) {
+            ForEach(games) { game in
+                otherRow(game)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(WidgetTokens.surface, in: RoundedRectangle(cornerRadius: WidgetTokens.radiusSM))
+            }
+            if remaining > 0 {
+                Text("+\(remaining) more games")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundStyle(WidgetTokens.inkFaint)
+            }
+        }
+    }
+
     // MARK: Large · both halves
 
     private var tree: some View {
-        let layout = PlayoffTreeLayout(bracket: entry.bracket)
+        let shown = entry.bracket.map { $0.isRegional ? $0.from(round: PlayoffBracket.TournamentRoundID.sweet16) : $0 }
+        let layout = PlayoffTreeLayout(bracket: shown)
         return VStack(spacing: 5) {
             HStack(spacing: 4) {
                 Color.clear.frame(width: 12, height: 1)
@@ -1215,7 +1300,7 @@ struct PlayoffPictureWidget: Widget {
             PlayoffPictureEntryView(entry: entry)
         }
         .configurationDisplayName("Playoff Picture")
-        .description("The NFL playoffs or the College Football Playoff: this round's games and your team's road to the title.")
+        .description("The NFL playoffs, the College Football Playoff or the college basketball tournament: this round's games and your team's road to the title.")
         .supportedFamilies([.systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
@@ -1383,6 +1468,54 @@ enum PlayoffPictureSamples {
         PlayoffPictureEntry(date: Date(), league: .ncaaf, bracket: cfp, favoriteIDs: ["87"], fetchedAt: Date())
     }
 
+    /// The basketball tournament at the Sweet 16, seeds from 2026.
+    static var tournament: PlayoffBracket {
+        typealias IDs = PlayoffBracket.TournamentRoundID
+        let field: [(String, [(String, String, Int)])] = [
+            ("East", [("150", "DUKE", 1), ("2599", "SJU", 5), ("127", "MSU", 3), ("41", "CONN", 2)]),
+            ("South", [("2294", "IOWA", 9), ("158", "NEB", 4), ("356", "ILL", 3), ("248", "HOU", 2)]),
+            ("West", [("12", "ARIZ", 1), ("8", "ARK", 4), ("251", "TEX", 11), ("2509", "PUR", 2)]),
+            ("Midwest", [("130", "MICH", 1), ("333", "ALA", 4), ("2633", "TENN", 6), ("66", "ISU", 2)]),
+        ]
+        var sweet16: [PlayoffBracket.Matchup] = []
+        var elite8: [PlayoffBracket.Matchup] = []
+        for (region, teams) in field {
+            let slug = region.lowercased()
+            for i in 0..<2 {
+                let (aID, a, sa) = teams[i * 2], (bID, b, sb) = teams[i * 2 + 1]
+                let live = region == "East" && i == 0
+                sweet16.append(.init(id: "\(slug)-s16-\(i + 1)", section: region, date: "2026-03-27T23:10Z", isTimeSet: true,
+                                     top: slot(team(aID, a, a, a, "1f4e8c"), sa, live ? "41" : nil),
+                                     bottom: slot(team(bID, b, b, b, "8c1f1f"), sb, live ? "38" : nil),
+                                     state: live ? .live : .scheduled, statusDetail: live ? "2nd 9:12" : nil))
+            }
+            elite8.append(.init(id: "\(slug)-e8", section: region, date: "2026-03-29T05:00Z", top: .empty, bottom: .empty,
+                                topFeeder: "\(slug)-s16-1", bottomFeeder: "\(slug)-s16-2"))
+        }
+        let semis: [PlayoffBracket.Matchup] = [
+            .init(id: "final-four-1", date: "2026-04-04T05:00Z", top: .empty, bottom: .empty, topFeeder: "east-e8", bottomFeeder: "south-e8"),
+            .init(id: "final-four-2", date: "2026-04-04T05:00Z", top: .empty, bottom: .empty, topFeeder: "west-e8", bottomFeeder: "midwest-e8"),
+        ]
+        let final = PlayoffBracket.Matchup(id: "championship", title: "National Championship", date: "2026-04-06T05:00Z",
+                                           top: .empty, bottom: .empty, topFeeder: "final-four-1", bottomFeeder: "final-four-2")
+        return PlayoffBracket(league: Leagues.ncaaMBBTournament.rawValue, season: 2026, title: "College Basketball Tournament",
+                              phase: .live, rounds: [
+                                .init(id: IDs.sweet16, name: "Sweet 16", startDate: "2026-03-26T23:10Z", endDate: "2026-03-28T02:00Z", matchups: sweet16),
+                                .init(id: IDs.elite8, name: "Elite Eight", startDate: "2026-03-28T22:00Z", endDate: nil, matchups: elite8),
+                                .init(id: IDs.finalFour, name: "Final Four", startDate: "2026-04-04T22:09Z", endDate: nil, matchups: semis),
+                                .init(id: IDs.final, name: "Championship", startDate: "2026-04-07T00:50Z", endDate: nil, matchups: [final]),
+                              ], regions: field.map(\.0))
+    }
+
+    static var tournamentEntry: PlayoffPictureEntry {
+        PlayoffPictureEntry(date: Date(), league: .ncaaMBBTournament, bracket: tournament, fetchedAt: Date())
+    }
+
+    /// Following Texas, an 11 seed in the Sweet 16.
+    static var tournamentFavoriteEntry: PlayoffPictureEntry {
+        PlayoffPictureEntry(date: Date(), league: .ncaaMBBTournament, bracket: tournament, favoriteIDs: ["251"], fetchedAt: Date())
+    }
+
     static var waitingEntry: PlayoffPictureEntry {
         PlayoffPictureEntry(date: Date(), league: .nfl, bracket: nflWaiting, fetchedAt: Date())
     }
@@ -1399,6 +1532,7 @@ enum PlayoffPictureSamples {
 } timeline: {
     PlayoffPictureSamples.nflFavoriteEntry
     PlayoffPictureSamples.cfpEntry
+    PlayoffPictureSamples.tournamentEntry
     PlayoffPictureSamples.waitingEntry
     PlayoffPictureSamples.offlineEntry
 }
@@ -1408,6 +1542,7 @@ enum PlayoffPictureSamples {
 } timeline: {
     PlayoffPictureSamples.nflFavoriteEntry
     PlayoffPictureSamples.cfpFavoriteEntry
+    PlayoffPictureSamples.tournamentFavoriteEntry
 }
 
 #Preview("Large · bracket", as: .systemLarge) {
@@ -1415,6 +1550,7 @@ enum PlayoffPictureSamples {
 } timeline: {
     PlayoffPictureSamples.nflEntry
     PlayoffPictureSamples.cfpEntry
+    PlayoffPictureSamples.tournamentEntry
     PlayoffPictureSamples.waitingEntry
 }
 #endif

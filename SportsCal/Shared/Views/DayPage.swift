@@ -1072,7 +1072,8 @@ struct DayPage: View {
         #if os(iOS)
         .listSectionSpacing(.compact)
         .task {
-            PlayoffWidgetTip.refreshEligibility(footballOn: storage.shouldShowNFL || storage.shouldShowCFB)
+            PlayoffWidgetTip.refreshEligibility(footballOn: storage.shouldShowNFL || storage.shouldShowCFB,
+                                                 basketballOn: storage.shouldShowCBB)
             // Only a live tip gets a row: an ineligible TipView still leaves an empty one.
             for await status in playoffWidgetTip.statusUpdates {
                 showsPlayoffWidgetTip = status == .available

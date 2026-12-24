@@ -37,6 +37,7 @@ struct BracketShareCardModel {
     var favoriteIDs: Set<String>
 
     init(bracket: PlayoffBracket, league: Leagues, favoriteIDs: Set<String> = []) {
+        let bracket = Self.cardBracket(bracket, favoriteIDs: favoriteIDs)
         self.bracket = bracket
         self.league = league
         self.favoriteIDs = favoriteIDs
@@ -69,6 +70,26 @@ struct BracketShareCardModel {
     }
 
     var sport: SportType { SportType(league: league) }
+
+    /// The part of a tournament bracket that fits the card. Through the second round:
+    /// one region (the followed team's, else one with a game on, else the first), 64 → 1
+    /// with the regional final in the middle; from the Sweet 16: the last 16 through the
+    /// title game. Other brackets are drawn whole.
+    static func cardBracket(_ bracket: PlayoffBracket, favoriteIDs: Set<String>) -> PlayoffBracket {
+        typealias IDs = PlayoffBracket.TournamentRoundID
+        guard bracket.isRegional, bracket.hasField, let regions = bracket.regions else { return bracket }
+        let index = bracket.currentRoundIndex
+        let current = bracket.rounds.indices.contains(index) ? bracket.rounds[index].id : IDs.sweet16
+        guard [IDs.opening, IDs.firstRound, IDs.secondRound].contains(current) else {
+            return bracket.from(round: IDs.sweet16)
+        }
+        let favorite = favoriteIDs.lazy.compactMap { bracket.region(of: $0) }.first
+        let live = bracket.liveMatchups.lazy.compactMap(\.section).first
+        guard let region = favorite ?? live ?? regions.first else { return bracket }
+        var card = bracket.regionBracket(region)
+        card.title = bracket.title
+        return card
+    }
 
     /// "NFL Playoffs" / "College Football Playoff".
     var title: String { bracket.title }
@@ -118,6 +139,7 @@ struct BracketShareCardModel {
     /// "Wild Card" → "Wild Card Round"; names that read whole stay as they are.
     static func roundPhrase(_ name: String) -> String {
         let lower = name.lowercased()
+        if ["sweet 16", "elite eight", "final four", "first four"].contains(lower) { return name }
         if lower.hasSuffix("round") || lower.hasSuffix("s") || lower.contains("bowl")
             || lower.contains("championship") || lower == "conference" {
             return lower == "conference" ? "Conference Championship" : name
@@ -161,7 +183,8 @@ struct BracketShareCardModel {
         var ids: Set<String> = []
         for matchup in bracket.allMatchups {
             for team in [matchup.top.team, matchup.bottom.team].compactMap({ $0 }) {
-                let followed = league == .ncaaf
+                // College teams are followed by ID (basketball's are bare ESPN IDs).
+                let followed = league == .ncaaf || league == .ncaaMBBTournament
                     ? favorites.teamIDs.contains(league.teamID(espnID: team.id))
                     : favorites.contains(team.displayName)
                 if followed { ids.insert(team.id) }
@@ -486,7 +509,7 @@ struct BracketShareButton: View {
             guard !Task.isCancelled,
                   let rendered = ShareCardRenderer.render(BracketShareCardView(model: model, logos: logos)) else { return }
             card = ShareCardImage(png: rendered.png,
-                                  fileName: "Scoreline-\(league == .ncaaf ? "CFP" : "NFL")-Bracket.png",
+                                  fileName: "Scoreline-\(league == .ncaaf ? "CFP" : league == .ncaaMBBTournament ? "Tournament" : "NFL")-Bracket.png",
                                   sport: model.sport.rawValue, phase: model.telemetryState, kind: "bracket")
             preview = rendered.preview
         }
@@ -558,6 +581,16 @@ private enum BracketShareCardPreviewData {
 
 #Preview("Bracket card · NFL complete", traits: .sizeThatFitsLayout) {
     BracketShareCardView(model: BracketShareCardPreviewData.nflComplete)
+}
+
+#Preview("Bracket card · tournament region", traits: .sizeThatFitsLayout) {
+    BracketShareCardView(model: BracketShareCardModel(bracket: TournamentBracketMock.secondRound,
+                                                      league: .ncaaMBBTournament, favoriteIDs: ["West-11"]))
+}
+
+#Preview("Bracket card · tournament Sweet 16 on", traits: .sizeThatFitsLayout) {
+    BracketShareCardView(model: BracketShareCardModel(bracket: TournamentBracketMock.secondRound.from(round: "sweet-16"),
+                                                      league: .ncaaMBBTournament))
 }
 
 #Preview("Bracket card · CFP set", traits: .sizeThatFitsLayout) {

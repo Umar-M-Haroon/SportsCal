@@ -24,7 +24,9 @@ struct PlayoffBracketSection: View {
 
     var body: some View {
         Group {
-            if let bracket {
+            if let bracket, bracket.isRegional {
+                TournamentBracketContent(bracket: bracket, league: league)
+            } else if let bracket {
                 PlayoffBracketContent(bracket: bracket, league: league)
             } else if !didLoad {
                 ProgressView()
@@ -265,6 +267,10 @@ struct PlayoffBracketContent: View {
         switch round.id {
         case "conference": return "Conf."
         case "first-round": return "1st Rd"
+        case "second-round": return "2nd Rd"
+        case "first-four": return "First 4"
+        case "elite-8": return "Elite 8"
+        case "final-four": return "Final 4"
         case "quarterfinals": return "QF"
         case "semifinals": return "Semis"
         case "final": return "Final"
@@ -274,11 +280,32 @@ struct PlayoffBracketContent: View {
 
     // MARK: Cells
 
-    @ViewBuilder
     private func link(_ matchup: PlayoffBracket.Matchup, index: PlayoffGameIndex, width: CGFloat?, compact: Bool) -> some View {
+        PlayoffMatchupLink(matchup: matchup, index: index, league: league, width: width, compact: compact)
+    }
+}
+
+/// One bracket matchup as a card; opens the game when the app has it.
+struct PlayoffMatchupLink: View {
+    let matchup: PlayoffBracket.Matchup
+    let index: PlayoffGameIndex
+    let league: Leagues
+    var width: CGFloat?
+    var compact: Bool
+    /// The tree's caption when the matchup has no title (the tournament hides regions
+    /// already named above).
+    var showsSection = true
+
+    @Environment(GameViewModel.self) private var viewModel
+    @Environment(Favorites.self) private var favorites
+
+    private var sport: SportType { SportType(league: league) }
+
+    var body: some View {
         let resolved = index.game(for: matchup)
         let cell = BracketMatchCell(model: cellModel(matchup, game: resolved?.game, compact: compact),
-                                    width: width, accent: accent, finalLabel: "FINAL", fallbackSymbol: "football")
+                                    width: width, accent: .app(sport), finalLabel: "FINAL",
+                                    fallbackSymbol: sport == .basketball ? "basketball" : "football")
         if let resolved, let home = resolved.homeTeam, let away = resolved.awayTeam {
             NavigationLink {
                 AdaptiveGameDetail(game: resolved.game, homeTeam: home, awayTeam: away)
@@ -337,14 +364,15 @@ struct PlayoffBracketContent: View {
             venue: compact ? nil : matchup.venue,
             number: nil,
             // The rounds list already heads each half; the tree needs the label.
-            caption: matchup.title ?? (compact ? matchup.section : nil)
+            caption: matchup.title ?? (compact && showsSection ? matchup.section : nil)
         )
     }
 }
 
 extension Leagues {
     /// The playoffs are close or on, so hubs open on the bracket and Browse links it:
-    /// December–January for the CFP, January to mid-February for the NFL.
+    /// December–January for the CFP, January to mid-February for the NFL, mid-March to
+    /// early April for the basketball tournament.
     func isPlayoffSeason(now: Date = Date()) -> Bool {
         guard hasPlayoffBracket else { return false }
         let parts = Calendar.current.dateComponents([.month, .day], from: now)
@@ -352,7 +380,28 @@ extension Leagues {
         switch self {
         case .ncaaf: return month == 12 || month == 1
         case .nfl: return month == 1 || (month == 2 && day <= 15)
+        // Selection Sunday (mid-March) through the title game (early April).
+        case .ncaaMBBTournament: return (month == 3 && day >= 10) || (month == 4 && day <= 10)
         default: return false
+        }
+    }
+}
+
+extension Leagues {
+    /// The bracket screen's title.
+    var playoffBracketTitle: String {
+        switch self {
+        case .ncaaf: return String(localized: "College Football Playoff")
+        case .ncaaMBBTournament: return String(localized: "Tournament Bracket")
+        default: return String(localized: "NFL Playoffs")
+        }
+    }
+
+    var playoffBracketSubtitle: String {
+        switch self {
+        case .ncaaf: return String(localized: "College Football Playoff bracket")
+        case .ncaaMBBTournament: return String(localized: "College basketball tournament bracket")
+        default: return String(localized: "NFL playoff bracket")
         }
     }
 }
@@ -376,7 +425,7 @@ struct PlayoffPictureLink: View {
                     .foregroundStyle(Color.app(sport))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Playoff Picture").font(.headline)
-                    Text(league == .ncaaf ? "College Football Playoff bracket" : "NFL playoff bracket")
+                    Text(league.playoffBracketSubtitle)
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -395,7 +444,7 @@ struct PlayoffBracketScreen: View {
                 .padding(.vertical, .appSpace3)
         }
         .background(Color.appBackground.ignoresSafeArea())
-        .navigationTitle(league == .ncaaf ? "College Football Playoff" : "NFL Playoffs")
+        .navigationTitle(league.playoffBracketTitle)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
