@@ -192,6 +192,8 @@ export class MonetizationFunnel {
 
       ${this.renderActivation(data)}
 
+      ${this.renderFeatureReach(data)}
+
       <h3 style="margin:0.5rem 0 0.75rem; font-size:0.95rem;">Funnel (events)</h3>
       <div style="max-width:680px; margin-bottom:1.5rem;">${bars}</div>
 
@@ -355,6 +357,57 @@ export class MonetizationFunnel {
             <p style="color:var(--text-secondary); margin-bottom:1.5rem;">… = some install days in the week haven't reached that mark yet. Upgraded (legacy) installs are excluded.</p>`
           : '<p style="color:var(--text-secondary); margin-bottom:1.5rem;">No retention data (server predates cohorts).</p>'
       }
+    `
+  }
+
+  /**
+   * Which features installs actually open: unique installs that opened each one
+   * in the trailing 7 / 30 days (clients send `feature_opened` once per feature
+   * per UTC day), against WAU / MAU. Fixed windows, independent of the range picker.
+   */
+  private renderFeatureReach(data: TelemetryResponse): string {
+    if (this.channel === 'legacy') return ''
+    const reach = data.featureReach?.[this.channel]
+    const features = data.reachFeatures || []
+    if (!reach || features.length === 0) return ''
+    const total = data.activeUsers?.[this.channel]?.total
+    const wau = total?.wau || 0
+    const mau = total?.mau || 0
+    const labels: Record<string, string> = {
+      game_detail: 'Game detail',
+      browse: 'Browse tab',
+      calendar: 'Calendar tab',
+      team_page: 'Team page',
+      league_hub: 'League Hub',
+      match_centre: 'Soccer match centre',
+      playoff_bracket: 'Playoff bracket',
+      fantasy: 'Fantasy',
+      themes: 'Settings › Themes',
+      share_card: 'Share card (shared)',
+      menu_bar: 'Mac menu bar extra',
+    }
+    const rows = features
+      .map((f) => ({ f, r: reach[f] || { d7: 0, d30: 0 } }))
+      .sort((a, b) => b.r.d30 - a.r.d30 || b.r.d7 - a.r.d7)
+      .map(({ f, r }) => {
+        const share = mau > 0 ? r.d30 / mau : 0
+        const w = Math.max(r.d30 > 0 ? 2 : 0, Math.round(share * 100))
+        return `<tr>
+            <td>${labels[f] || f}</td>
+            <td>${r.d7.toLocaleString()}</td><td style="color:var(--text-secondary)">${this.pct(r.d7, wau)}</td>
+            <td>${r.d30.toLocaleString()}</td><td style="color:var(--text-secondary)">${this.pct(r.d30, mau)}</td>
+            <td style="width:160px;"><div style="background:var(--bg-secondary, #1e1e1e); border-radius:4px; overflow:hidden;">
+              <div style="width:${w}%; background:var(--accent, #3b82f6); height:10px;"></div></div></td>
+          </tr>`
+      })
+      .join('')
+    return `
+      <h3 style="margin:0.5rem 0 0.75rem; font-size:0.95rem;">Feature reach (unique installs that opened it)</h3>
+      <table style="max-width:680px; margin-bottom:0.5rem;">
+        <thead><tr><th>Feature</th><th>7d</th><th>of WAU</th><th>30d</th><th>of MAU</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Sent once per feature per install per UTC day, from 3.8 builds on (older builds report nothing, so early numbers undercount). Mac menu bar is Mac-only; Fantasy and brackets are seasonal.</p>
     `
   }
 

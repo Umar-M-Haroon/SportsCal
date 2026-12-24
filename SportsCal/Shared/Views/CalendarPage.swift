@@ -86,11 +86,6 @@ struct CalendarPage: View {
                 sheetDay = nil
             }
         }
-        .conditionalModifier(
-            storage.effectiveAppTheme == .ambient,
-            ifTrue: { $0.background(AmbientPalette.bg.ignoresSafeArea()).preferredColorScheme(.dark) },
-            ifFalse: { $0 }
-        )
         .toolbar {
             ToolbarItem {
                 sportFilterMenu
@@ -128,6 +123,7 @@ struct CalendarPage: View {
                 spotlightDate = nil
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.calendar) }
     }
 
     // MARK: - Columns

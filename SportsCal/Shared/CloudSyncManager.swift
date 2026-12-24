@@ -26,7 +26,7 @@ final class CloudSyncManager {
         "hidesPastEvents", "soonestOnTop", "duration", "dateFormat",
         "hidePastGamesDuration", "showStartTime", "hiddenCompetitions",
         "useRelativeValue", "autoFollowFavorites", "showSuggestedForYou",
-        "appTheme", "sportOrder",
+        "sportOrder",
         // FantasySettings (JSON Data). ESPN fantasy cookies stay in the Keychain, unsynced.
         "fantasy.selections", "fantasy.customScoring", "fantasy.leagues",
         "Favorites", "FavoritePlayers"

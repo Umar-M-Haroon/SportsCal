@@ -245,6 +245,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     // Handle notification when app is in foreground
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         // Show notification even when app is in foreground
+        ProUsageLedger.noteAlert(notification)
         completionHandler([.banner, .sound, .badge])
     }
 
@@ -252,6 +253,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let userInfo = response.notification.request.content.userInfo
         AppLogger.notifications.info("User tapped notification for event: \(userInfo["eventID"] as? String ?? "unknown")")
+        ProUsageLedger.noteAlert(response.notification)
 
         // A custom alert's Mute / Turn off button: act on it without opening the game.
         if CustomAlertActions.handles(response.actionIdentifier) {
@@ -322,12 +324,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension AppDelegate: UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        ProUsageLedger.noteAlert(notification)
         completionHandler([.banner, .sound, .badge])
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let userInfo = response.notification.request.content.userInfo
         AppLogger.notifications.info("User tapped notification for event: \(userInfo["eventID"] as? String ?? "unknown")")
+        ProUsageLedger.noteAlert(response.notification)
 
         if CustomAlertActions.handles(response.actionIdentifier) {
             let action = response.actionIdentifier

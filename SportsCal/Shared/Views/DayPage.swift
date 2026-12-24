@@ -192,7 +192,7 @@ struct DayPage: View {
     private static let worldCupLeagueID = String(Leagues.FIFA_World_Cup.rawValue)
 
     /// The World Cup hero owns today's WC matches (marquee + ticker), so the
-    /// regular Live / soccer sections skip them. Mirrors `ModernDayPage`.
+    /// regular Live / soccer sections skip them.
     private var showWorldCupHero: Bool {
         guard WorldCupSeason.isActive, storage.shouldShowWorldCup || storage.shouldShowSoccer else { return false }
         // Lead every matchday with the hero. On today, also show it during the
@@ -1017,8 +1017,7 @@ struct DayPage: View {
     }
 
     /// Toggles the favorites-only filter: for the scoped sport when the sidebar
-    /// has one selected, otherwise for every ordered sport together (same
-    /// semantics as ModernMacWindow's ⇧⌘F).
+    /// has one selected, otherwise for every ordered sport together.
     private func toggleFavoritesOnly() {
         if case .sport(let sport) = dayScope {
             storage.setFavoritesOnly(sport, value: !storage.favoritesOnly(for: sport))

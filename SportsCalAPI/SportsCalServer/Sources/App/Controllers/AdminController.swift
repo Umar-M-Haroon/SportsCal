@@ -1118,6 +1118,11 @@ struct AdminController: RouteCollection {
         var activationFunnel: [String]
         /// `epochDay` → top rate-limit offenders that day (days with none omitted).
         var rateLimitOffenders: [String: [RateLimitOffenders.Offender]]
+        /// `channel` (plus `all`) → `feature` → unique installs that opened it in
+        /// the trailing 7 and 30 days (fixed windows, independent of `days`).
+        var featureReach: [String: [String: FeatureReach]]
+        /// `feature_opened` features in display order.
+        var reachFeatures: [String]
         var windowDays: Int
         var today: Int
     }
@@ -1135,6 +1140,13 @@ struct AdminController: RouteCollection {
         /// number is final). Absent / false rows are still filling in; a mark no
         /// install day has reached yet is omitted from `retained` altogether.
         var complete: [String: Bool]
+    }
+
+    struct FeatureReach: Content {
+        /// Unique installs, trailing 7 days including today.
+        var d7: Int
+        /// Unique installs, trailing 30 days including today.
+        var d30: Int
     }
 
     struct ActiveUserCounts: Content {
@@ -1213,6 +1225,7 @@ struct AdminController: RouteCollection {
         var activeUsers: [String: ActiveUsers] = [:]
         var uniqueInstalls: [String: [String: Int]] = [:]
         var retention: [String: [RetentionWeek]] = [:]
+        var featureReach: [String: [String: FeatureReach]] = [:]
         let retentionWeekCount = min(max(req.query[Int.self, at: "weeks"] ?? 8, 1), 26)
         let window = (today - windowDays + 1)...today
         let uniqueEvents = ClientTelemetryEvent.uniqueEvents.map { "client.\($0)" }
@@ -1251,6 +1264,7 @@ struct AdminController: RouteCollection {
             perEvent["cohort.installs"] = try await kv.hllCount(cohortKeys)
             uniqueInstalls[label] = perEvent
             retention[label] = try await retentionWeeks(kv: kv, channels: group, weeks: retentionWeekCount, today: today)
+            featureReach[label] = try await featureReachCounts(kv: kv, channels: group, today: today)
         }
 
         var rateLimitOffenders: [String: [RateLimitOffenders.Offender]] = [:]
@@ -1268,9 +1282,33 @@ struct AdminController: RouteCollection {
             retention: retention,
             activationFunnel: ClientTelemetryEvent.activationFunnel,
             rateLimitOffenders: rateLimitOffenders,
+            featureReach: featureReach,
+            reachFeatures: ClientTelemetryEvent.reachFeatures,
             windowDays: windowDays,
             today: today
         )
+    }
+
+    /// Per-feature 7/30-day reach for `channels` (unioned): two PFCOUNTs per
+    /// feature over its `client.feature_opened.<feature>` HLLs.
+    func featureReachCounts(kv: KeyValueStore, channels: [String], today: Int) async throws -> [String: FeatureReach] {
+        func keys(_ feature: String, days: Int) -> [String] {
+            let event = ClientTelemetryEvent.reachEvent(feature)
+            var result: [String] = []
+            for day in (today - days + 1)...today {
+                for channel in channels {
+                    result.append(TelemetryKeys.unique(event, channel: channel, day: day))
+                }
+            }
+            return result
+        }
+        var reach: [String: FeatureReach] = [:]
+        for feature in ClientTelemetryEvent.reachFeatures {
+            let week = try await kv.hllCount(keys(feature, days: 7))
+            let month = try await kv.hllCount(keys(feature, days: 30))
+            reach[feature] = FeatureReach(d7: week, d30: month)
+        }
+        return reach
     }
 
     /// The `weeks` most recent install weeks for `channels` (unioned), newest

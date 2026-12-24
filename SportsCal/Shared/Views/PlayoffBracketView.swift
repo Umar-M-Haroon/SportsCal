@@ -42,6 +42,7 @@ struct PlayoffBracketSection: View {
                 try? await Task.sleep(for: .seconds(wait))
             }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.playoffBracket) }
     }
 
     private func load() async {

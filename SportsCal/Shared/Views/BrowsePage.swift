@@ -114,6 +114,7 @@ struct BrowsePage: View {
             }
             .padding()
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.browse) }
     }
 
     private func sportPage(_ sport: SportType) -> some View {

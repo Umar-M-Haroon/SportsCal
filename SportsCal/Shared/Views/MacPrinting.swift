@@ -2,8 +2,7 @@
 //  MacPrinting.swift
 //  SportsCal
 //
-//  Shared print pipeline for File → Print Schedule… (⌘P). Used by both the
-//  Classic board (DayPage) and the EFRemix window (ModernMacWindow).
+//  Print pipeline for File → Print Schedule… (⌘P), used by the board (DayPage).
 //
 
 #if os(macOS)

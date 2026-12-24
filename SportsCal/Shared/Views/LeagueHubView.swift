@@ -21,15 +21,18 @@ struct LeagueHubView: View {
     @Environment(Favorites.self) private var favorites
 
     var body: some View {
-        if league.isSoccer {
-            SoccerCompetitionHubView(league: league)
-                .environment(viewModel)
-                .environment(favorites)
-        } else {
-            TeamLeagueHub(league: league, games: games)
-                .environment(viewModel)
-                .environment(favorites)
+        Group {
+            if league.isSoccer {
+                SoccerCompetitionHubView(league: league)
+                    .environment(viewModel)
+                    .environment(favorites)
+            } else {
+                TeamLeagueHub(league: league, games: games)
+                    .environment(viewModel)
+                    .environment(favorites)
+            }
         }
+        .onAppear { MonetizationTelemetry.featureOpened(.leagueHub) }
     }
 }
 

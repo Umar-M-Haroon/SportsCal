@@ -38,6 +38,8 @@ enum SheetType: Identifiable {
             return "whatsNew-\(release.version)"
         case .notificationPrimer:
             return "notificationPrimer"
+        case .trialSummary:
+            return "trialSummary"
         }
     }
     case settings, onboarding
@@ -47,6 +49,7 @@ enum SheetType: Identifiable {
     case paywall
     case whatsNew(WhatsNewRelease)
     case notificationPrimer
+    case trialSummary(TrialSummary)
 }
 
 /// When to check for a rating prompt beyond launch and foreground: right after a happy
@@ -388,6 +391,8 @@ struct ContentView: View {
                         .environment(viewModel)
                 case .notificationPrimer:
                     NotificationPrimerSheet()
+                case .trialSummary(let summary):
+                    TrialSummarySheet(summary: summary)
                 }
             }
             .onChange(of: showPaywall) { _, newValue in
@@ -397,6 +402,7 @@ struct ContentView: View {
             // the paywall) are gone, so the system prompt never covers them.
             .modifier(OnSheetsCleared(isClear: sheetType == nil, action: offerNotificationPrimer))
             .modifier(LiveActivityUpsellTriggers(canPresent: { sheetType == nil }, present: { sheetType = .paywall }))
+            .modifier(TrialSummaryTriggers(canPresent: { sheetType == nil }, present: { sheetType = .trialSummary($0) }))
             .onChange(of: scenePhase) { oldPhase, newPhase in
                 if newPhase == .active {
                     // Throttled (skips if the last fetch was < 2 min ago) and runs as a
@@ -491,6 +497,7 @@ struct ContentView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .liveActivityStartedFromApp)) { _ in
                 MonetizationTelemetry.firstLiveActivity(source: "follow")
+                ProUsageLedger.observeForeground()
             }
             .modifier(RatingPromptTriggers(moment: requestReviewAfterMoment, appBecameActive: {
                 RatingsManager.shared.noteActiveDay()
@@ -627,43 +634,18 @@ struct ContentView: View {
     @ViewBuilder
     private var mainNavigation: some View {
         #if os(macOS)
-        Group {
-            switch storage.effectiveAppTheme {
-            case .efRemix:
-                ModernMacWindow()
-                    .environment(viewModel)
-                    .environment(storage)
-                    .environment(favorites)
-            case .ambient, .classic:
-                NavigationSplitView {
-                    macSidebar
-                } detail: {
-                    macDetail
-                }
-            }
+        NavigationSplitView {
+            macSidebar
+        } detail: {
+            macDetail
         }
         #else
         TabView(selection: $selectedTab) {
             NavigationStack {
-                Group {
-                    switch storage.effectiveAppTheme {
-                    case .ambient:
-                        AmbientDayPage()
-                            .environment(viewModel)
-                            .environment(storage)
-                            .environment(favorites)
-                    case .efRemix:
-                        ModernDayPage()
-                            .environment(viewModel)
-                            .environment(storage)
-                            .environment(favorites)
-                    case .classic:
-                        DayPage(shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, spotlightGameID: $spotlightGameID)
-                            .environment(viewModel)
-                            .environment(storage)
-                            .environment(favorites)
-                    }
-                }
+                DayPage(shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, spotlightGameID: $spotlightGameID)
+                    .environment(viewModel)
+                    .environment(storage)
+                    .environment(favorites)
                 .navigationTitle("Scoreline")
                 .toolbar { settingsToolbarItem }
                 .navigationDestination(for: Team.self) { team in
@@ -723,25 +705,10 @@ struct ContentView: View {
             // .tag(3)
 
             NavigationStack(path: $browseTeamPath) {
-                Group {
-                    switch storage.effectiveAppTheme {
-                    case .ambient:
-                        AmbientBrowsePage()
-                            .environment(viewModel)
-                            .environment(storage)
-                            .environment(favorites)
-                    case .efRemix:
-                        ModernBrowsePage()
-                            .environment(viewModel)
-                            .environment(storage)
-                            .environment(favorites)
-                    case .classic:
-                        BrowsePage()
-                            .environment(viewModel)
-                            .environment(storage)
-                            .environment(favorites)
-                    }
-                }
+                BrowsePage()
+                    .environment(viewModel)
+                    .environment(storage)
+                    .environment(favorites)
                 .navigationTitle("Scoreline")
                 .toolbar { settingsToolbarItem }
                 .navigationDestination(for: Team.self) { team in
@@ -1351,23 +1318,6 @@ struct ContentView: View {
         .environment(Favorites())
         .environment(GameViewModel(appStorage: UserDefaultStorage(), favorites: Favorites()))
 }
-extension View {
-    typealias ContentTransform<Content: View> = (Self) -> Content
-
-    @ViewBuilder
-    func conditionalModifier<TrueContent: View, FalseContent: View>(
-        _ condition: Bool,
-        ifTrue: ContentTransform<TrueContent>,
-        ifFalse: ContentTransform<FalseContent>
-    ) -> some View {
-        if condition {
-            ifTrue(self)
-        } else {
-            ifFalse(self)
-        }
-    }
-}
-
 /// Re-syncs server-side alert registrations when the push token arrives or Pro status
 /// changes. Kept out of `ContentView.body`'s modifier chain, which is already at the
 /// edge of what the type checker finishes in time on macOS.

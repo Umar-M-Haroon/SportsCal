@@ -298,8 +298,17 @@ export interface TelemetryResponse {
   retention?: Record<string, RetentionWeek[]>
   /** Install-once activation events in funnel order (counts live in uniqueInstalls). */
   activationFunnel?: string[]
+  /** channel (+ "all") → feature → unique installs that opened it (trailing 7 / 30 days). Absent on older servers. */
+  featureReach?: Record<string, Record<string, FeatureReach>>
+  /** feature_opened features in display order */
+  reachFeatures?: string[]
   windowDays: number
   today: number
+}
+
+export interface FeatureReach {
+  d7: number
+  d30: number
 }
 
 /** One Monday-aligned install week of the retention table. */

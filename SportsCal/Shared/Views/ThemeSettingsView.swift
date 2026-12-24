@@ -86,6 +86,7 @@ struct ThemeSettingsView: View {
             Text(iconError ?? "")
         }
         #endif
+        .onAppear { MonetizationTelemetry.featureOpened(.themes) }
     }
 
     // MARK: - Preview
@@ -211,6 +212,8 @@ struct ThemeSettingsView: View {
         guard isEntitled else { return }
         if accent == .custom { store.customHex = customHex }
         store.accent = accent
+        // Pro looks only: the default blue and the free card aren't counted.
+        if accent != .systemBlue { ProUsageLedger.note(.theme, id: "accent:\(accent.rawValue)") }
     }
 
     // MARK: - App icon (iOS)
@@ -291,6 +294,7 @@ struct ThemeSettingsView: View {
         }
         previewLiveActivityStyle = nil
         store.liveActivityStyle = style
+        if style != .standard { ProUsageLedger.note(.theme, id: "liveActivity:\(style.rawValue)") }
         store.publish(isPro: isEntitled)
     }
 
@@ -309,6 +313,7 @@ struct ThemeSettingsView: View {
             do {
                 try await AppIconChoice.apply(icon)
                 currentIcon = AppIconChoice.current
+                if icon != .standard { ProUsageLedger.note(.theme, id: "icon:\(icon.rawValue)") }
                 previewIcon = nil
             } catch {
                 iconError = error.localizedDescription

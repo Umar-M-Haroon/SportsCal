@@ -59,6 +59,7 @@ struct RaceDetailView: View {
             }
         }
         .toolbar { ShareCardButton(game: game) }
+        .onAppear { MonetizationTelemetry.featureOpened(.gameDetail) }
     }
 
     private var f1Body: some View {

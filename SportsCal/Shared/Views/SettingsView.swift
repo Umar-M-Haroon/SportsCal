@@ -48,23 +48,6 @@ struct DeveloperSettingsSection: View {
     private var developerSection: some View {
         @Bindable var bindableAppStorage = appStorage
 
-        // Theme switching is still in progress, so it stays behind debug mode
-        // (which TestFlight builds turn on automatically).
-        if appStorage.debugMode {
-            Section {
-                Picker("Theme", selection: $bindableAppStorage.appTheme) {
-                    ForEach(AppTheme.allCases) { theme in
-                        Text(theme.displayName).tag(theme)
-                    }
-                }
-                .pickerStyle(.segmented)
-            } header: {
-                Text("Design")
-            } footer: {
-                Text("Classic is the original design. Ambient is a dark airport-board-style redesign. Modern is the new SF Pro–based system with adaptive sport palette, an adaptive Today screen, and a refreshed Browse and game detail.")
-            }
-        }
-
         Section("Developer") {
             Toggle("Debug Mode", isOn: $bindableAppStorage.debugMode)
             if appStorage.debugMode {

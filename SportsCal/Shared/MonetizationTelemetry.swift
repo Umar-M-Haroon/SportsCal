@@ -73,6 +73,25 @@ enum MonetizationTelemetry {
         static let customAlertAction = "custom_alert_action"
         // Growth: a rendered share card handed to a share target.
         static let shareCardShared = "share_card_shared"
+        // Feature reach: once per feature per UTC day (see `featureOpened`).
+        static let featureOpened = "feature_opened"
+    }
+
+    /// Surfaces whose reach we measure. Raw values are the server's allow-listed
+    /// `feature` values (`ClientTelemetryEvent.reachFeatures`), so keep them stable.
+    /// No team, league or game identifiers ever go with them.
+    enum Feature: String, CaseIterable {
+        case gameDetail = "game_detail"
+        case browse
+        case calendar
+        case teamPage = "team_page"
+        case leagueHub = "league_hub"
+        case matchCentre = "match_centre"
+        case playoffBracket = "playoff_bracket"
+        case fantasy
+        case themes
+        case shareCard = "share_card"
+        case menuBar = "menu_bar"
     }
 
     /// Core emit. Safe to call from any thread; the network send is detached and
@@ -222,6 +241,27 @@ enum MonetizationTelemetry {
             guard !delivered else { return }
             if UserDefaults.standard.integer(forKey: MonetizationTelemetry.lastActiveDayKey) == day {
                 UserDefaults.standard.removeObject(forKey: MonetizationTelemetry.lastActiveDayKey)
+            }
+        }
+    }
+
+    // MARK: - Feature reach
+
+    /// Records that `feature` was opened, at most once per feature per UTC day per
+    /// install, so the server's per-feature unique-install sets measure reach
+    /// (how many installs use it), not taps. Every install sends it, legacy
+    /// included. The day is claimed up front and released if the send fails, the
+    /// same pattern as `appActive`.
+    static func featureOpened(_ feature: Feature) {
+        let day = Int(Date().timeIntervalSince1970) / 86_400
+        let key = "telemetry.featureOpened.\(feature.rawValue)"
+        let defaults = UserDefaults.standard
+        guard defaults.integer(forKey: key) != day else { return }
+        defaults.set(day, forKey: key)
+        send(Event.featureOpened, ["feature": feature.rawValue]) { delivered in
+            guard !delivered else { return }
+            if UserDefaults.standard.integer(forKey: key) == day {
+                UserDefaults.standard.removeObject(forKey: key)
             }
         }
     }
