@@ -43485,6 +43485,40 @@
         }
       }
     },
+    "Needs Scoreline Pro. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfordert Scoreline Pro. %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requiere Scoreline Pro. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite Scoreline Pro. %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiede Scoreline Pro. %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requer o Scoreline Pro. %@"
+          }
+        }
+      }
+    },
     "Netherlands": {
       "localizations": {
         "de": {

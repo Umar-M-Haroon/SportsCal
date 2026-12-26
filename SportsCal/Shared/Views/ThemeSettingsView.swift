@@ -74,7 +74,20 @@ struct ThemeSettingsView: View {
             #endif
         }
         .sheet(isPresented: $showPaywall) {
+            #if os(iOS)
+            SubscriptionSheet(subscriptionPresented: $showPaywall, liveActivityStyle: $previewLiveActivityStyle)
+            #else
             SubscriptionSheet(subscriptionPresented: $showPaywall)
+            #endif
+        }
+        .onChange(of: showPaywall) { _, isShowing in
+            // Closed the paywall without buying: drop the locked picks so nothing
+            // looks applied that isn't (the accent preview stays; it's only a preview).
+            guard !isShowing, !isEntitled else { return }
+            #if os(iOS)
+            previewLiveActivityStyle = nil
+            previewIcon = nil
+            #endif
         }
         #if os(iOS)
         .alert("Couldn't change the icon", isPresented: Binding(
@@ -256,30 +269,67 @@ struct ThemeSettingsView: View {
 
     private var liveActivitySection: some View {
         Section {
-            ForEach(LiveActivityStyle.allCases) { style in
-                Button {
-                    tapLiveActivityStyle(style)
-                } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(style.displayName).foregroundStyle(.primary)
-                            Text(style.blurb).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if highlightedLiveActivityStyle == style {
-                            Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(previewColor)
-                        }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach([LiveActivityStyle.standard] + LiveActivityStyle.proStyles) { style in
+                        styleTile(style)
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(highlightedLiveActivityStyle == style ? .isSelected : [])
+                .padding(.vertical, 8)
             }
+            .scrollClipDisabled()
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            Text(highlightedLiveActivityStyle.blurb)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .contentTransition(.opacity)
+                .animation(.default, value: highlightedLiveActivityStyle)
         } header: {
             Text("Live Activity")
         } footer: {
             Text("How games look on your Lock Screen. Games already running switch at their next update.")
         }
+        .sensoryFeedback(.selection, trigger: highlightedLiveActivityStyle)
+    }
+
+    private func styleTile(_ style: LiveActivityStyle) -> some View {
+        let isSelected = highlightedLiveActivityStyle == style
+        let isLocked = !isEntitled && style != .standard
+        return Button {
+            tapLiveActivityStyle(style)
+        } label: {
+            VStack(spacing: 6) {
+                LiveActivityStyleCard(style: style)
+                    .frame(width: 168, height: 72)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(isSelected ? previewColor : .clear, lineWidth: 3)
+                            .padding(-4)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if isLocked {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(5)
+                                .background(.black.opacity(0.55), in: Circle())
+                                .padding(6)
+                        }
+                    }
+                HStack(spacing: 3) {
+                    if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(previewColor) }
+                    Text(style.displayName)
+                }
+                .font(.caption.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? .primary : .secondary)
+            }
+            .padding(4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(style.displayName) Live Activity style")
+        .accessibilityHint(isLocked ? String(localized: "Needs Scoreline Pro. \(style.blurb)") : style.blurb)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var highlightedLiveActivityStyle: LiveActivityStyle {

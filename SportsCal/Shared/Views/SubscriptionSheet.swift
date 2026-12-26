@@ -10,13 +10,16 @@ import RevenueCat
 
 struct SubscriptionSheet: View {
     @Binding var subscriptionPresented: Bool
+    /// A Live Activity style the host is previewing (Themes). The paywall's style
+    /// picker edits it, so the host and the paywall agree on what Pro applies.
+    var liveActivityStyle: Binding<LiveActivityStyle?>? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         // Our own paywall on every platform. RevenueCatUI's can't render the
         // dashboard (legacy) paywall on macOS at all, and on iOS its template only
         // said "Get the ultimate experience" without saying what Pro includes.
-        ProPaywallView(onFinish: close)
+        ProPaywallView(onFinish: close, styleSelection: liveActivityStyle)
     }
 
     /// Hosts drive this sheet either with this binding or with an enum
@@ -35,6 +38,8 @@ struct SubscriptionSheet: View {
 /// as with RevenueCatUI.
 struct ProPaywallView: View {
     var onFinish: () -> Void
+    /// The host's style selection, if it has one (else the paywall keeps its own).
+    var styleSelection: Binding<LiveActivityStyle?>? = nil
 
     @State private var packages: [Package] = []
     @State private var selectedID: String?
@@ -182,7 +187,7 @@ struct ProPaywallView: View {
             // Lead with what a Live Activity can look like: the moment free users
             // are most excited is when one is on their Lock Screen.
             if featured == nil || featured == .liveActivityStyles {
-                LiveActivityStyleShowcase(selection: $chosenLiveActivityStyle)
+                LiveActivityStyleShowcase(selection: styleBinding)
                     .padding(.horizontal, -20)
                     .padding(.top, 16)
             }
@@ -634,8 +639,12 @@ struct ProPaywallView: View {
 
     /// Puts the style picked in the showcase on the Lock Screen; running activities
     /// switch at their next update.
+    private var styleBinding: Binding<LiveActivityStyle?> {
+        styleSelection ?? $chosenLiveActivityStyle
+    }
+
     private func applyChosenStyle() {
-        guard let style = chosenLiveActivityStyle, SubscriptionManager.shared.canUse(.themes) else { return }
+        guard let style = styleBinding.wrappedValue, SubscriptionManager.shared.canUse(.themes) else { return }
         ThemeStore.shared.liveActivityStyle = style
         ThemeStore.shared.publish(isPro: true)
     }
@@ -753,18 +762,11 @@ enum PaywallFeature: String, CaseIterable {
 struct LiveActivityStyleShowcase: View {
     @Binding var selection: LiveActivityStyle?
 
-    private static let home = (code: "KC", score: 24, color: Color(accentHex: 0xE31837))
-    private static let away = (code: "BUF", score: 21, color: Color(accentHex: 0x00338D))
-    private static let clock = "Q4 2:14"
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    sample(.scorebug) { scorebug }
-                    sample(.momentum) { momentum }
-                    sample(.teamColours) { teamColours }
-                    sample(.minimal) { minimal }
+                    ForEach(LiveActivityStyle.proStyles) { sample($0) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 2)
@@ -780,16 +782,14 @@ struct LiveActivityStyleShowcase: View {
         .sensoryFeedback(.selection, trigger: selection)
     }
 
-    private func sample(_ style: LiveActivityStyle, @ViewBuilder card: () -> some View) -> some View {
+    private func sample(_ style: LiveActivityStyle) -> some View {
         let isSelected = selection == style
         return Button {
             selection = isSelected ? nil : style
         } label: {
             VStack(spacing: 6) {
-                card()
+                LiveActivityStyleCard(style: style)
                     .frame(width: 168, height: 72)
-                    .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(.white.opacity(isSelected ? 1 : 0.15), lineWidth: isSelected ? 2 : 0.5)
@@ -799,13 +799,79 @@ struct LiveActivityStyleShowcase: View {
                     Text(style.displayName)
                 }
                 .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(isSelected ? 1 : 0.85))
+                .foregroundStyle(.white.opacity(isSelected ? 1 : 0.85))
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(style.displayName) Live Activity style")
         .accessibilityHint(style.blurb)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+extension LiveActivityStyle {
+    /// The Pro styles, in the order the pickers show them.
+    static let proStyles: [LiveActivityStyle] = [.scorebug, .momentum, .teamColours, .minimal]
+}
+
+/// A sample Lock Screen card in one Live Activity style, drawn with a fixed late
+/// 4th-quarter game. Drawn here: the real cards live in the widget extension, which
+/// the app can't render. Shapes follow `LiveSportActivityWidget`'s styles. Sized by
+/// its container (the pickers use about 168×72).
+struct LiveActivityStyleCard: View {
+    let style: LiveActivityStyle
+
+    fileprivate static let home = (code: "KC", name: "Chiefs", score: 24, color: Color(accentHex: 0xE31837))
+    fileprivate static let away = (code: "BUF", name: "Bills", score: 21, color: Color(accentHex: 0x00338D))
+    fileprivate static let clock = "Q4 2:14"
+
+    var body: some View {
+        card
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .environment(\.colorScheme, .dark)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var card: some View {
+        switch style {
+        case .standard: standard
+        case .scorebug: scorebug
+        case .momentum: momentum
+        case .teamColours: teamColours
+        case .minimal: minimal
+        }
+    }
+
+    private typealias Side = (code: String, name: String, score: Int, color: Color)
+
+    private var standard: some View {
+        HStack(spacing: 8) {
+            badge(Self.away)
+            VStack(spacing: 2) {
+                Text("\(Self.away.score) – \(Self.home.score)")
+                    .font(.system(size: 20, weight: .bold).monospacedDigit())
+                Text(Self.clock).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(maxWidth: .infinity)
+            badge(Self.home)
+        }
+        .padding(.horizontal, 10)
+        .background(
+            LinearGradient(colors: [Self.away.color.opacity(0.45), .clear, Self.home.color.opacity(0.45)],
+                           startPoint: .leading, endPoint: .trailing)
+        )
+    }
+
+    private func badge(_ side: Side) -> some View {
+        VStack(spacing: 2) {
+            Circle().fill(side.color)
+                .frame(width: 26, height: 26)
+                .overlay(Text(side.code).font(.system(size: 8, weight: .heavy)))
+            Text(side.name).font(.system(size: 8, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+        }
     }
 
     private var scorebug: some View {
@@ -829,7 +895,7 @@ struct LiveActivityStyleShowcase: View {
         .padding(8)
     }
 
-    private func slab(_ side: (code: String, score: Int, color: Color)) -> some View {
+    private func slab(_ side: Side) -> some View {
         HStack {
             Text(side.code).font(.system(size: 11, weight: .heavy))
             Spacer(minLength: 2)
@@ -870,7 +936,7 @@ struct LiveActivityStyleShowcase: View {
         }
     }
 
-    private func half(_ side: (code: String, score: Int, color: Color), alignment: HorizontalAlignment) -> some View {
+    private func half(_ side: Side, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 0) {
             Text(side.code).font(.system(size: 11, weight: .heavy))
             Text("\(side.score)").font(.system(size: 26, weight: .bold).monospacedDigit())
@@ -930,12 +996,27 @@ private struct MomentumSparkline: View {
     }
 }
 
-#Preview("Live Activity styles") {
+#Preview("Paywall style showcase") {
     @Previewable @State var selection: LiveActivityStyle? = .momentum
     LiveActivityStyleShowcase(selection: $selection)
         .foregroundStyle(.white)
         .padding(.vertical)
         .background(Color.accentColor.mix(with: .black, by: 0.55))
+}
+
+#Preview("Every style card") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(LiveActivityStyle.allCases) { style in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(style.displayName).font(.headline)
+                    LiveActivityStyleCard(style: style).frame(width: 340, height: 120)
+                    LiveActivityStyleCard(style: style).frame(width: 168, height: 72)
+                }
+            }
+        }
+        .padding()
+    }
 }
 #endif
 

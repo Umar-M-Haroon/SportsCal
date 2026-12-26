@@ -2,8 +2,46 @@
   "sourceLanguage": "en",
   "strings": {
     "CFBundleDisplayName": {
+      "comment": "Bundle display name: the app name under the icon. Never translated.",
       "extractionState": "manual",
-      "shouldTranslate": false
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scoreline"
+          }
+        }
+      }
     },
     "NSCalendarsUsageDescription": {
       "extractionState": "manual",
