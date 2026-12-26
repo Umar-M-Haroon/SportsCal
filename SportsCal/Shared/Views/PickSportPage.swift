@@ -530,7 +530,6 @@ struct NotificationPrimerPage: View {
     #if os(macOS)
     /// The Mac's Live Activity: scores in the menu bar. On by default; offered here so
     /// a new Mac user knows the icon up there is Scoreline, and can keep or drop it.
-    @AppStorage(MenuBarPrefs.isShownKey) private var menuBarShown = true
     @Environment(SubscriptionManager.self) private var subscriptionManager
     #endif
 
@@ -578,7 +577,10 @@ struct NotificationPrimerPage: View {
                 #endif
             }
             #if os(macOS)
-            Toggle(isOn: $menuBarShown) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "menubar.rectangle")
+                    .font(.title3)
+                    .foregroundStyle(Color.appAccent)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text("Live scores in your menu bar")
@@ -592,8 +594,8 @@ struct NotificationPrimerPage: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 0)
             }
-            .toggleStyle(.switch)
             .padding(12)
             .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .frame(maxWidth: 480)

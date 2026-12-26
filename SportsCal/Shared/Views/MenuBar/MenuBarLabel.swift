@@ -432,14 +432,12 @@ struct MenuBarSettingsSection: View {
     @AppStorage(MenuBarPrefs.idleKey) private var idle: MenuBarIdleDisplay = .nextFavorite
     @AppStorage(MenuBarPrefs.showsClockKey) private var showsClock = true
     @AppStorage(MenuBarPrefs.followedKey) private var followedRaw = ""
-    @AppStorage(MenuBarPrefs.isShownKey) private var isShown = true
     @Environment(SubscriptionManager.self) private var subscriptionManager
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let isPro = subscriptionManager.isPro
         Section {
-            Toggle("Show Scoreline in the menu bar", isOn: $isShown)
             if !isPro {
                 HStack {
                     Text("Live scores in your menu bar are part of Scoreline Pro.")
@@ -466,7 +464,7 @@ struct MenuBarSettingsSection: View {
                     Button("Unfollow All Games") { followedRaw = "" }
                 }
             }
-            .disabled(!isPro || !isShown)
+            .disabled(!isPro)
         } header: {
             HStack(spacing: 6) {
                 Text("Menu Bar")

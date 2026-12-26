@@ -30,9 +30,6 @@ struct SportsCalApp: App {
     @Environment(\.openWindow) private var openWindow
     @AppStorage("board.emptyStyle") private var boardEmptyStyle: BoardEmptyStyle = .rail
     @AppStorage("board.liveFirst") private var boardLiveFirst = true
-    #if os(macOS)
-    @AppStorage(MenuBarPrefs.isShownKey) private var menuBarShown = true
-    #endif
     #endif
     @State private var versionChecker = APIVersionChecker.shared
 
@@ -339,7 +336,10 @@ struct SportsCalApp: App {
         #endif
 
         #if os(macOS)
-        MenuBarExtra(isInserted: $menuBarShown) {
+        // Always inserted. `MenuBarExtra(isInserted:)` never inserted the item at
+        // launch on current macOS, even bound to a constant-true value (the 3.8 build
+        // had no menu bar icon), so there's no show/hide switch for now.
+        MenuBarExtra {
             if subscriptionManager.isPro {
                 MenuBarContentView()
                     .appAccentScope()
