@@ -354,6 +354,6 @@ extension Request {
 
 /// Live Activity timing shared by the APNs senders.
 enum LiveActivityTiming {
-    /// How long a finished game's activity stays on the Lock Screen (15 minutes).
-    static let finalDismissal: TimeInterval = 15 * 60
+    /// How long a finished game's activity stays on the Lock Screen (30 minutes).
+    static let finalDismissal: TimeInterval = 30 * 60
 }

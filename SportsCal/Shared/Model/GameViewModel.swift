@@ -4784,7 +4784,7 @@ extension GameViewModel {
                 in: lookup
             ) {
                 // A finished game drops to the bottom (relevance 0) and leaves the Lock
-                // Screen after 15 minutes, so a game starting next takes the top spot
+                // Screen after 30 minutes, so a game starting next takes the top spot
                 // and the Dynamic Island. A live game keeps the relevance it started with
                 // (newer starts rank higher, see `requestActivity`).
                 // Team sports only: a golf round or an F1 session also reads `post`
@@ -4793,7 +4793,7 @@ extension GameViewModel {
                 if isTeamSport, LiveActivityMatcher.isFinished(newState) {
                     await activity.end(
                         ActivityContent(state: newState, staleDate: nil, relevanceScore: 0),
-                        dismissalPolicy: .after(Date().addingTimeInterval(15 * 60))
+                        dismissalPolicy: .after(Date().addingTimeInterval(30 * 60))
                     )
                 } else {
                     await activity.update(ActivityContent(
