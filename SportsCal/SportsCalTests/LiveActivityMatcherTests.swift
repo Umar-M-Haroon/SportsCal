@@ -220,5 +220,101 @@ final class LiveActivityMatcherTests: XCTestCase {
         XCTAssertEqual(lookup.byEventID["f1"]?.race?.leaders.first?.code, "PIA")
         XCTAssertTrue(lookup.byTeams.isEmpty, "a race's away team is the current leader; keying on it mismatches once the lead changes")
     }
+
+    // MARK: - Never go backwards
+
+    private typealias State = LiveSportActivityAttributes.ContentState
+
+    private func state(_ home: Int, _ away: Int, _ status: String = "in", _ progress: String?) -> State {
+        State(homeScore: home, awayScore: away, status: status, progress: progress, lastPlay: nil)
+    }
+
+    private func resolve(current: State, incoming: State) -> State? {
+        LiveActivityMatcher.resolveUpdate(
+            eventID: "e1", homeTeam: "Lakers", awayTeam: "Warriors", currentState: current,
+            in: LiveActivityMatcher.StateLookup(byEventID: ["e1": incoming], byTeams: [:])
+        )
+    }
+
+    /// The reported bug: the activity is in the 4th (pushed while the app was away) and
+    /// opening the app offers its stale 3rd-quarter snapshot.
+    func test_resolveUpdate_neverRewindsToAnEarlierPeriod() {
+        let pushed = state(98, 95, "in", "5:32 - 4th")
+        XCTAssertNil(resolve(current: pushed, incoming: state(80, 78, "in", "2:10 - 3rd")))
+        XCTAssertNil(resolve(current: pushed, incoming: state(80, 78, "in", "End of 3rd")))
+        XCTAssertNil(resolve(current: pushed, incoming: state(80, 78, "in", "Q3")))
+        XCTAssertNil(resolve(current: pushed, incoming: state(55, 50, "in", "Halftime")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(100, 95, "in", "4:50 - 4th")))
+    }
+
+    func test_resolveUpdate_neverRewindsTheClockWithinAPeriod() {
+        let pushed = state(98, 95, "in", "1:05 - 4th")
+        XCTAssertNil(resolve(current: pushed, incoming: state(98, 95, "in", "3:40 - 4th")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(98, 95, "in", "45.2 - 4th")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(98, 95, "in", "End of 4th")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(98, 98, "in", "5:00 - OT")))
+        XCTAssertNil(resolve(current: state(101, 101, "in", "1:00 - OT"), incoming: pushed))
+    }
+
+    func test_resolveUpdate_neverRewindsStatus() {
+        let final = state(110, 104, "post", "Final")
+        XCTAssertNil(resolve(current: final, incoming: state(104, 104, "in", "0:30 - 4th")))
+        XCTAssertNil(resolve(current: state(3, 1, "in", "Q1"), incoming: state(0, 0, "pre", "7:30 PM")))
+        XCTAssertNotNil(resolve(current: state(108, 104, "in", "0:05 - 4th"), incoming: final))
+        // A stat correction after the final still lands.
+        XCTAssertNotNil(resolve(current: final, incoming: state(110, 103, "post", "Final")))
+    }
+
+    func test_resolveUpdate_laterGameTimeWinsEvenWithALowerScore() {
+        // An overturned basket or goal: the clock moved on, so it's a correction.
+        XCTAssertNotNil(resolve(current: state(98, 95, "in", "1:05 - 4th"), incoming: state(96, 95, "in", "0:50 - 4th")))
+        XCTAssertNotNil(resolve(current: state(2, 1, "in", "67'"), incoming: state(1, 1, "in", "70'")))
+    }
+
+    func test_resolveUpdate_sameMomentLowerScoreIsStale() {
+        XCTAssertNil(resolve(current: state(98, 95, "in", "Q4"), incoming: state(96, 95, "in", "5:00 - 4th")))
+        XCTAssertNil(resolve(current: state(3, 2, "in", nil), incoming: state(2, 2, "in", nil)))
+        // A score that moved the other way is a different moment, not a stale one.
+        XCTAssertNotNil(resolve(current: state(3, 2, "in", nil), incoming: state(2, 3, "in", nil)))
+    }
+
+    func test_resolveUpdate_soccerMinutes() {
+        let pushed = state(1, 0, "in", "45'+2'")
+        XCTAssertNil(resolve(current: pushed, incoming: state(0, 0, "in", "38'")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(1, 0, "in", "HT")))
+        XCTAssertNil(resolve(current: state(1, 0, "in", "HT"), incoming: pushed))
+        XCTAssertNotNil(resolve(current: state(1, 0, "in", "HT"), incoming: state(1, 0, "in", "46'")))
+    }
+
+    func test_resolveUpdate_baseballHalfInnings() {
+        let pushed = state(4, 3, "in", "Bot 7th")
+        XCTAssertNil(resolve(current: pushed, incoming: state(4, 3, "in", "Top 7th")))
+        XCTAssertNil(resolve(current: pushed, incoming: state(2, 3, "in", "End 6th")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(4, 3, "in", "End 7th")))
+        XCTAssertNotNil(resolve(current: pushed, incoming: state(4, 3, "in", "Top 8th")))
+    }
+
+    func test_gameClockParsing() {
+        typealias Clock = LiveActivityMatcher.GameClock
+        XCTAssertEqual(Clock("5:32 - 4th"), Clock(kind: .periods, major: 4, minor: -332))
+        XCTAssertEqual(Clock("12:34 - 2nd Half"), Clock(kind: .periods, major: 2, minor: -754))
+        XCTAssertEqual(Clock("End of 2nd"), Clock(kind: .periods, major: 2, minor: 0))
+        XCTAssertEqual(Clock("Q3"), Clock(kind: .periods, major: 3))
+        XCTAssertEqual(Clock("1Q"), Clock(kind: .periods, major: 1))
+        XCTAssertEqual(Clock("1:02 - 2OT"), Clock(kind: .periods, major: 102, minor: -62))
+        XCTAssertEqual(Clock("SO"), Clock(kind: .periods, major: 200))
+        XCTAssertEqual(Clock("Mid 3rd"), Clock(kind: .innings, major: 3, minor: 1))
+        XCTAssertEqual(Clock("90'+4'"), Clock(kind: .minutes, major: 90, minor: 4))
+        XCTAssertNil(Clock("Delayed"))
+        XCTAssertNil(Clock(nil))
+    }
+
+    func test_isRegression_leavesRacesAndTennisAlone() {
+        var current = state(2, 0, "in", "Lap 40/62")
+        current.tennis = LiveActivityTennis(sets: [.init(home: 6, away: 4), .init(home: 3, away: 2)])
+        var incoming = state(1, 0, "in", "Lap 20/62")
+        incoming.tennis = current.tennis
+        XCTAssertFalse(LiveActivityMatcher.isRegression(from: current, to: incoming))
+    }
 }
 #endif

@@ -4765,7 +4765,15 @@ extension GameViewModel {
     }
 
     func updateLiveActivities() async throws {
-        let lookup = LiveActivityMatcher.buildLookup(from: allLiveEvents, f1Standings: f1Standings)
+        // Built from `currentLiveInfo`, not `allLiveEvents`: the socket handler calls
+        // this right after storing a frame, while `allLiveEvents` is only refreshed by
+        // the debounced `updateLiveData()` 250 ms later. Reading it here applied the
+        // *previous* snapshot — one tick stale while the socket is up, but on returning
+        // to the app it is whatever the app last saw before it was backgrounded, so the
+        // first frame rewound a pushed-up-to-date activity (4th quarter → 3rd) until
+        // the next frame put it back.
+        let freshLiveEvents = computeAllLiveEvents()
+        let lookup = LiveActivityMatcher.buildLookup(from: freshLiveEvents, f1Standings: f1Standings)
         for activity in Activity<LiveSportActivityAttributes>.activities {
             let previousState = activity.contentState
             if let newState = LiveActivityMatcher.resolveUpdate(
@@ -4787,7 +4795,7 @@ extension GameViewModel {
                 let eventID = activity.attributes.eventID
                 let home = activity.attributes.homeTeam.lowercased()
                 let away = activity.attributes.awayTeam.lowercased()
-                let sport = allLiveEvents.first { game in
+                let sport = freshLiveEvents.first { game in
                     if let id = game.idEvent, id == eventID { return true }
                     return game.strHomeTeam.lowercased() == home
                         && game.strAwayTeam.lowercased() == away
