@@ -19,6 +19,7 @@ const EVENTS = [
   'paywall_dismissed',
   'purchase_completed',
   'trial_started',
+  'pro_activated',
   'paywall_plan_selected',
   'paywall_purchase_started',
   'paywall_purchase_cancelled',
@@ -205,6 +206,7 @@ export class MonetizationFunnel {
         ${stat('Paywall → Buy/Trial', conversions, this.pct(conversions, t.paywall_shown))}
         ${stat('Purchases', t.purchase_completed)}
         ${stat('Trials started', t.trial_started)}
+        ${stat('Restores / other devices', t.pro_activated)}
         ${stat('Paywall dismissed', t.paywall_dismissed, this.pct(t.paywall_dismissed, t.paywall_shown))}
         ${stat('Ad “remove ads” taps', t.ad_upsell_tapped)}
       </div>

@@ -157,7 +157,7 @@ struct SportsCalApp: App {
         return path.contains("sandboxReceipt")
     }
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             ContentView()
                 .measuresCheaplyForWindowSizing()
                 #if os(iOS)
@@ -356,11 +356,7 @@ struct SportsCalApp: App {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     Button("Subscribe…") {
-                        // Bring the main window forward, then ask ContentView to
-                        // present the paywall (it listens for .requestPaywall).
-                        NSApp.activate(ignoringOtherApps: true)
-                        UpsellCoordinator.shared.noteDirectOpen(.menuBar)
-                        NotificationCenter.default.post(name: .requestPaywall, object: nil)
+                        MenuBarPro.requestPaywall(openWindow: openWindow)
                     }
                     .buttonStyle(.borderedProminent)
                 }

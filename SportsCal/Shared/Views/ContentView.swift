@@ -473,10 +473,7 @@ struct ContentView: View {
             // present the paywall in this window only.
             .environment(\.requestPaywall, RequestPaywallAction { sheetType = .paywall })
             #if os(macOS)
-            .onReceive(NotificationCenter.default.publisher(for: .requestPaywall)) { _ in
-                // The menu bar extra has no window of its own to present from.
-                sheetType = .paywall
-            }
+            .modifier(MainWindowPaywallRouting { sheetType = .paywall })
             #endif
             .onReceive(NotificationCenter.default.publisher(for: .openGameFromNotification), perform: openGameFromNotification)
             .onAppear(perform: openPendingNotificationGame)

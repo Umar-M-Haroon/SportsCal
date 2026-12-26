@@ -80,7 +80,7 @@ final class TelemetryTests: XCTestCase {
     func testPaywallFunnelEventsAreAllowListed() {
         for event in ["paywall_shown", "paywall_dismissed", "purchase_completed", "trial_started",
                       "paywall_plan_selected", "paywall_purchase_started", "paywall_purchase_cancelled",
-                      "paywall_purchase_failed", "paywall_restore"] {
+                      "paywall_purchase_failed", "paywall_restore", "pro_activated"] {
             XCTAssertTrue(ClientTelemetryEvent.allowedEvents.contains(event), event)
         }
         XCTAssertTrue(ClientTelemetryEvent.uniqueEvents.contains("paywall_purchase_started"))
@@ -110,6 +110,8 @@ final class TelemetryTests: XCTestCase {
         await rec("paywall_purchase_failed", "ios", ["plan": "weekly"])
         await rec("paywall_restore", "ios", ["result": "none"])
         await rec("purchase_completed", "ios", ["plan": "monthly", "trigger": "feature_gate", "platform": "ios"])
+        await rec("pro_activated", "macos", ["via": "sync", "period": "paid", "platform": "macos"])
+        await rec("pro_activated", "ios", ["via": "hack", "period": "trial"])
 
         let day = TelemetryKeys.epochDay(clock.now)
         let snapshot = kv.rawSnapshot
@@ -135,6 +137,11 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(count("purchase_completed", "plan=monthly"), "1")
         XCTAssertEqual(count("purchase_completed", "trigger=feature_gate"), "1")
         XCTAssertEqual(count("purchase_completed", "platform=ios"), "1")
+        XCTAssertEqual(count("pro_activated", "via=sync"), "1")
+        XCTAssertEqual(count("pro_activated", "via=other"), "1", "unknown via collapses to other")
+        XCTAssertEqual(count("pro_activated", "period=trial"), "1")
+        XCTAssertEqual(count("pro_activated", "period=paid"), "1")
+        XCTAssertNil(count("purchase_completed", "platform=macos"), "a sync is not a sale")
         XCTAssertFalse(snapshot.keys.contains { $0.contains("bogus") || $0.contains("weekly") || $0.contains("rage") })
 
         let started = try await kv.hllCount([TelemetryKeys.unique("client.paywall_purchase_started", channel: "appstore", day: day)])

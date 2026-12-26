@@ -48,6 +48,9 @@ enum MonetizationTelemetry {
         static let paywallRestore = "paywall_restore"
         static let purchaseCompleted = "purchase_completed"
         static let trialStarted = "trial_started"
+        /// Pro came on without a paywall purchase (restore, another device, reinstall,
+        /// renewal). Separate so purchase_completed / trial_started count real sales.
+        static let proActivated = "pro_activated"
         static let gateHit = "gate_hit"
         static let ratingPromptShown = "rating_prompt_shown"
         static let rateRowTapped = "rate_row_tapped"
@@ -392,15 +395,38 @@ enum MonetizationTelemetry {
     /// Pro became active. RevenueCat doesn't cleanly tell us "trial vs paid" at
     /// this layer, so callers pass whether the active entitlement is in its
     /// introductory/trial period.
-    static func purchaseCompleted(isTrial: Bool) {
-        // From the paywall: which plan, and what led there. Empty for a renewal on
-        // another device or an Offer Code.
-        let context = pendingPurchase.withLock { value -> [String: String] in
+    ///
+    /// Only a purchase made from the paywall counts as `purchase_completed` /
+    /// `trial_started`. Pro also flips on for an existing subscriber or Lifetime
+    /// owner on a new device or after a reinstall, after a restore, or on a
+    /// renewal; those go to `pro_activated` so the sales counts match RevenueCat.
+    static func proActivated(isTrial: Bool) {
+        let context = pendingPurchase.withLock { value -> [String: String]? in
             defer { value = nil }
-            return value ?? [:]
+            return value
         }
-        record(isTrial ? Event.trialStarted : Event.purchaseCompleted, context)
+        let restoring = restoreInFlight.withLock { $0 }
+        let (event, fields) = activationEvent(paywallContext: context, restoring: restoring, isTrial: isTrial)
+        record(event, fields)
     }
+
+    /// Which event a Pro activation sends (pure, for tests). A paywall purchase
+    /// carries its plan + trigger context; anything else is a restore or sync.
+    static func activationEvent(paywallContext: [String: String]?, restoring: Bool,
+                                isTrial: Bool) -> (event: String, fields: [String: String]) {
+        if let paywallContext {
+            return (isTrial ? Event.trialStarted : Event.purchaseCompleted, paywallContext)
+        }
+        return (Event.proActivated, ["via": restoring ? "restore" : "sync",
+                                     "period": isTrial ? "trial" : "paid"])
+    }
+
+    /// Set around `SubscriptionManager.restorePurchases()` so a Pro flip during it is
+    /// reported as a restore rather than a sync.
+    static func setRestoreInFlight(_ value: Bool) {
+        restoreInFlight.withLock { $0 = value }
+    }
+    private static let restoreInFlight = Mutex<Bool>(false)
 
     static func ratingPromptShown() {
         record(Event.ratingPromptShown)

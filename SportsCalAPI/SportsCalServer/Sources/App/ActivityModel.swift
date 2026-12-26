@@ -106,6 +106,10 @@ struct ClientTelemetryEvent: Codable, Content {
         "paywall_dismissed",
         "purchase_completed",
         "trial_started",
+        // Pro turned on without a paywall purchase: a restore, or an existing
+        // subscriber / Lifetime owner on a new device or reinstall, or a renewal.
+        // Kept out of purchase_completed / trial_started so those count real sales.
+        "pro_activated",
         // Paywall funnel (inside the paywall view).
         "paywall_plan_selected",
         "paywall_purchase_started",
@@ -180,6 +184,7 @@ struct ClientTelemetryEvent: Codable, Content {
         "paywall_dismissed",
         "purchase_completed",
         "trial_started",
+        "pro_activated",
         "paywall_purchase_started",
         "activation_first_favorite",
         "activation_notifications_enabled",
@@ -197,6 +202,7 @@ struct ClientTelemetryEvent: Codable, Content {
         "purchase_completed": ["plan", "trigger", "platform"],
         // The app attaches the same paywall context to a trial start.
         "trial_started": ["plan", "trigger", "platform"],
+        "pro_activated": ["via", "period", "platform"],
         "paywall_plan_selected": ["plan"],
         "paywall_purchase_started": ["plan", "trigger", "platform"],
         "paywall_purchase_cancelled": ["plan"],
@@ -245,6 +251,9 @@ struct ClientTelemetryEvent: Codable, Content {
             "calendarExport", "customAlerts", "themes", "menuBar", "fantasyLeagues", "liveActivityStyles", "none",
         ],
         "source": ["follow", "running"],
+        // `pro_activated`: how Pro came on, and whether the entitlement is in a trial.
+        "via": ["restore", "sync"],
+        "period": ["trial", "paid"],
         "plan": ["monthly", "annual", "lifetime"],
         "outcome": ["purchased", "closed"],
         "result": ["restored", "none"],

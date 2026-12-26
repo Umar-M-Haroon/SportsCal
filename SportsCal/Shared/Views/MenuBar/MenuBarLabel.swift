@@ -280,13 +280,93 @@ struct MenuBarLabel: View {
 
 /// The menu bar's live scores are Pro. Free users see a "Pro" badge on its
 /// settings and follow button, and either opens the paywall.
+@MainActor
 enum MenuBarPro {
-    /// Brings the main window forward and asks ContentView for the paywall
-    /// (the Settings window and the menu bar have no paywall of their own).
-    static func requestPaywall() {
-        NSApp.activate(ignoringOtherApps: true)
+    /// Shows the paywall in a main window (the Settings window, game windows and
+    /// the menu bar have no paywall of their own).
+    ///
+    /// Closes the menu bar panel first: left open, it kept key status and
+    /// StoreKit's purchase sheet had no window to attach to, so purchases started
+    /// from the menu bar came back cancelled. Exactly one main window shows the
+    /// paywall (the frontmost); with none open (the user closed it and kept the
+    /// app in the menu bar), one is opened and shows it when it appears.
+    static func requestPaywall(openWindow: OpenWindowAction) {
+        closeMenuBarPanel()
+        NSApp.activate()
         UpsellCoordinator.shared.noteDirectOpen(.menuBar)
-        NotificationCenter.default.post(name: .requestPaywall, object: nil)
+        if let window = MainWindows.frontmost() {
+            window.makeKeyAndOrderFront(nil)
+            NotificationCenter.default.post(name: .requestPaywall, object: window)
+        } else {
+            MainWindows.paywallPending = true
+            openWindow(id: MainWindows.sceneID)
+        }
+    }
+
+    /// The `MenuBarExtra(.window)` panel has no public dismiss; it's SwiftUI's
+    /// `MenuBarExtraWindow`, which reopens normally from the status item.
+    private static func closeMenuBarPanel() {
+        for window in NSApp.windows where window.isVisible
+            && String(describing: type(of: window)).contains("MenuBarExtra") {
+            window.orderOut(nil)
+        }
+    }
+}
+
+/// On a main window: presents the paywall for requests from the menu bar,
+/// Settings or a game window (none has a paywall of its own). A request is
+/// addressed to one main window, so only that one presents it.
+struct MainWindowPaywallRouting: ViewModifier {
+    var present: () -> Void
+    @State private var hostWindow: NSWindow?
+
+    func body(content: Content) -> some View {
+        content
+            .background(HostWindowReader { window in
+                hostWindow = window
+                MainWindows.register(window)
+                // Opened by a paywall request made while no main window was open.
+                if window != nil, MainWindows.takePendingPaywall() { present() }
+            })
+            .onReceive(NotificationCenter.default.publisher(for: .requestPaywall)) { note in
+                let target = (note.object as? NSWindow) ?? MainWindows.frontmost()
+                if target == nil || target === hostWindow { present() }
+            }
+    }
+}
+
+/// The Mac's main (ContentView) windows, so a paywall request from outside them
+/// lands in exactly one.
+@MainActor
+enum MainWindows {
+    static let sceneID = "main"
+    private static var windows: [WeakWindow] = []
+    /// Set when the paywall was asked for with no main window open; the next
+    /// main window to appear presents it.
+    static var paywallPending = false
+
+    private struct WeakWindow { weak var window: NSWindow? }
+
+    static func register(_ window: NSWindow?) {
+        windows.removeAll { $0.window == nil }
+        guard let window, !windows.contains(where: { $0.window === window }) else { return }
+        windows.append(WeakWindow(window: window))
+    }
+
+    static func contains(_ window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        return windows.contains { $0.window === window }
+    }
+
+    /// The main window nearest the front (`orderedWindows` is front to back).
+    static func frontmost() -> NSWindow? {
+        let live = windows.compactMap(\.window).filter(\.isVisible)
+        return NSApp.orderedWindows.first { w in live.contains { $0 === w } } ?? live.first
+    }
+
+    static func takePendingPaywall() -> Bool {
+        defer { paywallPending = false }
+        return paywallPending
     }
 }
 
@@ -311,6 +391,7 @@ struct MenuBarFollowButton: View {
     let game: Game
     @AppStorage(MenuBarPrefs.followedKey) private var followedRaw = ""
     @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         if !isGameCompleted(game) {
@@ -320,7 +401,7 @@ struct MenuBarFollowButton: View {
                 if isPro {
                     followedRaw = MenuBarFollows.toggled(game.id, in: followedRaw)
                 } else {
-                    MenuBarPro.requestPaywall()
+                    MenuBarPro.requestPaywall(openWindow: openWindow)
                 }
             } label: {
                 VStack(spacing: 4) {
@@ -353,6 +434,7 @@ struct MenuBarSettingsSection: View {
     @AppStorage(MenuBarPrefs.followedKey) private var followedRaw = ""
     @AppStorage(MenuBarPrefs.isShownKey) private var isShown = true
     @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let isPro = subscriptionManager.isPro
@@ -363,7 +445,7 @@ struct MenuBarSettingsSection: View {
                     Text("Live scores in your menu bar are part of Scoreline Pro.")
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Upgrade…") { MenuBarPro.requestPaywall() }
+                    Button("Upgrade…") { MenuBarPro.requestPaywall(openWindow: openWindow) }
                         .buttonStyle(.borderedProminent)
                 }
             }

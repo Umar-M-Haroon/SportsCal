@@ -53,6 +53,12 @@ struct ProPaywallView: View {
     @State private var purchased = false
     /// A Lock Screen style picked in the showcase, applied once Pro is unlocked.
     @State private var chosenLiveActivityStyle: LiveActivityStyle?
+    #if os(macOS)
+    /// The window (sheet) the paywall is in. StoreKit's purchase sheet is anchored
+    /// to it: left to guess, StoreKit picked the menu bar panel or no window when
+    /// the paywall came from the menu bar, and the purchase came back cancelled.
+    @State private var hostWindow: NSWindow?
+    #endif
 
     private static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     private static let privacyURL = URL(string: "https://sportscal.app/privacy")!
@@ -85,6 +91,7 @@ struct ProPaywallView: View {
                 .frame(maxWidth: .infinity)
         }
         .frame(width: 760, height: 540)
+        .background(HostWindowReader { hostWindow = $0 })
         .overlay(alignment: .topTrailing) {
             Button(action: onFinish) {
                 Image(systemName: "xmark")
@@ -592,7 +599,19 @@ struct ProPaywallView: View {
         defer { isPurchasing = false }
         MonetizationTelemetry.paywallPurchaseStarted(plan: plan, trigger: trigger.rawValue)
         do {
+            #if os(macOS)
+            let params = PurchaseParams.Builder(package: package)
+            if let window = hostWindow ?? NSApp.keyWindow {
+                // Bring the paywall's window to the front and make it key first, so
+                // the purchase sheet appears over it rather than behind the app.
+                NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
+                _ = params.with(confirmInWindow: window)
+            }
+            let result = try await SubscriptionManager.shared.purchases.purchase(params.build())
+            #else
             let result = try await SubscriptionManager.shared.purchases.purchase(package: package)
+            #endif
             if result.userCancelled {
                 MonetizationTelemetry.paywallPurchaseEnded(plan: plan, cancelled: true)
                 return
@@ -928,3 +947,29 @@ private extension String {
     /// Uppercases the first character only.
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
+
+#if os(macOS)
+/// Reports the `NSWindow` a SwiftUI view is in (nil until it is in a window).
+struct HostWindowReader: NSViewRepresentable {
+    var onChange: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ nsView: ReaderView, context: Context) {
+        nsView.onChange = onChange
+    }
+
+    final class ReaderView: NSView {
+        var onChange: ((NSWindow?) -> Void)?
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let window = self.window
+            DispatchQueue.main.async { [onChange] in onChange?(window) }
+        }
+    }
+}
+#endif

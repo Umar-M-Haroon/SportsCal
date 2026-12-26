@@ -124,6 +124,8 @@ public class SubscriptionManager: @unchecked Sendable {
     /// Returns the resulting `isPro` value (true if an active entitlement was found).
     @MainActor
     public func restorePurchases() async -> Bool {
+        MonetizationTelemetry.setRestoreInFlight(true)
+        defer { MonetizationTelemetry.setRestoreInFlight(false) }
         do {
             let customerInfo = try await purchases.restorePurchases()
             updateProStatus(from: customerInfo)
@@ -166,7 +168,7 @@ public class SubscriptionManager: @unchecked Sendable {
         // subscriber relaunching won't re-fire this.
         if newValue, !wasPro, !isTestInstance {
             let isTrial = entitlement?.periodType == .trial || entitlement?.periodType == .intro
-            MonetizationTelemetry.purchaseCompleted(isTrial: isTrial)
+            MonetizationTelemetry.proActivated(isTrial: isTrial)
         }
     }
 }
