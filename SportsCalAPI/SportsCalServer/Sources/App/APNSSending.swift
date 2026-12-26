@@ -235,7 +235,11 @@ final class VaporAPNSSending: APNSSending {
             alert: alert.map {
                 APNSAlertNotificationContent(title: .raw($0.title), body: .raw($0.body))
             },
-            timestamp: timestamp
+            timestamp: timestamp,
+            // Without a dismissal date iOS keeps an ended activity on the Lock Screen
+            // for up to 4 hours, where it sat on top of the next game's new activity.
+            // The final score stays up long enough to see, then clears the way.
+            dismissalDate: isFinal ? .date(Date().addingTimeInterval(LiveActivityTiming.finalDismissal)) : .none
         )
         do {
             try await client.sendLiveActivityNotification(notification, deviceToken: deviceToken)
@@ -346,4 +350,10 @@ extension Application {
 
 extension Request {
     var apnsSending: APNSSending { application.apnsSending }
+}
+
+/// Live Activity timing shared by the APNs senders.
+enum LiveActivityTiming {
+    /// How long a finished game's activity stays on the Lock Screen (15 minutes).
+    static let finalDismissal: TimeInterval = 15 * 60
 }

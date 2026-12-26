@@ -4783,7 +4783,25 @@ extension GameViewModel {
                 currentState: previousState,
                 in: lookup
             ) {
-                await activity.update(using: newState)
+                // A finished game drops to the bottom (relevance 0) and leaves the Lock
+                // Screen after 15 minutes, so a game starting next takes the top spot
+                // and the Dynamic Island. A live game keeps the relevance it started with
+                // (newer starts rank higher, see `requestActivity`).
+                // Team sports only: a golf round or an F1 session also reads `post`
+                // while the tournament / weekend goes on.
+                let isTeamSport = ![SportType.golf, .racing, .tennis].contains(activity.attributes.sportType)
+                if isTeamSport, LiveActivityMatcher.isFinished(newState) {
+                    await activity.end(
+                        ActivityContent(state: newState, staleDate: nil, relevanceScore: 0),
+                        dismissalPolicy: .after(Date().addingTimeInterval(15 * 60))
+                    )
+                } else {
+                    await activity.update(ActivityContent(
+                        state: newState,
+                        staleDate: activity.content.staleDate,
+                        relevanceScore: activity.content.relevanceScore
+                    ))
+                }
                 // Foreground-only: when the app is open the WebSocket drives these
                 // updates, so a score going up means a goal/score just happened —
                 // give the device a haptic. (On the lock screen the server's

@@ -131,6 +131,11 @@ enum LiveActivityMatcher {
             && candidate.awayScore <= current.awayScore
     }
 
+    /// The game is over (ESPN status `post`).
+    static func isFinished(_ state: LiveSportActivityAttributes.ContentState) -> Bool {
+        statusRank(state.status) == 2
+    }
+
     private static func statusRank(_ status: String?) -> Int? {
         switch status {
         case "pre": return 0
