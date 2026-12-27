@@ -132,6 +132,11 @@ struct ClientTelemetryEvent: Codable, Content {
         "share_card_shared",
         // Feature reach (see `reachFeatures`).
         "feature_opened",
+        // Apple Watch (platform `watchos`). DAU comes from the watch's own `app_active`.
+        "watch_opened",
+        "watch_game_opened",
+        "complication_tapped",
+        "watch_score_alert",
     ]).union(activationEvents)
 
     /// `feature_opened` values, in the order the admin "Feature reach" table lists
@@ -174,7 +179,15 @@ struct ClientTelemetryEvent: Codable, Content {
     static let allowedChannels: Set<String> = ["debug", "testflight", "appstore"]
 
     /// `fields.platform`. Anything else → `unknown`.
-    static let allowedPlatforms: Set<String> = ["ios", "macos"]
+    static let allowedPlatforms: Set<String> = ["ios", "macos", watchPlatform]
+
+    /// The Apple Watch app. It has its own install ID, so a phone + watch user is two
+    /// installs: the admin keeps watch DAU apart from the app totals (`appPlatforms`).
+    static let watchPlatform = "watchos"
+
+    /// Platforms whose installs are app users (the headline DAU/WAU/MAU): everything
+    /// but the watch, plus `unknown` (pre-platform phone builds).
+    static let appPlatforms: [String] = allowedPlatforms.subtracting([watchPlatform]).sorted() + ["unknown"]
 
     /// Events whose install IDs go into a per-day HLL so the funnel can be read
     /// per user, not per event. `app_active` has its own DAU key (by platform).
@@ -190,6 +203,9 @@ struct ClientTelemetryEvent: Codable, Content {
         "activation_notifications_enabled",
         // Any tracked feature (each feature also has its own HLL, see `reachFeatures`).
         "feature_opened",
+        "watch_opened",
+        "watch_game_opened",
+        "complication_tapped",
     ]).union(activationEvents)
 
     /// Which fields get their own `field=value` counter per event. Values are
@@ -217,6 +233,9 @@ struct ClientTelemetryEvent: Codable, Content {
         "custom_alert_action": ["action"],
         "share_card_shared": ["sport", "state", "kind"],
         "feature_opened": ["feature", "platform"],
+        "watch_game_opened": ["sport"],
+        "complication_tapped": ["family"],
+        "watch_score_alert": ["sport"],
     ]
 
     /// Per-event value sets that override `breakoutValues` for a field name another
@@ -272,6 +291,8 @@ struct ClientTelemetryEvent: Codable, Content {
         "feature": ["adFree", "proSettings", "goalAlerts", "preGameReminders", "unlimitedReminders", "calendarExport", "customAlerts", "themes"],
         // iOS `ActivationSignals.sportCountBucket`.
         "sports": ["0", "1", "2", "3-4", "5+"],
+        // watchOS `WidgetFamily` names (`WatchTelemetry.complicationFamily`).
+        "family": ["circular", "rectangular", "inline", "corner", "unknown"],
     ]
 }
 

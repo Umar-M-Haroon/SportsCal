@@ -1978,6 +1978,9 @@ private func registerAPIRoutes(on routes: RoutesBuilder, app: Application) {
         return .ok
     }
 
+    //MARK: - Watch snapshot (one slim request per watch refresh; see WatchSnapshot.swift)
+    registerWatchRoutes(on: routes)
+
     //MARK: - Widget Schedule (lightweight combined endpoint)
     routes.get("widget", "schedule") { req async throws -> String in
         let sportsParam = (try? req.query.get(String.self, at: "sports")) ?? ""
