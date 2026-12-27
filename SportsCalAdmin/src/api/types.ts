@@ -277,10 +277,14 @@ export interface ActiveUserCounts {
 }
 
 export interface ActiveUsers {
+  /** App users: every platform except the Apple Watch (it has its own install ID). */
   total: ActiveUserCounts
+  /** Every platform, `watchos` included. */
   byPlatform: Record<string, ActiveUserCounts>
-  /** epochDay → DAU over the requested window */
+  /** epochDay → app DAU over the requested window */
   daily: Record<string, number>
+  /** epochDay → Apple Watch DAU over the requested window. Absent on older servers. */
+  watchDaily?: Record<string, number>
 }
 
 export interface TelemetryResponse {
