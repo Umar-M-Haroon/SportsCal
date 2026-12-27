@@ -30,12 +30,20 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
 
     // MARK: - Sending to iPhone
 
-    func sendFavoritesUpdate(_ favorites: [String]) {
-        guard WCSession.default.isReachable else { return }
-        WCSession.default.sendMessage(
-            ["action": "updateFavorites", "favorites": favorites],
-            replyHandler: nil
-        )
+    /// Tells the iPhone which teams were followed or unfollowed here. A change, not the
+    /// whole list, so a watch set up on its own never wipes what the phone follows.
+    /// Sent live when the phone is reachable, else queued for when it next is.
+    func sendFavoritesChange(added: [String] = [], removed: [String] = []) {
+        guard !added.isEmpty || !removed.isEmpty,
+              WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let payload: [String: Any] = ["action": "changeFavorites", "added": added, "removed": removed]
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(payload, replyHandler: nil) { _ in
+                WCSession.default.transferUserInfo(payload)
+            }
+        } else {
+            WCSession.default.transferUserInfo(payload)
+        }
     }
 
     /// Asks the iPhone to show the Pro paywall the next time Scoreline is opened there.

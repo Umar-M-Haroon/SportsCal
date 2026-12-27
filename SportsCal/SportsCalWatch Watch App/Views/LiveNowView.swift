@@ -21,7 +21,7 @@ struct LiveNowView: View {
                     WatchEmptyState(
                         symbol: "dot.radiowaves.left.and.right",
                         title: String(localized: "Nothing live"),
-                        detail: String(localized: "Your teams haven't tipped off yet.")
+                        detail: String(localized: "Live games show up here.")
                     )
                     .listRowBackground(Color.clear)
                 }

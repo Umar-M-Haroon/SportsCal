@@ -11,7 +11,7 @@ import SportsCalModel
 struct WatchContentView: View {
     @Environment(WatchViewModel.self) private var viewModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "watchOnboardingComplete")
+    @State private var showOnboarding = !UserDefaults.standard.bool(forKey: WatchViewModel.onboardingCompleteKey)
 
     var body: some View {
         TabView {
@@ -80,11 +80,11 @@ private struct WatchUpdateStatusView: View {
     }
 
     private var message: String {
-        let updated = lastUpdated.map { "Updated \($0.formatted(.relative(presentation: .named)))" }
+        let ago = lastUpdated.map { $0.formatted(.relative(presentation: .named)) }
         if failed {
-            return updated.map { "Couldn't update · \($0)" } ?? String(localized: "Couldn't update")
+            return ago.map { String(localized: "Offline · \($0)") } ?? String(localized: "Couldn't update")
         }
-        return updated ?? String(localized: "Not updated")
+        return ago.map { String(localized: "Updated \($0)") } ?? String(localized: "Not updated")
     }
 }
 

@@ -10,70 +10,42 @@ import SwiftUI
 import SportsCalModel
 
 struct WatchTournamentDetailView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
+    /// False for snapshots (ImageRenderer can't draw a ScrollView).
+    var scrolls = true
 
     private var leaderboard: [LeaderboardEntry] {
         Array(game.resolvedLeaderboard.prefix(5))
     }
 
     var body: some View {
-        ScrollView {
+        WatchPageScroll(enabled: scrolls) {
             VStack(spacing: 10) {
                 // Header
                 VStack(spacing: 4) {
                     let sportType = game.sportType ?? .golf
                     Image(systemName: sportType.widgetSystemImage)
                         .font(.title3)
-                        .foregroundStyle(sportType.widgetColor)
+                        .foregroundStyle(WatchTokens.sport(sportType))
                     Text(game.strHomeTeam)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.watch(14, weight: .semibold, in: typeSize))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     WatchStatusChip(phase: WatchIndividualPhase.phase(for: game, isLive: isLive))
                 }
 
                 // Leaderboard
                 if !leaderboard.isEmpty {
-                    VStack(spacing: 0) {
-                        // Header
-                        HStack {
-                            Text("Pos")
-                                .frame(width: 24, alignment: .leading)
-                            Text("Player")
-                            Spacer()
-                            Text("Thru")
-                                .frame(width: 32)
-                            Text("Score")
-                                .frame(width: 36, alignment: .trailing)
-                        }
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.bottom, 4)
-
-                        ForEach(Array(leaderboard.enumerated()), id: \.offset) { _, entry in
-                            HStack {
-                                Text("\(entry.position)")
-                                    .font(.system(size: 11, design: .monospaced))
-                                    .frame(width: 24, alignment: .leading)
-                                Text(entry.name)
-                                    .font(.system(size: 11))
-                                    .lineLimit(1)
-                                Spacer()
-                                Text(entry.thruHole ?? "-")
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 32)
-                                Text(entry.score)
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .frame(width: 36, alignment: .trailing)
-                            }
-                            .padding(.vertical, 2)
-                            Divider()
-                        }
+                    // Drops the Thru column when the names wouldn't fit (40mm).
+                    ViewThatFits(in: .horizontal) {
+                        table(showsThru: true)
+                        table(showsThru: false)
                     }
                     .situationCard()
                 } else if let date = game.standardDate {
                     Text(date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.system(size: 12))
+                        .font(.watch(12, in: typeSize))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -91,9 +63,33 @@ struct WatchTournamentDetailView: View {
         }
     }
 
-    private var isLive: Bool {
-        guard let status = game.strStatus?.lowercased() else { return false }
-        return !status.isEmpty && status != "ft" && status != "aet" &&
-               status != "not started" && status != "ns"
+    private func table(showsThru: Bool) -> some View {
+        VStack(spacing: 0) {
+            if !typeSize.isAccessibilitySize {
+                HStack(spacing: 4) {
+                    Text(verbatim: "#").frame(width: WatchLeaderboardRow.positionWidth(typeSize), alignment: .leading)
+                    Text("Player")
+                    Spacer(minLength: 2)
+                    if showsThru {
+                        Text("Thru", comment: "Column header: golf holes played")
+                            .frame(width: WatchLeaderboardRow.detailWidth(typeSize))
+                    }
+                    Text("Score").frame(minWidth: WatchLeaderboardRow.trailingWidth(typeSize), alignment: .trailing)
+                }
+                .font(.watch(9, weight: .semibold, in: typeSize))
+                .lineLimit(1)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 4)
+                .accessibilityHidden(true)
+            }
+
+            ForEach(Array(leaderboard.enumerated()), id: \.offset) { index, entry in
+                WatchLeaderboardRow(position: entry.position, name: entry.name,
+                                    detail: showsThru ? entry.thruHole : nil, trailing: entry.score)
+                if index < leaderboard.count - 1 { Divider() }
+            }
+        }
     }
+
+    private var isLive: Bool { WatchIndividualPhase.isLive(game) }
 }

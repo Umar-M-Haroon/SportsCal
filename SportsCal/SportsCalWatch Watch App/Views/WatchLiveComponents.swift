@@ -86,6 +86,7 @@ extension Game {
 
 /// Where the game is: a pulsing live clock, a grey FINAL pill, or the start time.
 struct WatchStatusChip: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     enum Phase: Equatable {
         case live(String?)
         case final(String)
@@ -104,18 +105,20 @@ struct WatchStatusChip: View {
                     .frame(width: 6, height: 6)
                     .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
                 Text(clock ?? String(localized: "LIVE"))
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(.watch(13, weight: .bold, design: .rounded, in: typeSize))
                     .monospacedDigit()
                     .foregroundStyle(WatchTokens.live)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("Live, \(clock ?? "")"))
+            .accessibilityLabel(Text(clock.map { String(localized: "Live, \(WatchSpokenStatus.spoken($0))") } ?? String(localized: "Live")))
         case .final(let label):
             Text(label.uppercased())
-                .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                .font(.watch(11, weight: .heavy, design: .monospaced, in: typeSize))
                 .tracking(1.5)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(WatchTokens.ink)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 2)
@@ -124,16 +127,16 @@ struct WatchStatusChip: View {
             if let date {
                 VStack(spacing: 0) {
                     Text(date, style: .time)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(.watch(14, weight: .semibold, design: .rounded, in: typeSize))
                     if !Calendar.current.isDateInToday(date) {
                         Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                            .font(.system(size: 10, design: .rounded))
+                            .font(.watch(10, design: .rounded, in: typeSize))
                             .foregroundStyle(WatchTokens.inkSoft)
                     }
                 }
             } else {
                 Text("Upcoming")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.watch(12, weight: .semibold, design: .rounded, in: typeSize))
                     .foregroundStyle(WatchTokens.inkSoft)
             }
         }
@@ -144,6 +147,7 @@ struct WatchStatusChip: View {
 
 /// Three bases as a diamond, runners filled, with the outs as dots beneath.
 struct WatchBasesView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let onFirst: Bool
     let onSecond: Bool
     let onThird: Bool
@@ -184,7 +188,7 @@ struct WatchBasesView: View {
         let runners = [onFirst ? String(localized: "first") : nil, onSecond ? String(localized: "second") : nil,
                        onThird ? String(localized: "third") : nil].compactMap { $0 }
         let base = runners.isEmpty ? String(localized: "Bases empty") : String(localized: "Runners on \(runners.formatted())")
-        return outs.map { "\(base), \($0) out" } ?? base
+        return outs.map { String(localized: "\(base), \($0) outs") } ?? base
     }
 }
 
@@ -192,6 +196,7 @@ struct WatchBasesView: View {
 
 /// The field as a strip: the ball's spot, which way the offence is going, the red zone.
 struct WatchFieldStrip: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Yards from the away end zone (ESPN's 0-100 `yardLine`).
     let yardLine: Int
     let possession: GameSituation.Side?
@@ -213,7 +218,7 @@ struct WatchFieldStrip: View {
                         .offset(x: possession == .home ? 0 : width * 0.8)
                 }
                 Image(systemName: possession == .home ? "arrowtriangle.left.fill" : "arrowtriangle.right.fill")
-                    .font(.system(size: 7))
+                    .font(.watch(7, in: typeSize))
                     .foregroundStyle(tint)
                     .offset(x: max(0, min(width - 7, x - 3.5)))
             }
@@ -225,6 +230,7 @@ struct WatchFieldStrip: View {
 
 /// Three pips for football timeouts left.
 struct WatchTimeoutPips: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let count: Int
     let tint: Color
 
@@ -244,13 +250,14 @@ struct WatchTimeoutPips: View {
 
 /// A small dot beside the team with the ball (or at bat).
 struct WatchPossessionMark: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let sport: SportType?
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 8, weight: .bold))
+            .font(.watch(8, weight: .bold, in: typeSize))
             .foregroundStyle(WatchTokens.star)
-            .accessibilityLabel(Text(sport == .mlb ? "At bat" : "Has the ball"))
+            .accessibilityLabel(Text(sport == .mlb ? String(localized: "At bat") : String(localized: "Has the ball")))
     }
 
     private var symbol: String {
@@ -267,6 +274,7 @@ struct WatchPossessionMark: View {
 
 /// One play in the wrist feed: time on top, the text, and the score after a scoring play.
 struct WatchFeedRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let item: WatchFeedItem
     var sideColor: Color? = nil
 
@@ -278,16 +286,16 @@ struct WatchFeedRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 if let time = item.time {
                     Text(time)
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .font(.watch(10, weight: .semibold, design: .monospaced, in: typeSize))
                         .foregroundStyle(WatchTokens.inkFaint)
                 }
                 Text(item.text)
-                    .font(.system(size: 13, weight: item.kind == .score ? .semibold : .regular, design: .rounded))
+                    .font(.watch(13, weight: item.kind == .score ? .semibold : .regular, design: .rounded, in: typeSize))
                     .foregroundStyle(item.kind == .play ? WatchTokens.inkSoft : WatchTokens.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let score = item.score {
                     Text(score)
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .font(.watch(12, weight: .heavy, design: .rounded, in: typeSize))
                         .monospacedDigit()
                         .foregroundStyle(.tint)
                 }
@@ -301,7 +309,7 @@ struct WatchFeedRow: View {
     private var marker: some View {
         switch item.kind {
         case .score:
-            Circle().fill(sideColor ?? Color.accentColor).frame(width: 7, height: 7)
+            Circle().fill(sideColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint)).frame(width: 7, height: 7)
         case .card:
             RoundedRectangle(cornerRadius: 1)
                 .fill(item.isRed == true ? Color.red : Color.yellow)
@@ -345,9 +353,20 @@ struct WatchFeedRow: View {
 /// Shared status and backdrop for the tennis, race and tournament screens, so they
 /// match the team-sport live screen.
 enum WatchIndividualPhase {
+    /// Under way: a status that isn't pre-event or final, and not completed. Unlike
+    /// team games, tournaments and races can be live with no score.
+    static func isLive(_ game: Game) -> Bool {
+        guard let status = game.strStatus?.lowercased(), !status.isEmpty, game.isCompleted != true else { return false }
+        let notLive: Set<String> = ["ft", "aet", "aot", "pen", "final", "final/ot", "post", "pre",
+                                    "not started", "ns", "canc", "pst", "postponed", "cancelled", "match finished"]
+        guard !notLive.contains(status) else { return false }
+        let progress = (game.strProgress ?? "").lowercased()
+        return !(progress.hasPrefix("final") && !progress.hasPrefix("final lap"))
+    }
+
     static func phase(for game: Game, isLive: Bool) -> WatchStatusChip.Phase {
         if isLive { return .live(game.displayStatus) }
-        if game.isCompleted == true { return .final(game.displayStatus ?? String(localized: "Final")) }
+        if game.isCompleted == true { return .final(WatchSpokenStatus.finalLabel(game.displayStatus)) }
         return .upcoming(game.standardDate)
     }
 
@@ -355,5 +374,92 @@ enum WatchIndividualPhase {
     static func background(_ sport: SportType, isLive: Bool) -> LinearGradient {
         let top = isLive ? WatchTokens.sport(sport).opacity(0.4) : Color(white: 0.16)
         return LinearGradient(colors: [top, .black], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+// MARK: - Names
+
+enum WatchNames {
+    /// "Scottie Scheffler" → "S. Scheffler", for tight leaderboard and tennis columns.
+    /// Single names and already-short ones pass through.
+    static func short(_ name: String) -> String {
+        let parts = name.split(separator: " ")
+        guard parts.count > 1, name.count > 12, let first = parts.first?.first else { return name }
+        return "\(first). " + parts.dropFirst().joined(separator: " ")
+    }
+}
+
+// MARK: - Leaderboard row (golf, racing)
+
+/// One leaderboard line: position, name (and team), then a detail column and the
+/// score or gap. Fixed columns at normal text sizes, with first initials on long
+/// names so a 40mm watch still shows the surname; two stacked lines with full names
+/// at accessibility sizes.
+struct WatchLeaderboardRow: View {
+    let position: Int
+    let name: String
+    var secondary: String? = nil
+    var detail: String? = nil
+    let trailing: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    static func positionWidth(_ typeSize: DynamicTypeSize) -> CGFloat { WatchTypeScale.scaled(16, typeSize) }
+    static func detailWidth(_ typeSize: DynamicTypeSize) -> CGFloat { WatchTypeScale.scaled(24, typeSize) }
+    static func trailingWidth(_ typeSize: DynamicTypeSize) -> CGFloat { WatchTypeScale.scaled(34, typeSize) }
+
+    var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        positionText
+                        Text(name).font(.watch(11, in: typeSize)).lineLimit(2)
+                    }
+                    HStack(spacing: 6) {
+                        if let secondary { secondaryText(secondary) }
+                        Spacer(minLength: 2)
+                        if let detail { detailText(detail) }
+                        if let trailing { trailingText(trailing) }
+                    }
+                }
+            } else {
+                HStack(spacing: 4) {
+                    positionText.frame(width: Self.positionWidth(typeSize), alignment: .leading)
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Ideal width = the whole name, so a parent ViewThatFits can tell
+                        // when it would truncate.
+                        Text(WatchNames.short(name)).font(.watch(11, in: typeSize)).lineLimit(1)
+                        if let secondary { secondaryText(secondary) }
+                    }
+                    .layoutPriority(1)
+                    Spacer(minLength: 2)
+                    if let detail { detailText(detail).frame(width: Self.detailWidth(typeSize)) }
+                    if let trailing {
+                        trailingText(trailing).frame(minWidth: Self.trailingWidth(typeSize), alignment: .trailing)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text([String(position), name, secondary, trailing, detail].compactMap { $0 }.joined(separator: ", ")))
+    }
+
+    private var positionText: some View {
+        Text("\(position)")
+            .font(.watch(11, weight: .semibold, design: .monospaced, in: typeSize))
+    }
+
+    private func secondaryText(_ text: String) -> some View {
+        Text(text).font(.watch(9, in: typeSize)).foregroundStyle(.secondary).lineLimit(1)
+    }
+
+    private func detailText(_ text: String) -> some View {
+        Text(text).font(.watch(10, in: typeSize)).foregroundStyle(.secondary).lineLimit(1).monospacedDigit()
+    }
+
+    private func trailingText(_ text: String) -> some View {
+        Text(text).font(.watch(11, weight: .semibold, in: typeSize)).lineLimit(1).monospacedDigit()
+            .fixedSize()
     }
 }

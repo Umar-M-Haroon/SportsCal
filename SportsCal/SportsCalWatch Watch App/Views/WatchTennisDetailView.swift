@@ -10,16 +10,21 @@ import SwiftUI
 import SportsCalModel
 
 struct WatchTennisDetailView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
+    /// False for snapshots (ImageRenderer can't draw a ScrollView).
+    var scrolls = true
+    /// Set columns: narrow enough that a 40mm watch keeps the player's surname.
+    private var setWidth: CGFloat { WatchTypeScale.scaled(18, typeSize) }
 
     var body: some View {
-        ScrollView {
+        WatchPageScroll(enabled: scrolls) {
             VStack(spacing: 12) {
                 // Header
                 VStack(spacing: 4) {
                     Image(systemName: "tennis.racket")
                         .font(.title3)
-                        .foregroundStyle(.yellow)
+                        .foregroundStyle(WatchTokens.sport(.tennis))
                     WatchStatusChip(phase: WatchIndividualPhase.phase(for: game, isLive: isLive))
                 }
 
@@ -32,19 +37,21 @@ struct WatchTennisDetailView: View {
 
                     // Header
                     if setCount > 0 {
-                        HStack {
-                            Text("Player")
+                        HStack(spacing: 4) {
+                            Text(typeSize.isAccessibilitySize ? "" : String(localized: "Player"))
+                                .lineLimit(1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             ForEach(0..<setCount, id: \.self) { i in
-                                Text("S\(i + 1)")
-                                    .frame(width: 22)
+                                Text("S\(i + 1)", comment: "Column header: tennis set number")
+                                    .frame(width: setWidth)
                             }
-                            Text("W")
-                                .frame(width: 22)
+                            Text("W", comment: "Column header: tennis sets won")
+                                .frame(width: setWidth)
                         }
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.watch(9, weight: .semibold, in: typeSize))
                         .foregroundStyle(.secondary)
                         .padding(.bottom, 4)
+                        .accessibilityHidden(true)
                     }
 
                     // Away player
@@ -70,7 +77,7 @@ struct WatchTennisDetailView: View {
                 // Match date
                 if !isLive, let date = game.standardDate {
                     Text(date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.system(size: 11))
+                        .font(.watch(11, in: typeSize))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -89,35 +96,43 @@ struct WatchTennisDetailView: View {
     }
 
     private func playerScoreRow(name: String, linescores: [Double]?, setsWon: String?, setCount: Int) -> some View {
-        HStack {
-            Text(String(name.prefix(15)))
-                .font(.system(size: 11, weight: .medium))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let scores = linescores {
-                ForEach(0..<setCount, id: \.self) { i in
-                    Text(i < scores.count ? "\(Int(scores[i]))" : "-")
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .frame(width: 22)
-                }
+        // The name beside the sets when it fits; on its own line above them on a
+        // small watch or at large text sizes.
+        let nameText = Text(typeSize.isAccessibilitySize ? name : WatchNames.short(name))
+            .font(.watch(11, weight: .medium, in: typeSize))
+        let sets = HStack(spacing: 4) {
+            ForEach(0..<setCount, id: \.self) { i in
+                let scores = linescores ?? []
+                Text(i < scores.count ? "\(Int(scores[i]))" : "–")
+                    .font(.watch(12, weight: .medium, design: .monospaced, in: typeSize))
+                    .frame(width: setWidth)
+            }
+            Text(setsWon ?? "–")
+                .font(.watch(12, weight: .bold, design: .monospaced, in: typeSize))
+                .frame(width: setWidth)
+        }
+        let stacked = VStack(alignment: .leading, spacing: 2) {
+            nameText.lineLimit(2)
+            sets.frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        return Group {
+            if typeSize.isAccessibilitySize {
+                stacked
             } else {
-                ForEach(0..<setCount, id: \.self) { _ in
-                    Text("-")
-                        .font(.system(size: 12, design: .monospaced))
-                        .frame(width: 22)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        nameText.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        sets
+                    }
+                    stacked
                 }
             }
-            Text(setsWon ?? "-")
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .frame(width: 22)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text([name, linescores.map { $0.map { String(Int($0)) }.joined(separator: " ") },
+                                  setsWon.flatMap { Int($0) }.map { String(localized: "\($0) sets won") }].compactMap { $0 }.joined(separator: ", ")))
     }
 
-    private var isLive: Bool {
-        guard let status = game.strStatus?.lowercased() else { return false }
-        return !status.isEmpty && status != "ft" && status != "aet" &&
-               status != "not started" && status != "ns" &&
-               game.intHomeScore != nil
-    }
+    private var isLive: Bool { WatchIndividualPhase.isLive(game) }
 }

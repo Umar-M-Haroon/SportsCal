@@ -408,6 +408,19 @@ class Favorites: Equatable {
         return ([], [], [:])
     }
 
+    /// The followed teams' names as `teams` lists them, read straight from the store
+    /// without an instance: what the phone sends the watch, which matches games by name.
+    static func storedTeamNames(in store: UserDefaults? = UserDefaults(suiteName: "group.Komodo.SportsCal")) -> [String] {
+        let (ids, legacy, collegeNames) = decodePayload(store?.object(forKey: "Favorites"))
+        var names = legacy
+        for id in ids {
+            if let name = TeamsManager.shared.team(byID: id)?.strTeam ?? collegeNames[id] {
+                names.insert(name)
+            }
+        }
+        return names.sorted()
+    }
+
     private static func isLegacyShape(_ raw: Any?) -> Bool {
         raw is [String]
     }

@@ -43,6 +43,13 @@ final class WatchViewModel {
 
     var hasLiveGames: Bool { !liveGames.isEmpty }
 
+    /// The empty state an empty list shows (nil: still loading the first time).
+    func emptyState(whenLoaded: WatchEmptyState) -> WatchEmptyState? {
+        WatchEmptyState.forList(hasEverLoaded: lastUpdated != nil, isLoading: isLoading,
+                                failed: lastFetchFailed, noSports: enabledSports.isEmpty,
+                                whenLoaded: whenLoaded)
+    }
+
     /// The data on screen is older than `WatchGameLogic.staleAfter`.
     var isStale: Bool {
         guard let lastUpdated else { return false }
@@ -389,9 +396,12 @@ final class WatchViewModel {
             enabledSports = sports
         }
 
-        // Load favorites
+        // Load favorites (team names). Tolerate the phone's v2 dictionary shape too,
+        // whose unresolved names sit under "legacy".
         if let favArray = defaults.stringArray(forKey: "Favorites") {
             favoriteTeams = Set(favArray)
+        } else if let dict = defaults.dictionary(forKey: "Favorites"), let legacy = dict["legacy"] as? [String] {
+            favoriteTeams = Set(legacy)
         }
 
         // Load hidden competitions
@@ -413,13 +423,48 @@ final class WatchViewModel {
     }
 
     func removeFavorite(_ team: String) {
-        favoriteTeams.remove(team)
-        let defaults = UserDefaults.standard
-        defaults.set(Array(favoriteTeams), forKey: "Favorites")
-        WatchFeed.mirrorPreferences(from: defaults)
+        setFavorite(team, false)
+    }
 
-        // Notify iPhone via WatchConnectivity
-        WatchSyncService.shared.sendFavoritesUpdate(Array(favoriteTeams))
+    /// Follows or unfollows `team` on the watch: saved here (and in the App Group for
+    /// the complications), sent to the iPhone as a change, and the schedule refetched
+    /// so the team's next game comes along.
+    func setFavorite(_ team: String, _ isFavorite: Bool) {
+        guard favoriteTeams.contains(team) != isFavorite else { return }
+        if isFavorite { favoriteTeams.insert(team) } else { favoriteTeams.remove(team) }
+        saveFavorites()
+        WatchSyncService.shared.sendFavoritesChange(added: isFavorite ? [team] : [],
+                                                    removed: isFavorite ? [] : [team])
+        Task { await fetchSchedule(force: true) }
+    }
+
+    /// First-run set-up on the watch (`WatchOnboardingView`): the sports and teams
+    /// picked here, saved like Settings changes. Works with no iPhone in reach.
+    func applySetup(sports: Set<SportType>, favorites: Set<String>) {
+        enabledSports = sports
+        saveSportPrefs()
+        let added = favorites.subtracting(favoriteTeams)
+        favoriteTeams.formUnion(favorites)
+        saveFavorites()
+        WatchSyncService.shared.sendFavoritesChange(added: added.sorted())
+        UserDefaults.standard.set(true, forKey: Self.onboardingCompleteKey)
+        Task { await fetchSchedule(force: true) }
+    }
+
+    static let onboardingCompleteKey = "watchOnboardingComplete"
+
+    /// Whether the iPhone has synced sport choices yet (any `shouldShow…` key written).
+    var hasSyncedSportPreferences: Bool {
+        let defaults = UserDefaults.standard
+        return ["shouldShowNBA", "shouldShowSoccer", "shouldShowNHL", "shouldShowMLB", "shouldShowNFL",
+                "shouldShowGolf", "shouldShowTennis", "shouldShowRacing", "shouldShowCricket"]
+            .contains { defaults.object(forKey: $0) != nil }
+    }
+
+    private func saveFavorites() {
+        let defaults = UserDefaults.standard
+        defaults.set(favoriteTeams.sorted(), forKey: "Favorites")
+        WatchFeed.mirrorPreferences(from: defaults)
     }
 
     private func saveSportPrefs() {

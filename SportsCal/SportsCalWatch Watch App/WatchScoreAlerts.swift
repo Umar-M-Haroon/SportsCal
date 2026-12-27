@@ -92,7 +92,7 @@ enum WatchScoreAlertPolicy {
         let away = game.awayAbbreviation ?? game.strAwayTeam
         let title = "\(away) \(game.intAwayScore ?? "0")–\(game.intHomeScore ?? "0") \(home)"
         let status = game.strProgress ?? game.strStatus ?? ""
-        let body = game.hasDoneStatus ? String(localized: "Final") : status
+        let body = game.hasDoneStatus ? WatchSpokenStatus.finalStatus : status
         return (title, body)
     }
 }

@@ -192,6 +192,16 @@ struct SportsCalApp: App {
                     Task { await NetworkHandler.refreshEnvironment() }
                 }
                 .environment(serverDiscovery)
+                #if os(iOS)
+                .onReceive(NotificationCenter.default.publisher(for: .watchChangedFavorites)) { note in
+                    for name in note.userInfo?["added"] as? [String] ?? [] where !favorites.contains(name) {
+                        favorites.add(name)
+                    }
+                    for name in note.userInfo?["removed"] as? [String] ?? [] where favorites.contains(name) {
+                        favorites.remove(name)
+                    }
+                }
+                #endif
                 .onReceive(NotificationCenter.default.publisher(for: .favoritesDidChange)) { _ in
                     #if os(iOS)
                     PhoneWatchSyncService.shared.syncAllPreferences()

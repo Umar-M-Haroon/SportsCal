@@ -17,6 +17,7 @@ import SportsCalModel
 import WatchKit
 
 struct WatchGameDetailView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// The game as it was tapped; the screen follows the view model's fresher copy.
     let game: Game
     let teams: [Team]
@@ -123,6 +124,7 @@ struct WatchGameDetailView: View {
 // MARK: - The screen (data in, no fetching: previewable)
 
 struct WatchGameScreen: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
     let teams: [Team]
     let layout: WatchLiveLayout
@@ -157,7 +159,7 @@ struct WatchGameScreen: View {
                 .navigationTitle(title)
             if !feed.isEmpty || (isLive && !plays.isEmpty) {
                 WatchPlayFeedPage(sides: sides, feed: feed, keyEventsOnly: $keyEventsOnly)
-                    .navigationTitle(keyEventsOnly ? "Key Events" : "Plays")
+                    .navigationTitle(keyEventsOnly ? String(localized: "Key Events") : String(localized: "Plays"))
             }
             if hasBox {
                 WatchBoxPage(game: game, sides: sides)
@@ -170,7 +172,7 @@ struct WatchGameScreen: View {
 
     private var title: String {
         if isLive { return String(localized: "Live") }
-        if isFinal { return String(localized: "Final") }
+        if isFinal { return WatchSpokenStatus.finalStatus }
         return String(localized: "Upcoming")
     }
 }
@@ -192,6 +194,7 @@ enum WatchGameBackground {
 // MARK: - Page 1: score
 
 struct WatchScorePage: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
     let sides: (first: WatchSide, second: WatchSide)
     let layout: WatchLiveLayout
@@ -209,7 +212,7 @@ struct WatchScorePage: View {
             if game.sportType == .cricket { return .live(game.cricketStatusText) }
             return .live(game.displayStatus)
         }
-        if isFinal { return .final(game.displayStatus ?? String(localized: "Final")) }
+        if isFinal { return .final(WatchSpokenStatus.finalLabel(game.displayStatus)) }
         return .upcoming(game.standardDate)
     }
 
@@ -227,7 +230,7 @@ struct WatchScorePage: View {
                 }
                 if !showsScores, let venue = game.venueName {
                     Label(venue, systemImage: "mappin.and.ellipse")
-                        .font(.system(size: 11, design: .rounded))
+                        .font(.watch(11, design: .rounded, in: typeSize))
                         .foregroundStyle(WatchTokens.inkSoft)
                         .lineLimit(2)
                 }
@@ -255,7 +258,7 @@ struct WatchScorePage: View {
         let trails = showsScores && !side.isAhead && !isLevel
         return HStack(spacing: 6) {
             Text(side.code)
-                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .font(.watch(15, weight: .heavy, design: .rounded, in: typeSize))
                 .foregroundStyle(slab.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -272,7 +275,7 @@ struct WatchScorePage: View {
                     WatchTimeoutPips(count: timeouts, tint: WatchTokens.ink)
                 } else if !showsScores, let record = side.record {
                     Text(record)
-                        .font(.system(size: 10, design: .rounded))
+                        .font(.watch(10, design: .rounded, in: typeSize))
                         .foregroundStyle(WatchTokens.inkSoft)
                 }
             }
@@ -280,11 +283,11 @@ struct WatchScorePage: View {
             if showsScores {
                 if isFinal, side.isAhead {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 11))
+                        .font(.watch(11, in: typeSize))
                         .foregroundStyle(side.color ?? WatchTokens.ink)
                 }
                 Text(side.score)
-                    .font(.system(size: game.isCricket ? 20 : 30, weight: side.isAhead ? .heavy : .semibold, design: .rounded))
+                    .font(.watch(game.isCricket ? 20 : 30, weight: side.isAhead ? .heavy : .semibold, design: .rounded, in: typeSize))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -294,7 +297,7 @@ struct WatchScorePage: View {
         }
         .opacity(isFinal && trails ? 0.6 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(side.name) \(showsScores ? side.score : "")"))
+        .accessibilityLabel(Text(showsScores ? "\(side.name) \(side.score)" : side.name))
     }
 
     // MARK: Minimal (Pro)
@@ -304,7 +307,7 @@ struct WatchScorePage: View {
             HStack(alignment: .firstTextBaseline) {
                 minimalColumn(sides.first)
                 Text("–")
-                    .font(.system(size: 22, weight: .light, design: .rounded))
+                    .font(.watch(22, weight: .light, design: .rounded, in: typeSize))
                     .foregroundStyle(WatchTokens.inkFaint)
                 minimalColumn(sides.second)
             }
@@ -320,7 +323,7 @@ struct WatchScorePage: View {
     private func minimalColumn(_ side: WatchSide) -> some View {
         VStack(spacing: 0) {
             Text(showsScores ? side.score : "–")
-                .font(.system(size: game.isCricket ? 24 : 40, weight: .bold, design: .rounded))
+                .font(.watch(game.isCricket ? 24 : 40, weight: .bold, design: .rounded, in: typeSize))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -329,7 +332,7 @@ struct WatchScorePage: View {
             HStack(spacing: 2) {
                 if possession == side.side { WatchPossessionMark(sport: game.sportType) }
                 Text(side.code)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.watch(12, weight: .semibold, design: .rounded, in: typeSize))
                     .foregroundStyle(WatchTokens.inkSoft)
             }
         }
@@ -355,11 +358,11 @@ struct WatchScorePage: View {
             HStack(spacing: 2) {
                 if possession == side.side { WatchPossessionMark(sport: game.sportType) }
                 Text(side.code)
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .font(.watch(13, weight: .heavy, design: .rounded, in: typeSize))
             }
             if showsScores {
                 Text(side.score)
-                    .font(.system(size: game.isCricket ? 20 : 34, weight: .heavy, design: .rounded))
+                    .font(.watch(game.isCricket ? 20 : 34, weight: .heavy, design: .rounded, in: typeSize))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -389,16 +392,16 @@ struct WatchScorePage: View {
                 WatchBasesView(onFirst: s.onFirst == true, onSecond: s.onSecond == true,
                                onThird: s.onThird == true, outs: s.outs)
                 VStack(alignment: .leading, spacing: 1) {
-                    if let line { Text(line).font(.system(size: 12, weight: .semibold, design: .rounded)) }
+                    if let line { Text(line).font(.watch(12, weight: .semibold, design: .rounded, in: typeSize)) }
                     if let batter = s.batter {
                         Text("AB \(batter)")
-                            .font(.system(size: 10, design: .rounded))
+                            .font(.watch(10, design: .rounded, in: typeSize))
                             .foregroundStyle(WatchTokens.inkSoft)
                             .lineLimit(1)
                     }
                     if let pitcher = s.pitcher {
                         Text("P \(pitcher)")
-                            .font(.system(size: 10, design: .rounded))
+                            .font(.watch(10, design: .rounded, in: typeSize))
                             .foregroundStyle(WatchTokens.inkSoft)
                             .lineLimit(1)
                     }
@@ -410,7 +413,7 @@ struct WatchScorePage: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let line {
                     Text(line)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.watch(12, weight: .semibold, design: .rounded, in: typeSize))
                         .foregroundStyle(s.isRedZone == true ? WatchTokens.live : WatchTokens.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -423,33 +426,43 @@ struct WatchScorePage: View {
             }
             .situationCard()
         } else if line != nil || winProbability != nil {
-            HStack {
-                if let line {
-                    Text(line)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
+            // One line when it fits; stacked on a small watch or at large text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    if let line { situationLine(line).lineLimit(1) }
+                    Spacer(minLength: 4)
+                    if let winProbability { probability(winProbability) }
                 }
-                Spacer(minLength: 4)
-                if let winProbability {
-                    Text(winProbability)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(WatchTokens.inkSoft)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let line { situationLine(line).lineLimit(3) }
+                    if let winProbability { probability(winProbability) }
                 }
             }
             .situationCard()
         }
     }
 
+    private func situationLine(_ line: String) -> some View {
+        Text(line)
+            .font(.watch(12, weight: .semibold, design: .rounded, in: typeSize))
+    }
+
+    private func probability(_ text: String) -> some View {
+        Text(text)
+            .font(.watch(11, weight: .semibold, design: .rounded, in: typeSize))
+            .monospacedDigit()
+            .foregroundStyle(WatchTokens.inkSoft)
+            .lineLimit(1)
+    }
+
     private func lastPlayCard(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(isFinal ? "LAST PLAY" : "NOW")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+            Text(isFinal ? String(localized: "LAST PLAY") : String(localized: "NOW"))
+                .font(.watch(9, weight: .bold, design: .monospaced, in: typeSize))
                 .tracking(1.5)
                 .foregroundStyle(WatchTokens.inkFaint)
             Text(text)
-                .font(.system(size: 12, design: .rounded))
+                .font(.watch(12, design: .rounded, in: typeSize))
                 .foregroundStyle(WatchTokens.ink)
                 .lineLimit(3)
         }
@@ -459,6 +472,7 @@ struct WatchScorePage: View {
 
 /// A page's vertical scroll, switchable off for snapshots.
 struct WatchPageScroll<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let enabled: Bool
     @ViewBuilder let content: Content
 
@@ -484,6 +498,7 @@ extension View {
 // MARK: - Page 2: plays
 
 struct WatchPlayFeedPage: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let sides: (first: WatchSide, second: WatchSide)
     let feed: [WatchFeedItem]
     @Binding var keyEventsOnly: Bool
@@ -498,8 +513,8 @@ struct WatchPlayFeedPage: View {
                     Text("Key events").tag(true)
                 }
                 if feed.isEmpty {
-                    Text(keyEventsOnly ? "No scoring yet" : "No plays yet")
-                        .font(.system(size: 12, design: .rounded))
+                    Text(keyEventsOnly ? String(localized: "No scoring yet") : String(localized: "No plays yet"))
+                        .font(.watch(12, design: .rounded, in: typeSize))
                         .foregroundStyle(WatchTokens.inkSoft)
                 }
                 ForEach(feed) { item in
@@ -520,6 +535,7 @@ struct WatchPlayFeedPage: View {
 // MARK: - Page 3: box
 
 struct WatchBoxPage: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
     let sides: (first: WatchSide, second: WatchSide)
     /// False for snapshots (ImageRenderer can't draw a ScrollView).
@@ -549,25 +565,30 @@ struct WatchBoxPage: View {
                     Text("")
                     ForEach(0..<count, id: \.self) { index in
                         Text(game.periodLabel(index + 1))
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.watch(9, weight: .semibold, in: typeSize))
+                            .lineLimit(1).fixedSize()
                             .foregroundStyle(WatchTokens.inkFaint)
                     }
-                    Text("T").font(.system(size: 9, weight: .bold))
+                    Text("T", comment: "Line score column header: total").font(.watch(9, weight: .bold, in: typeSize))
+                            .lineLimit(1).fixedSize()
                 }
                 ForEach(rows, id: \.code) { side in
                     let values = side.side == .home ? home : away
                     GridRow {
                         Text(side.code)
-                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .font(.watch(11, weight: .semibold, design: .rounded, in: typeSize))
+                            .lineLimit(1).fixedSize()
                             .foregroundStyle(side.color ?? WatchTokens.ink)
                             .gridColumnAlignment(.leading)
                         ForEach(0..<count, id: \.self) { index in
                             Text(index < values.count ? "\(Int(values[index]))" : "-")
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.watch(11, design: .monospaced, in: typeSize))
+                            .lineLimit(1).fixedSize()
                                 .foregroundStyle(WatchTokens.inkSoft)
                         }
                         Text(side.score)
-                            .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                            .font(.watch(11, weight: .heavy, design: .monospaced, in: typeSize))
+                            .lineLimit(1).fixedSize()
                     }
                 }
             }
@@ -585,13 +606,13 @@ struct WatchBoxPage: View {
         let ordered = sides.first.side == .home ? (first: home, second: away) : (first: away, second: home)
         return VStack(alignment: .leading, spacing: 6) {
             Text("LEADERS")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(.watch(9, weight: .bold, design: .monospaced, in: typeSize))
                 .tracking(1.5)
                 .foregroundStyle(WatchTokens.inkFaint)
             ForEach(Array(ordered.first.prefix(3).enumerated()), id: \.offset) { index, leader in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(leader.categoryDisplay.uppercased())
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.watch(9, weight: .semibold, in: typeSize))
                         .foregroundStyle(WatchTokens.inkFaint)
                     leaderLine(leader, color: sides.first.color)
                     if index < ordered.second.count {
@@ -606,11 +627,11 @@ struct WatchBoxPage: View {
         HStack(spacing: 4) {
             Capsule().fill(color ?? WatchTokens.inkFaint).frame(width: 3, height: 12)
             Text(leader.playerName)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.watch(11, weight: .medium, design: .rounded, in: typeSize))
                 .lineLimit(1)
             Spacer(minLength: 2)
             Text(leader.displayValue)
-                .font(.system(size: 10, design: .rounded))
+                .font(.watch(10, design: .rounded, in: typeSize))
                 .foregroundStyle(WatchTokens.inkSoft)
                 .lineLimit(1)
         }
