@@ -14,6 +14,9 @@
 
 import SwiftUI
 import SportsCalModel
+#if os(iOS)
+import WatchConnectivity
+#endif
 
 // MARK: - Content
 
@@ -92,6 +95,7 @@ extension WhatsNewRelease {
     /// A release with nothing for this device (3.8 on an English iPhone) is left out,
     /// so it can't show an empty sheet.
     static let all: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "3.9", features: release39),
         WhatsNewRelease(version: "3.8", features: release38),
         WhatsNewRelease(version: "3.6", features: release36),
         WhatsNewRelease(version: "3.5", features: release35),
@@ -152,6 +156,60 @@ extension WhatsNewRelease {
             ),
         ]),
     ].filter { !$0.features.isEmpty }
+}
+
+extension WhatsNewRelease {
+    /// 3.9: the Apple Watch app, rebuilt (shown on iPhones with a paired watch); the
+    /// Mac board refreshes on return and scrolls smoothly; injuries get a Today view.
+    static var release39: [WhatsNewFeature] {
+        var features: [WhatsNewFeature] = []
+        #if os(iOS)
+        if Self.hasPairedWatch {
+            features.append(WhatsNewFeature(
+                id: "watch-complications-39",
+                title: String(localized: "Your Team on Your Watch Face"),
+                subtitle: String(localized: "Add the Scoreline complication and pick a team: its next game, or the live score with Scoreline Pro. Your teams' games also appear in the Smart Stack before kickoff."),
+                systemImage: "applewatch.watchface",
+                tint: .green
+            ))
+            features.append(WhatsNewFeature(
+                id: "watch-live-39",
+                title: String(localized: "Live Games on Your Wrist"),
+                subtitle: String(localized: "Turn the Digital Crown for the score, plays and box score, and double tap to open the top live game. Works even when your iPhone isn't nearby."),
+                systemImage: "applewatch",
+                tint: .red
+            ))
+        }
+        #endif
+        #if os(macOS)
+        features.append(WhatsNewFeature(
+            id: "mac-fresh-39",
+            title: String(localized: "Always Up to Date"),
+            subtitle: String(localized: "Scores refresh as soon as you come back to Scoreline or wake your Mac, and the board scrolls more smoothly. Click anywhere on a game to open it."),
+            systemImage: "arrow.clockwise",
+            tint: .blue
+        ))
+        #endif
+        features.append(WhatsNewFeature(
+            id: "injuries-today-39",
+            title: String(localized: "Today's Injuries"),
+            subtitle: String(localized: "A new Today view in Injuries shows who's out for every team playing today, in kickoff order."),
+            systemImage: "cross.case.fill",
+            tint: .orange,
+            action: .open(.injuries, title: String(localized: "See Injuries"))
+        ))
+        return features
+    }
+
+    #if os(iOS)
+    /// A watch is paired. Before the session has activated, assume one is, rather than
+    /// hide the release's headline from someone who has a watch.
+    private static var hasPairedWatch: Bool {
+        guard WCSession.isSupported() else { return false }
+        let session = WCSession.default
+        return session.activationState != .activated || session.isPaired
+    }
+    #endif
 }
 
 extension WhatsNewRelease {

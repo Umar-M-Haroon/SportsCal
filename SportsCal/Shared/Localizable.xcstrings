@@ -15405,6 +15405,40 @@
         }
       }
     },
+    "A new Today view in Injuries shows who's out for every team playing today, in kickoff order.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die neue Ansicht „Heute“ unter Verletzungen zeigt, wer bei allen heute spielenden Teams fehlt – sortiert nach Anstoßzeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nueva vista Hoy en Lesiones muestra quién no juega en cada equipo que juega hoy, por orden de inicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nouvelle vue Aujourd’hui des blessures montre les absents de chaque équipe qui joue aujourd’hui, par ordre de coup d’envoi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nuova vista Oggi negli infortuni mostra chi manca in ogni squadra che gioca oggi, in ordine di inizio."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A nova visualização Hoje em Lesões mostra quem está fora em cada time que joga hoje, em ordem de início."
+          }
+        }
+      }
+    },
     "A notification the moment they get there, counted with %@.": {
       "localizations": {
         "de": {
@@ -16829,6 +16863,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicione o widget Playoff Picture para ver os jogos da rodada, placares ao vivo e o caminho do seu time. Toque e segure a Tela de Início, toque em Editar › Adicionar Widget e busque Scoreline."
+          }
+        }
+      }
+    },
+    "Add the Scoreline complication and pick a team: its next game, or the live score with Scoreline Pro. Your teams' games also appear in the Smart Stack before kickoff.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge die Scoreline-Komplikation hinzu und wähle ein Team: das nächste Spiel oder mit Scoreline Pro den Live-Spielstand. Spiele deiner Teams erscheinen vor Anpfiff auch im Smart Stack."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade la complicación de Scoreline y elige un equipo: su próximo partido o, con Scoreline Pro, el marcador en directo. Los partidos de tus equipos también aparecen en el Smart Stack antes del inicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez la complication Scoreline et choisissez une équipe : son prochain match, ou le score en direct avec Scoreline Pro. Les matchs de vos équipes apparaissent aussi dans la pile intelligente avant le coup d’envoi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi la complicazione di Scoreline e scegli una squadra: la prossima partita o, con Scoreline Pro, il punteggio in diretta. Le partite delle tue squadre compaiono anche nello Smart Stack prima del fischio d’inizio."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione a complicação do Scoreline e escolha um time: o próximo jogo ou, com o Scoreline Pro, o placar ao vivo. Os jogos dos seus times também aparecem no Smart Stack antes do início."
           }
         }
       }
@@ -18523,6 +18591,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Também ao vivo · toque para destacar"
+          }
+        }
+      }
+    },
+    "Always Up to Date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer aktuell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre al día"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours à jour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre aggiornato"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre atualizado"
           }
         }
       }
@@ -42076,6 +42178,40 @@
         }
       }
     },
+    "Live Games on Your Wrist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-Spiele am Handgelenk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partidos en directo en tu muñeca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les matchs en direct à votre poignet"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partite in diretta al polso"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogos ao vivo no seu pulso"
+          }
+        }
+      }
+    },
     "Live Now": {
       "localizations": {
         "de": {
@@ -61882,6 +62018,40 @@
         }
       }
     },
+    "Scores refresh as soon as you come back to Scoreline or wake your Mac, and the board scrolls more smoothly. Click anywhere on a game to open it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielstände aktualisieren sich, sobald du zu Scoreline zurückkehrst oder deinen Mac aufweckst, und die Übersicht scrollt flüssiger. Klicke irgendwo auf ein Spiel, um es zu öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los marcadores se actualizan en cuanto vuelves a Scoreline o activas tu Mac, y el tablero se desplaza con más fluidez. Haz clic en cualquier parte de un partido para abrirlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les scores s’actualisent dès que vous revenez sur Scoreline ou réveillez votre Mac, et le tableau défile plus en douceur. Cliquez n’importe où sur un match pour l’ouvrir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I punteggi si aggiornano appena torni su Scoreline o riattivi il Mac, e il tabellone scorre in modo più fluido. Fai clic in qualsiasi punto di una partita per aprirla."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os placares são atualizados assim que você volta ao Scoreline ou desperta o Mac, e o painel rola com mais fluidez. Clique em qualquer parte de um jogo para abri-lo."
+          }
+        }
+      }
+    },
     "Scores update when your watch is back online.": {
       "localizations": {
         "de": {
@@ -73326,6 +73496,40 @@
         }
       }
     },
+    "Today's Injuries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verletzungen heute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesiones de hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blessures du jour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Infortuni di oggi"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesões de hoje"
+          }
+        }
+      }
+    },
     "Today's games are in sports you've turned off (%@). Re-enable to see them.": {
       "localizations": {
         "de": {
@@ -74648,6 +74852,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ative a NFL em Esportes e ligas para acompanhar os jogos de playoff e noturnos."
+          }
+        }
+      }
+    },
+    "Turn the Digital Crown for the score, plays and box score, and double tap to open the top live game. Works even when your iPhone isn't nearby.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreh die Digital Crown für Spielstand, Spielzüge und Statistiken, und tippe doppelt, um das wichtigste Live-Spiel zu öffnen. Funktioniert auch ohne iPhone in der Nähe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gira la Digital Crown para ver el marcador, las jugadas y las estadísticas, y toca dos veces para abrir el partido en directo principal. Funciona aunque tu iPhone no esté cerca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tournez la Digital Crown pour voir le score, les actions et les statistiques, et touchez deux fois pour ouvrir le principal match en direct. Fonctionne même sans votre iPhone à proximité."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruota la Digital Crown per punteggio, azioni e statistiche, e tocca due volte per aprire la partita in diretta principale. Funziona anche senza l’iPhone vicino."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gire a Digital Crown para ver o placar, as jogadas e as estatísticas, e toque duas vezes para abrir o principal jogo ao vivo. Funciona mesmo sem o iPhone por perto."
           }
         }
       }
@@ -79359,6 +79597,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seu time"
+          }
+        }
+      }
+    },
+    "Your Team on Your Watch Face": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Team auf dem Zifferblatt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu equipo en la esfera del reloj"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre équipe sur le cadran"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua squadra sul quadrante"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu time no mostrador do relógio"
           }
         }
       }
