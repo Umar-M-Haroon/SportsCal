@@ -52,7 +52,13 @@ private struct MacBoardAffordances: ViewModifier {
             .scaleEffect(isHovered ? 1.01 : 1.0)
             .animation(.easeOut(duration: 0.12), value: isHovered)
             .pointerStyle(.link)
-            .onHover { isHovered = $0 }
+            // Content scrolling under a resting cursor hovers every card it passes:
+            // a lift animation and a detail prefetch per card, mid-scroll. Ignore
+            // hover-ins while a board scroll view moves (hover-outs still land).
+            .onHover { hovering in
+                if hovering, BoardScrollActivity.isScrolling { return }
+                isHovered = hovering
+            }
             // McMaster-style: a short dwell starts loading the game's detail, so
             // the click that usually follows opens it instantly.
             .task(id: isHovered) {
@@ -1518,77 +1524,22 @@ struct DayPage: View {
 
     // MARK: - Board Game Row (programmatic navigation)
 
-    @ViewBuilder
     private func boardGameRow(for gameWithTeams: GameWithTeams, isLive: Bool) -> some View {
         @Bindable var bindableStorage = storage
-        let game = gameWithTeams.game
-
-        Button {
-            selectBoardGame(gameWithTeams)
-        } label: {
-            Group {
-                if game.isRace {
-                    RaceScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
-                        .environment(viewModel)
-                        .environment(favorites)
-                } else if game.isCricket {
-                    CricketMatchScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
-                        .environment(viewModel)
-                        .environment(favorites)
-                } else if game.isTennisMatch {
-                    TennisMatchScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
-                        .environment(viewModel)
-                        .environment(favorites)
-                } else if game.isIndividualSport {
-                    TournamentScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
-                        .environment(viewModel)
-                        .environment(favorites)
-                } else if let homeTeam = gameWithTeams.homeTeam,
-                          let awayTeam = gameWithTeams.awayTeam {
-                    let isPreGame = game.strStatus == "pre" || game.strStatus == "NS"
-                    if let homeScore = Int(game.intHomeScore ?? ""),
-                       let awayScore = Int(game.intAwayScore ?? ""),
-                       !isPreGame {
-                        GameScoreView(
-                            homeTeam: homeTeam,
-                            awayTeam: awayTeam,
-                            homeScore: homeScore,
-                            awayScore: awayScore,
-                            game: game,
-                            shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert,
-                            sheetType: $sheetType,
-                            isLive: isLive,
-                            navigationDisabled: true
-                        )
-                        .environment(favorites)
-                        .environment(viewModel)
-                    } else {
-                        UpcomingGameView(
-                            homeTeam: homeTeam,
-                            awayTeam: awayTeam,
-                            game: game,
-                            showCountdown: $bindableStorage.showStartTime,
-                            shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert,
-                            sheetType: $sheetType,
-                            dateFormat: storage.dateFormat,
-                            isFavorite: favorites.contains(game),
-                            navigationDisabled: true
-                        )
-                        .environment(favorites)
-                        .environment(viewModel)
-                    }
-                }
-            }
-            // The card's padding lives here, inside the button, and the shape goes on
-            // the label: a plain-style button only hit-tests what its label draws, so
-            // a click on a card's open space (or its outer margin) did nothing.
-            .padding(.horizontal, BoardCardMetrics.contentPadding.width)
-            .padding(.vertical, BoardCardMetrics.contentPadding.height)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .macBoardAffordances(game: game)
+        return BoardGameRow(
+            gameWithTeams: gameWithTeams,
+            isLive: isLive,
+            isFavorite: favorites.contains(gameWithTeams.game),
+            dateFormat: storage.dateFormat,
+            showStartTime: storage.showStartTime,
+            showCountdown: $bindableStorage.showStartTime,
+            shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert,
+            sheetType: $sheetType,
+            viewModel: viewModel,
+            favorites: favorites,
+            onSelect: { selectBoardGame($0) }
+        )
+        .equatable()
     }
 
     @ViewBuilder
@@ -2117,3 +2068,106 @@ struct SettledWidthFrame: ViewModifier {
     }
 }
 #endif
+
+// MARK: - Board game row
+
+/// One board card's content, a button that selects the game.
+///
+/// Equatable on what it draws, so a live tick that rebuilds `DayPage.body` doesn't
+/// re-run every card on the board: only the cards whose game (or favorite state,
+/// date format) changed. What the rows observe themselves (favorites, the view
+/// model) still updates them on its own.
+private struct BoardGameRow: View, Equatable {
+    let gameWithTeams: GameWithTeams
+    let isLive: Bool
+    let isFavorite: Bool
+    let dateFormat: Int
+    let showStartTime: Bool
+    @Binding var showCountdown: Bool
+    @Binding var shouldShowSportsCalProAlert: Bool
+    @Binding var sheetType: SheetType?
+    let viewModel: GameViewModel
+    let favorites: Favorites
+    let onSelect: (GameWithTeams) -> Void
+
+    static func == (lhs: BoardGameRow, rhs: BoardGameRow) -> Bool {
+        lhs.isLive == rhs.isLive
+            && lhs.isFavorite == rhs.isFavorite
+            && lhs.dateFormat == rhs.dateFormat
+            && lhs.showStartTime == rhs.showStartTime
+            && lhs.viewModel === rhs.viewModel
+            && lhs.favorites === rhs.favorites
+            && lhs.gameWithTeams == rhs.gameWithTeams
+    }
+
+    var body: some View {
+        let game = gameWithTeams.game
+
+        Button {
+            onSelect(gameWithTeams)
+        } label: {
+            Group {
+                if game.isRace {
+                    RaceScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
+                        .environment(viewModel)
+                        .environment(favorites)
+                } else if game.isCricket {
+                    CricketMatchScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
+                        .environment(viewModel)
+                        .environment(favorites)
+                } else if game.isTennisMatch {
+                    TennisMatchScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
+                        .environment(viewModel)
+                        .environment(favorites)
+                } else if game.isIndividualSport {
+                    TournamentScoreView(game: game, shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert, sheetType: $sheetType, isLive: isLive)
+                        .environment(viewModel)
+                        .environment(favorites)
+                } else if let homeTeam = gameWithTeams.homeTeam,
+                          let awayTeam = gameWithTeams.awayTeam {
+                    let isPreGame = game.strStatus == "pre" || game.strStatus == "NS"
+                    if let homeScore = Int(game.intHomeScore ?? ""),
+                       let awayScore = Int(game.intAwayScore ?? ""),
+                       !isPreGame {
+                        GameScoreView(
+                            homeTeam: homeTeam,
+                            awayTeam: awayTeam,
+                            homeScore: homeScore,
+                            awayScore: awayScore,
+                            game: game,
+                            shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert,
+                            sheetType: $sheetType,
+                            isLive: isLive,
+                            navigationDisabled: true
+                        )
+                        .environment(favorites)
+                        .environment(viewModel)
+                    } else {
+                        UpcomingGameView(
+                            homeTeam: homeTeam,
+                            awayTeam: awayTeam,
+                            game: game,
+                            showCountdown: $showCountdown,
+                            shouldShowSportsCalProAlert: $shouldShowSportsCalProAlert,
+                            sheetType: $sheetType,
+                            dateFormat: dateFormat,
+                            isFavorite: isFavorite,
+                            navigationDisabled: true
+                        )
+                        .environment(favorites)
+                        .environment(viewModel)
+                    }
+                }
+            }
+            // The card's padding lives here, inside the button, and the shape goes on
+            // the label: a plain-style button only hit-tests what its label draws, so
+            // a click on a card's open space (or its outer margin) did nothing.
+            .padding(.horizontal, BoardCardMetrics.contentPadding.width)
+            .padding(.vertical, BoardCardMetrics.contentPadding.height)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .macBoardAffordances(game: game)
+    }
+}

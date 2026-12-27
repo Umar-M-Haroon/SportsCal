@@ -79,6 +79,7 @@ struct SportColumnView<GameContent: View>: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 8)
         }
+        .tracksBoardScrolling()
     }
 
     /// A competition subheading inside a soccer or cricket column.

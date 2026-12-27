@@ -280,6 +280,7 @@ struct GameBoardLayout<GameContent: View>: View {
                 }
                 // Rest on whole columns, never half of one.
                 .scrollTargetBehavior(.viewAligned)
+                .tracksBoardScrolling()
                 .scrollPosition($boardScroll)
                 // A different set of columns (favorites only, a filter, another day)
                 // starts fresh from the first one: carrying the old position over got
@@ -436,6 +437,7 @@ struct GameBoardLayout<GameContent: View>: View {
                 .padding(.bottom, 8)
             }
             .scrollTargetBehavior(.viewAligned)
+            .tracksBoardScrolling()
             // A horizontal ScrollView takes all the height it's offered; hug the cards.
             .fixedSize(horizontal: false, vertical: true)
         }
