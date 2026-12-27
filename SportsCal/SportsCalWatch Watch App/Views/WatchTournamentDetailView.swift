@@ -28,11 +28,7 @@ struct WatchTournamentDetailView: View {
                     Text(game.strHomeTeam)
                         .font(.system(size: 14, weight: .semibold))
                         .multilineTextAlignment(.center)
-                    if let progress = game.displayStatus {
-                        Text(progress)
-                            .font(.system(size: 11))
-                            .foregroundStyle(isLive ? .green : .secondary)
-                    }
+                    WatchStatusChip(phase: WatchIndividualPhase.phase(for: game, isLive: isLive))
                 }
 
                 // Leaderboard
@@ -74,6 +70,7 @@ struct WatchTournamentDetailView: View {
                             Divider()
                         }
                     }
+                    .situationCard()
                 } else if let date = game.standardDate {
                     Text(date.formatted(date: .abbreviated, time: .shortened))
                         .font(.system(size: 12))
@@ -83,6 +80,7 @@ struct WatchTournamentDetailView: View {
             .padding(.horizontal, 4)
         }
         .navigationTitle("Leaderboard")
+        .containerBackground(WatchIndividualPhase.background(game.sportType ?? .golf, isLive: isLive), for: .navigation)
         .userActivity("com.komodo.SportsCal.gameDetail") { activity in
             activity.title = game.strHomeTeam
             activity.isEligibleForHandoff = true

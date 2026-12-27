@@ -26,10 +26,14 @@ struct LiveNowView: View {
                     .listRowBackground(Color.clear)
                 }
 
+                // Double tap opens the top live game (favourites first).
+                let topID = viewModel.topLiveGame?.id
+
                 if !favLive.isEmpty {
                     Section("Favorites") {
                         ForEach(favLive, id: \.id) { game in
                             WatchGameRowRouter(game: game, teams: viewModel.teams, isFavorite: true)
+                                .handGestureShortcut(.primaryAction, isEnabled: game.id == topID)
                         }
                     }
                 }
@@ -38,6 +42,7 @@ struct LiveNowView: View {
                     Section("Live") {
                         ForEach(otherLive, id: \.id) { game in
                             WatchGameRowRouter(game: game, teams: viewModel.teams, isFavorite: false)
+                                .handGestureShortcut(.primaryAction, isEnabled: game.id == topID)
                         }
                     }
                 }

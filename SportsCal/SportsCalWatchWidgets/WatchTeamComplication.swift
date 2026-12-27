@@ -255,7 +255,7 @@ struct WatchTeamProvider: AppIntentTimelineProvider {
             game: picked?.game,
             phase: picked?.phase,
             teams: load.lookup.teams,
-            isPro: WatchProStatus.isPro,
+            isPro: WatchProStatus.isPro(),
             loadFailed: load.lookup.failed && picked == nil,
             relevance: TimelineEntryRelevance(score: relevance.score, duration: relevance.duration),
             focusNames: load.focusNames

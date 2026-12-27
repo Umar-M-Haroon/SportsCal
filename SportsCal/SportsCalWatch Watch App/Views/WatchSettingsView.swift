@@ -14,6 +14,8 @@ struct WatchSettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                WatchProSection()
+
                 Section("Sports") {
                     ForEach(SportType.allCases, id: \.self) { sport in
                         Toggle(isOn: Binding(

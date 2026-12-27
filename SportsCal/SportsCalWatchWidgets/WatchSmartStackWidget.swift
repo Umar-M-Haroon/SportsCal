@@ -95,7 +95,7 @@ struct WatchSmartStackProvider: RelevanceEntriesProvider {
         let focus = Set([game?.strHomeTeam, game?.strAwayTeam].compactMap { $0 }
             .filter { WatchComplicationData.isFavorite($0, in: favorites) }
             .map { $0.lowercased() })
-        return WatchSmartStackEntry(game: game, teams: lookup.teams, isPro: WatchProStatus.isPro, focusNames: focus)
+        return WatchSmartStackEntry(game: game, teams: lookup.teams, isPro: WatchProStatus.isPro(), focusNames: focus)
     }
 
     func placeholder(context: Context) -> WatchSmartStackEntry {

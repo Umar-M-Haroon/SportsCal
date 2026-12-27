@@ -1924,7 +1924,7 @@ private struct StandByTeamView: View {
 }
 
 /// CarPlay and the Watch Smart Stack: glanceable at arm's length. Team sports get
-/// two rows (colour bar, logo, code, score) over the clock; races their top two
+/// the clock over two rows (colour bar, logo, code, score); races their top two
 /// (plus your golfer); tennis both players' sets.
 private struct SmallActivityView: View {
     let attributes: LiveSportActivityAttributes
@@ -1961,27 +1961,7 @@ private struct SmallActivityView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                let sides = activitySides(attributes, state)
-                let isFinal = variantFor(progress: state.progress, status: state.status) == .final
-                VStack(spacing: 4) {
-                    SmallTeamRow(side: sides.first, isFinal: isFinal)
-                    SmallTeamRow(side: sides.second, isFinal: isFinal)
-                    HStack(spacing: 6) {
-                        progressLabel(for: state, sport: attributes.sportType)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        Spacer(minLength: 4)
-                        if let percent = state.situation?.homeWinPct, !isFinal {
-                            let leader = percent >= 50 ? (sides.first.side == .home ? sides.first : sides.second)
-                                                       : (sides.first.side == .away ? sides.first : sides.second)
-                            Text("\(leader.short) \(max(percent, 100 - percent))%")
-                                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(WidgetTokens.inkSoft)
-                        }
-                    }
-                }
-                .background { TeamColorWash(first: sides.first, second: sides.second, vertical: true).padding(-12) }
+                SmallTeamActivityView(attributes: attributes, state: state)
             }
         }
         .padding(12)
@@ -1989,22 +1969,151 @@ private struct SmallActivityView: View {
     }
 }
 
+/// The team-sport card in the watch Smart Stack (and CarPlay): built to be read in a
+/// glance. A status line on top (live clock with a red dot, HALF, or a FINAL pill),
+/// then both teams with big scores in their colours.
+///
+/// A finished game reads as finished at once: the team wash gives way to neutral
+/// grey, the loser dims, the winner gets a check and the status says FINAL. (The
+/// activity itself also drops to relevance 0 when it ends, so a live game takes the
+/// top of the stack; this view only has to make the difference obvious.)
+private struct SmallTeamActivityView: View {
+    let attributes: LiveSportActivityAttributes
+    let state: LiveSportActivityAttributes.ContentState
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    var body: some View {
+        let sides = activitySides(attributes, state)
+        let variant = variantFor(progress: state.progress, status: state.status)
+        let isFinal = variant == .final
+        let possession = isFinal ? nil : smallPossession
+        VStack(spacing: 3) {
+            HStack(spacing: 6) {
+                progressLabel(for: state, sport: attributes.sportType)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 4)
+                if !isFinal { SmallSituationAccessory(state: state, sides: sides) }
+            }
+            SmallTeamRow(side: sides.first, isFinal: isFinal, hasPossession: possession == sides.first.side)
+            SmallTeamRow(side: sides.second, isFinal: isFinal, hasPossession: possession == sides.second.side)
+        }
+        .background {
+            Group {
+                if isFinal {
+                    // Neutral: a finished game shouldn't glow in team colours like a live one.
+                    Color.white.opacity(isLuminanceReduced ? 0 : 0.06)
+                } else if !isLuminanceReduced {
+                    TeamColorWash(first: sides.first, second: sides.second, vertical: true)
+                }
+            }
+            .padding(-12)
+        }
+    }
+
+    /// The side with the ball (football) or at bat (baseball, from "Top"/"Bot").
+    private var smallPossession: GameSituation.Side? {
+        if let possession = state.situation?.possession { return possession }
+        guard let inning = compactInning(state.progress) else { return nil }
+        if inning.hasPrefix("▲") { return .away }
+        if inning.hasPrefix("▼") { return .home }
+        return nil
+    }
+}
+
+/// The status line's right side while live: bases and outs (baseball), down and
+/// distance (football), the power play (hockey), else the leader's win chance.
+private struct SmallSituationAccessory: View {
+    let state: LiveSportActivityAttributes.ContentState
+    let sides: (first: ActivitySide, second: ActivitySide)
+
+    var body: some View {
+        if let situation = state.situation {
+            if situation.outs != nil || situation.bases != nil {
+                HStack(spacing: 4) {
+                    SmallBasesGlyph(situation: situation)
+                    if let outs = situation.outs {
+                        Text("\(outs) out")
+                            .font(.system(.caption2, design: .rounded).weight(.semibold))
+                            .foregroundStyle(WidgetTokens.inkSoft)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(situation.outs ?? 0) out, \(situation.onFirst || situation.onSecond || situation.onThird ? "runners on" : "bases empty")")
+            } else if let downDistance = situation.downDistance {
+                Text(shortDownDistance(downDistance))
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .foregroundStyle(situation.redZone == true ? WidgetTokens.live : WidgetTokens.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            } else if let side = situation.powerPlay {
+                Text("PP \(side == sides.first.side ? sides.first.short : sides.second.short)")
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .foregroundStyle(WidgetTokens.clutch)
+            } else if let percent = situation.homeWinPct {
+                let leader = percent >= 50 ? (sides.first.side == .home ? sides.first : sides.second)
+                                           : (sides.first.side == .away ? sides.first : sides.second)
+                Text("\(leader.short) \(max(percent, 100 - percent))%")
+                    .font(.system(.caption2, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(WidgetTokens.inkSoft)
+            }
+        }
+    }
+
+    /// "3rd & 4 at KC 12" → "3rd & 4": the wrist has room for the down only.
+    private func shortDownDistance(_ text: String) -> String {
+        text.components(separatedBy: " at ").first ?? text
+    }
+}
+
+/// Three tiny bases, runners filled.
+private struct SmallBasesGlyph: View {
+    let situation: LiveActivitySituation
+
+    var body: some View {
+        ZStack {
+            base(situation.onSecond).offset(y: -3.5)
+            base(situation.onThird).offset(x: -4.5, y: 1)
+            base(situation.onFirst).offset(x: 4.5, y: 1)
+        }
+        .frame(width: 16, height: 12)
+    }
+
+    private func base(_ occupied: Bool) -> some View {
+        Rectangle()
+            .fill(occupied ? WidgetTokens.ink : Color.clear)
+            .overlay(Rectangle().stroke(WidgetTokens.inkSoft, lineWidth: 0.8))
+            .frame(width: 5, height: 5)
+            .rotationEffect(.degrees(45))
+    }
+}
+
 /// One side on the small card: colour bar, logo, code, then the score on the right.
 private struct SmallTeamRow: View {
     let side: ActivitySide
     let isFinal: Bool
+    var hasPossession = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let faded = isFinal && side.score < side.opponentScore
+        let trails = side.score < side.opponentScore
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 1.5)
-                .fill(activityTeamColor(side.colorHex, on: scheme) ?? WidgetTokens.inkFaint)
+                .fill(isFinal && faded ? WidgetTokens.inkFaint
+                      : (activityTeamColor(side.colorHex, on: scheme) ?? WidgetTokens.inkFaint))
                 .frame(width: 3, height: 20)
-            badgeImage(for: side.name, code: side.short, size: 22)
+            badgeImage(for: side.name, code: side.short, size: 20)
             Text(side.short)
                 .font(.system(.headline, design: .rounded).weight(.heavy))
                 .lineLimit(1)
+            if hasPossession {
+                Circle()
+                    .fill(WidgetTokens.ink)
+                    .frame(width: 4, height: 4)
+                    .accessibilityLabel("Has possession")
+            }
             if side.redCards > 0 { SoccerRedCardMark(count: side.redCards) }
             Spacer(minLength: 4)
             if isFinal, side.isWinning {
@@ -2013,14 +2122,16 @@ private struct SmallTeamRow: View {
                     .foregroundStyle(activityTeamColor(side.colorHex, on: scheme) ?? WidgetTokens.ink)
             }
             Text("\(side.score)")
-                .font(.system(.title3, design: .rounded).weight(side.isWinning ? .heavy : .semibold))
+                .font(.system(size: 24, weight: side.isWinning ? .heavy : .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(side.isWinning || side.score == side.opponentScore ? WidgetTokens.ink : WidgetTokens.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(trails ? WidgetTokens.inkSoft : WidgetTokens.ink)
         }
         .foregroundStyle(WidgetTokens.ink)
-        .opacity(faded ? 0.55 : 1)
+        .opacity(faded ? 0.5 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(side.spoken)
+        .accessibilityLabel(isFinal && side.isWinning ? String(localized: "\(side.spoken), won") : side.spoken)
     }
 }
 
@@ -2717,5 +2828,41 @@ private func momentumStandByPreview(_ attributes: LiveSportActivityAttributes, _
         .environment(\.isLuminanceReduced, true)
         .colorMultiply(.red)
 }
+
+// MARK: - Watch Smart Stack (small family)
+//
+// Xcode can't select the `.small` family in an activity preview, so these draw the
+// small card directly at roughly the Smart Stack's size on black.
+
+private struct SmartStackPreview: View {
+    let attributes: LiveSportActivityAttributes
+    let state: LiveSportActivityAttributes.ContentState
+    var alwaysOn = false
+
+    var body: some View {
+        SmallActivityView(attributes: attributes, state: state)
+            .frame(width: 184, height: 86)
+            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .environment(\.colorScheme, .dark)
+            .environment(\.isLuminanceReduced, alwaysOn)
+            .padding()
+            .background(.black)
+    }
+}
+
+#Preview("Smart Stack · NBA live") { SmartStackPreview(attributes: galleryNBA, state: galleryNBAState) }
+#Preview("Smart Stack · NBA final") { SmartStackPreview(attributes: galleryNBA, state: galleryNBAFinal) }
+#Preview("Smart Stack · NFL red zone") { SmartStackPreview(attributes: galleryNFL, state: galleryNFLState) }
+#Preview("Smart Stack · NFL final") {
+    SmartStackPreview(attributes: galleryNFL, state: LiveSportActivityAttributes.ContentState(homeScore: 27, awayScore: 24, status: "post", progress: "Final/OT"))
+}
+#Preview("Smart Stack · MLB bases") { SmartStackPreview(attributes: galleryMLB, state: galleryMLBState) }
+#Preview("Smart Stack · NHL tied") { SmartStackPreview(attributes: galleryNHL, state: galleryNHLTied) }
+#Preview("Smart Stack · Soccer") { SmartStackPreview(attributes: previewSoccerAttributes, state: previewSoccerState) }
+#Preview("Smart Stack · Soccer HT") { SmartStackPreview(attributes: previewSoccerAttributes, state: gallerySoccerHT) }
+#Preview("Smart Stack · Always On") { SmartStackPreview(attributes: galleryNBA, state: galleryNBAState, alwaysOn: true) }
+#Preview("Smart Stack · Tennis") { SmartStackPreview(attributes: galleryTennis, state: galleryTennisState) }
+#Preview("Smart Stack · F1") { SmartStackPreview(attributes: galleryF1, state: galleryF1State) }
 
 #endif

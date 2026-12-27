@@ -197,9 +197,9 @@ struct WatchComplicationLogicTests {
 
     @Test func proStatusReadsTheSyncedKey() {
         let defaults = UserDefaults.standard
-        let previous = defaults.object(forKey: WatchProStatus.key)
-        defer { defaults.set(previous, forKey: WatchProStatus.key) }
-        defaults.set(true, forKey: WatchProStatus.key)
-        #expect(WatchProStatus.isPro)
+        let previous = defaults.object(forKey: WatchProStatus.isProKey)
+        defer { defaults.set(previous, forKey: WatchProStatus.isProKey) }
+        defaults.set(true, forKey: WatchProStatus.isProKey)
+        #expect(WatchProStatus.isPro(in: defaults))
     }
 }
