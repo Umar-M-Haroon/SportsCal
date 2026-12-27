@@ -18,11 +18,12 @@ enum WatchGameLogic {
     /// Whether `game` is in progress: it has a status that isn't pre-game or final, and scores.
     static func isLive(_ game: Game) -> Bool {
         guard let status = game.strStatus?.lowercased() else { return false }
+        // ESPN finals are "post" (and `isCompleted`); TheSportsDB's are FT/AET/AOT/Final.
+        let notLive: Set<String> = ["ft", "aet", "aot", "pen", "final", "final/ot", "post", "pre",
+                                    "not started", "ns", "canc", "pst", "postponed", "cancelled"]
         return !status.isEmpty &&
-               status != "ft" &&
-               status != "aet" &&
-               status != "not started" &&
-               status != "ns" &&
+               !notLive.contains(status) &&
+               game.isCompleted != true &&
                game.intHomeScore != nil &&
                game.intAwayScore != nil
     }

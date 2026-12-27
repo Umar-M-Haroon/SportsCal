@@ -96,8 +96,6 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
             "watchAlerts.scoreAlertsEntitled": entitled,
             "watchAlerts.liveActivitiesAlertFavorites": entitled && autoFollow && activitiesOn,
             "watchAlerts.soccerGoalTeamIDs": soccerTeams,
-            // The watch mirrors it into its App Group for the complications.
-            "watch.isPro": SubscriptionManager.shared.isPro,
         ]
         #endif
     }

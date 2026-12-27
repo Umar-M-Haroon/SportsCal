@@ -82,8 +82,8 @@ enum WatchFeed {
         "favoritesOnlyGolf", "favoritesOnlyTennis", "favoritesOnlyRacing", "favoritesOnlyCricket",
         "coverageTennis", "coverageGolf", "cfbSelection",
         "Favorites", "FavoritePlayers", "hiddenCompetitions", "shouldShowWorldCup",
-        NetworkHandler.visibleMotorsportSeriesKey, WatchDataStore.isProKey,
-        AppAccentReader.effectiveHexKey,
+        NetworkHandler.visibleMotorsportSeriesKey,
+        // Not the Pro flag / accent: `WatchProStatus` writes those to the suite itself.
     ]
 
     /// Copies the watch app's preferences into the App Group (`WatchDataStore.sharedPreferences`),

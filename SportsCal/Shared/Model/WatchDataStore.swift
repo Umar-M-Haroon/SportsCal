@@ -31,9 +31,6 @@ nonisolated enum WatchDataStore {
     /// Kinds whose Smart Stack relevance is recomputed after a visible change.
     static let relevanceKinds = ["SportsCalWatchSmartStack", "SportsCalWatchTeamWidget"]
 
-    /// iPhone-synced Pro flag the watch app mirrors into `sharedPreferences`.
-    static let isProKey = "watch.isPro"
-
     /// What the watch app last fetched.
     struct Snapshot: Codable, Sendable {
         /// The watch's games: today ± a couple of days plus followed teams' next games.

@@ -158,3 +158,25 @@ struct WatchDataLayerTests {
         #expect(WatchTelemetry.complicationFamily(from: URL(string: "https://example.com")!) == nil)
     }
 }
+
+@MainActor
+struct WatchIsLiveTests {
+    private func game(status: String?, completed: Bool? = false) -> Game {
+        Game(idEvent: "1", idLeague: "4387", strHomeTeam: "Lakers", strAwayTeam: "Celtics",
+             intHomeScore: "100", intAwayScore: "98", strStatus: status, isCompleted: completed, isoDate: Date())
+    }
+
+    @Test func espnFinalsAreNotLive() {
+        #expect(!WatchGameLogic.isLive(game(status: "post")))
+        #expect(!WatchGameLogic.isLive(game(status: "pre")))
+        #expect(!WatchGameLogic.isLive(game(status: "in", completed: true)))
+        #expect(!WatchGameLogic.isLive(game(status: "Final")))
+        #expect(WatchGameLogic.isLive(game(status: "in")))
+        #expect(WatchGameLogic.isLive(game(status: "2H")))
+    }
+
+    @Test func finishedGamesDoNotKeepTheLiveRefreshCadence() {
+        let decision = WatchRefreshPolicy.next(now: Date(), games: [game(status: "post")], isFavorite: { _ in true })
+        #expect(decision.reason != .favoriteLive)
+    }
+}
