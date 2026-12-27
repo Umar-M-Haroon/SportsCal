@@ -20,6 +20,19 @@ import SportsCalModel
 nonisolated enum WatchDataStore {
     static let appGroup = "group.Komodo.SportsCal"
     static let fileName = "watch-snapshot.json"
+    /// `WidgetDataStore`'s file name: the same bytes are written there too, so code that
+    /// reads `WidgetDataStore.readSnapshot()` (shared with the iPhone widgets) finds the
+    /// watch's games. `WidgetSnapshot` decodes it, ignoring the extra keys.
+    static let widgetSnapshotFileName = "widget-snapshot.json"
+
+    /// Widget kinds the watch app reloads / re-ranks after a visible change. Strings so
+    /// this file doesn't depend on the complications' types.
+    static let complicationKinds = ["SportsCalWatchWidget", "SportsCalWatchSmartStack", "SportsCalWatchTeamWidget"]
+    /// Kinds whose Smart Stack relevance is recomputed after a visible change.
+    static let relevanceKinds = ["SportsCalWatchSmartStack", "SportsCalWatchTeamWidget"]
+
+    /// iPhone-synced Pro flag the watch app mirrors into `sharedPreferences`.
+    static let isProKey = "watch.isPro"
 
     /// What the watch app last fetched.
     struct Snapshot: Codable, Sendable {
@@ -78,6 +91,9 @@ nonisolated enum WatchDataStore {
         } catch {
             return false
         }
+        if let widgetURL = sharedContainerURL?.appendingPathComponent(widgetSnapshotFileName) {
+            try? data.write(to: widgetURL, options: .atomic)
+        }
         guard let previous else { return true }
         return previous.favorites.sorted() != snapshot.favorites.sorted()
             || displayChanged(old: previous.games, new: snapshot.games)
@@ -105,5 +121,29 @@ nonisolated enum WatchDataStore {
     /// Whether the two game lists differ in anything shown (order-insensitive).
     static func displayChanged(old: [Game], new: [Game]) -> Bool {
         old.map(displayLine).sorted() != new.map(displayLine).sorted()
+    }
+}
+
+/// The URL a watch complication opens the app with, so the app can count the tap
+/// (`complication_tapped`). Attach with `.widgetURL(WatchDeepLink.complication(family:))`;
+/// the app reads it in `onOpenURL`.
+nonisolated enum WatchDeepLink {
+    static let scheme = "scoreline-watch"
+
+    /// `family`: circular, rectangular, inline or corner (the server allow-lists these).
+    static func complication(family: String) -> URL {
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = "complication"
+        components.queryItems = [URLQueryItem(name: "family", value: family)]
+        return components.url!
+    }
+
+    /// The family a complication URL carries ("unknown" if none), or nil for other URLs.
+    static func complicationFamily(from url: URL) -> String? {
+        guard url.scheme == scheme, url.host == "complication" else { return nil }
+        let family = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "family" }?.value
+        return family ?? "unknown"
     }
 }

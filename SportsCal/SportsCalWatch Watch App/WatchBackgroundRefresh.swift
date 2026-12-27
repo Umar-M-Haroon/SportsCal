@@ -81,7 +81,9 @@ enum WatchFeed {
         "favoritesOnlyNBA", "favoritesOnlySoccer", "favoritesOnlyNHL", "favoritesOnlyMLB", "favoritesOnlyNFL",
         "favoritesOnlyGolf", "favoritesOnlyTennis", "favoritesOnlyRacing", "favoritesOnlyCricket",
         "coverageTennis", "coverageGolf", "cfbSelection",
-        "Favorites", "hiddenCompetitions", NetworkHandler.visibleMotorsportSeriesKey,
+        "Favorites", "FavoritePlayers", "hiddenCompetitions", "shouldShowWorldCup",
+        NetworkHandler.visibleMotorsportSeriesKey, WatchDataStore.isProKey,
+        AppAccentReader.effectiveHexKey,
     ]
 
     /// Copies the watch app's preferences into the App Group (`WatchDataStore.sharedPreferences`),

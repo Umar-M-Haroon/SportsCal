@@ -2092,6 +2092,9 @@ private func registerAPIRoutes(on routes: RoutesBuilder, app: Application) {
                 leaderboardEntries: strippedLeaderboard.map(Array.init),
                 sessions: game.sessions,
                 venueName: game.venueName,
+                // Team colours: two short hex strings the watch complications tint with.
+                homeTeamColor: game.homeTeamColor,
+                awayTeamColor: game.awayTeamColor,
                 homeRecord: game.homeRecord,
                 awayRecord: game.awayRecord,
                 circuitInfo: game.circuitInfo,

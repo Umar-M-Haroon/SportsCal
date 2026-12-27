@@ -315,8 +315,20 @@ final class WatchViewModel {
             favorites: favoriteTeams.sorted(), nextRefresh: nextRefresh
         )
         if WatchDataStore.write(snapshot) {
-            WidgetCenter.shared.reloadAllTimelines()
+            Self.complicationsDataChanged()
         }
+    }
+
+    /// Tells WidgetKit the shared data changed: re-rank Smart Stack relevance and
+    /// recommendations, then reload timelines. Only after a visible change (budget).
+    /// (`invalidateRelevance` is watchOS 11+, below the 26.2 deployment target.)
+    static func complicationsDataChanged() {
+        let center = WidgetCenter.shared
+        center.invalidateConfigurationRecommendations()
+        for kind in WatchDataStore.relevanceKinds {
+            center.invalidateRelevance(ofKind: kind)
+        }
+        center.reloadAllTimelines()
     }
 
     /// The cache from before the shared store (3.8 and earlier), read once after updating.

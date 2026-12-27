@@ -46,22 +46,13 @@ enum WatchTelemetry {
 
     // MARK: - Complication deep link
 
-    /// The URL a complication opens the app with (`widgetURL`), so the tap is countable.
-    /// `family` is the `WidgetFamily` short name: circular, rectangular, inline, corner.
+    /// See `WatchDeepLink` (shared with the complications, which attach it as `widgetURL`).
     static func complicationURL(family: String) -> URL {
-        var components = URLComponents()
-        components.scheme = "scoreline-watch"
-        components.host = "complication"
-        components.queryItems = [URLQueryItem(name: "family", value: family)]
-        return components.url!
+        WatchDeepLink.complication(family: family)
     }
 
-    /// The family a complication URL carries, or nil if `url` isn't one.
     static func complicationFamily(from url: URL) -> String? {
-        guard url.scheme == "scoreline-watch", url.host == "complication" else { return nil }
-        let family = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first { $0.name == "family" }?.value
-        return family ?? "unknown"
+        WatchDeepLink.complicationFamily(from: url)
     }
 
     // MARK: - Delivery

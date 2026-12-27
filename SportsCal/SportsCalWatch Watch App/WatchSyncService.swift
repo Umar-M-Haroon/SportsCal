@@ -106,6 +106,7 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         if let v = context[PhoneAlertCoverage.entitledKey] as? Bool { defaults.set(v, forKey: PhoneAlertCoverage.entitledKey) }
         if let v = context[PhoneAlertCoverage.liveActivitiesKey] as? Bool { defaults.set(v, forKey: PhoneAlertCoverage.liveActivitiesKey) }
         if let v = context[PhoneAlertCoverage.soccerTeamsKey] as? [String] { defaults.set(v, forKey: PhoneAlertCoverage.soccerTeamsKey) }
+        if let v = context[WatchDataStore.isProKey] as? Bool { defaults.set(v, forKey: WatchDataStore.isProKey) }
 
         // Favorites
         if let favorites = context["favorites"] as? [String] {
