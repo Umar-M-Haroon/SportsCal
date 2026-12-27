@@ -10,6 +10,7 @@
 #if os(iOS)
 import Foundation
 import WatchConnectivity
+import Observation
 import SportsCalModel
 import ActivityKit
 
@@ -24,6 +25,56 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+        observeProStatus()
+    }
+
+    // MARK: - Pro on the watch
+
+    /// Context key the watch reads into `WatchProStatus`.
+    static let watchProKey = "watch.isPro"
+    /// Set when the watch asked for the paywall; the next foreground presents it.
+    static let pendingPaywallKey = "watch.pendingPaywallRequest"
+
+    /// Re-sends the context whenever Pro flips (purchase, restore, lapse), so the
+    /// watch's layouts and accent follow without waiting for a preference change.
+    private func observeProStatus() {
+        #if !WIDGET_EXTENSION
+        withObservationTracking {
+            _ = SubscriptionManager.shared.isPro
+        } onChange: {
+            // A singleton: reach it again rather than capture self across threads.
+            DispatchQueue.main.async {
+                PhoneWatchSyncService.shared.syncAllPreferences()
+                PhoneWatchSyncService.shared.observeProStatus()
+            }
+        }
+        #endif
+    }
+
+    /// The app's Pro entitlement. This file also compiles into the widget extension,
+    /// which has no SubscriptionManager (and never syncs the watch).
+    private static var phoneIsPro: Bool {
+        #if WIDGET_EXTENSION
+        return false
+        #else
+        return SubscriptionManager.shared.isPro
+        #endif
+    }
+
+    /// Whether the watch asked for the paywall since the last check; clears the request.
+    /// Pro users never see it.
+    func takePendingPaywallRequest() -> Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: Self.pendingPaywallKey) else { return false }
+        defaults.removeObject(forKey: Self.pendingPaywallKey)
+        return !Self.phoneIsPro
+    }
+
+    private func handleWatchPaywallRequest() {
+        UserDefaults.standard.set(true, forKey: Self.pendingPaywallKey)
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .watchRequestedPaywall, object: nil)
+        }
     }
 
     // MARK: - Send Preferences to Watch
@@ -63,6 +114,9 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
             "hiddenCompetitions": hidden,
             // Effective Themes accent (0xRRGGBB, already Pro-gated); -1 = default.
             AppAccentReader.effectiveHexKey: AppAccentReader.effectiveHex(in: defaults) ?? -1,
+            // Pro status for the watch's Pro extras (live layouts, accent). Key shared
+            // with the watch's `WatchProStatus.isProKey`.
+            Self.watchProKey: Self.phoneIsPro,
         ]
 
         let full = context
@@ -161,6 +215,11 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
             return
         }
 
+        if action == "requestPaywall" {
+            handleWatchPaywallRequest()
+            return
+        }
+
         if action == "updateFavorites", let favorites = message["favorites"] as? [String] {
             let defaults = UserDefaults(suiteName: "group.Komodo.SportsCal")
             defaults?.set(favorites, forKey: "Favorites")
@@ -169,5 +228,17 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
             }
         }
     }
+
+    // Queued requests from the watch (sent while the phone app wasn't reachable).
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        if userInfo["action"] as? String == "requestPaywall" {
+            handleWatchPaywallRequest()
+        }
+    }
+}
+
+extension Notification.Name {
+    /// The watch's "Get Pro on iPhone" row: ContentView presents the paywall.
+    static let watchRequestedPaywall = Notification.Name("watchRequestedPaywall")
 }
 #endif

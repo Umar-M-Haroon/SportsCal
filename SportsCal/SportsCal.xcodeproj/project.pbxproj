@@ -115,7 +115,6 @@
 		1D73C02F2F8B8AD000C98966 /* StandingsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D73C02D2F8B8AD000C98966 /* StandingsWidget.swift */; };
 		1D73C0792F93498300C98966 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 1D73C0782F93498300C98966 /* SnapshotTesting */; };
 		1D73C07D2F93499F00C98966 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 1D73C07C2F93499F00C98966 /* SnapshotTesting */; };
-		1D73C0812F9349BA00C98966 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 1D73C0802F9349BA00C98966 /* SnapshotTesting */; };
 		1D73C0CD2F934A1100C98966 /* SnapshotFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D73C0CC2F934A1100C98966 /* SnapshotFixtures.swift */; };
 		1D73C0CF2F934A2200C98966 /* SnapshotHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D73C0CE2F934A2200C98966 /* SnapshotHelpers.swift */; };
 		1D73C0D12F934A4300C98966 /* RowViewSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D73C0D02F934A4300C98966 /* RowViewSnapshotTests.swift */; };
@@ -784,6 +783,23 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		1DC0FFEE2F70000100A1B2C3 /* Exceptions for "SportsCalWatch Watch App" folder in "SportsCalWatchWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WatchComplicationLogic.swift,
+				WatchDeepLink.swift,
+				WatchProStatus.swift,
+			);
+			target = 1D7F46462F45004C00F44569 /* SportsCalWatchWidgetsExtension */;
+		};
+		1DC0FFEE2F70000200A1B2C3 /* Exceptions for "SportsCalWatchWidgets" folder in "SportsCalWatch Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ComplicationGameModel.swift,
+				ComplicationViews.swift,
+			);
+			target = 1D7F45F22F44FFE600F44569 /* SportsCalWatch Watch App */;
+		};
 		1D7F46592F45004E00F44569 /* Exceptions for "SportsCalWatchWidgets" folder in "SportsCalWatchWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -797,6 +813,7 @@
 		1D7F45F42F44FFE600F44569 /* SportsCalWatch Watch App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				1DC0FFEE2F70000100A1B2C3 /* Exceptions for "SportsCalWatch Watch App" folder in "SportsCalWatchWidgetsExtension" target */,
 			);
 			explicitFileTypes = {
 			};
@@ -831,6 +848,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				1D7F46592F45004E00F44569 /* Exceptions for "SportsCalWatchWidgets" folder in "SportsCalWatchWidgetsExtension" target */,
+				1DC0FFEE2F70000200A1B2C3 /* Exceptions for "SportsCalWatchWidgets" folder in "SportsCalWatch Watch App" target */,
 			);
 			explicitFileTypes = {
 			};
@@ -873,7 +891,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1D73C0812F9349BA00C98966 /* SnapshotTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1562,7 +1579,6 @@
 			);
 			name = "SportsCalWatch Watch AppTests";
 			packageProductDependencies = (
-				1D73C0802F9349BA00C98966 /* SnapshotTesting */,
 			);
 			productName = "SportsCalWatch Watch AppTests";
 			productReference = 1D7F45FF2F44FFE800F44569 /* SportsCalWatch Watch AppTests.xctest */;
@@ -3184,11 +3200,6 @@
 			productName = SnapshotTesting;
 		};
 		1D73C07C2F93499F00C98966 /* SnapshotTesting */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1D73C0752F93497700C98966 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
-			productName = SnapshotTesting;
-		};
-		1D73C0802F9349BA00C98966 /* SnapshotTesting */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1D73C0752F93497700C98966 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
 			productName = SnapshotTesting;

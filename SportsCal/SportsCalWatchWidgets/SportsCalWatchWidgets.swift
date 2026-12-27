@@ -13,28 +13,34 @@ import SportsCalModel
 
 // MARK: - Watch Entry View Router
 
+/// Renders the schedule complication through the shared complication layouts. The
+/// entry holds up to six of the day's games; the face has room for one, so it shows
+/// the most interesting: a followed team's live game, any live game, a followed team's
+/// next game, then the next game.
 struct WatchWidgetEntryView: View {
     var entry: Provider.Entry
-    @Environment(\.widgetFamily) var family
 
-    @ViewBuilder
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            SportsWidgetCircularView(entry: entry)
-                .containerBackground(for: .widget) { Color.clear }
-        case .accessoryRectangular:
-            SportsWidgetRectangularView(entry: entry)
-                .containerBackground(for: .widget) { Color.clear }
-        case .accessoryInline:
-            SportsWidgetInlineView(entry: entry)
-                .containerBackground(for: .widget) { Color.clear }
-        case .accessoryCorner:
-            SportsWidgetCornerView(entry: entry)
-                .containerBackground(for: .widget) { Color.clear }
-        default:
-            SportsWidgetCircularView(entry: entry)
-                .containerBackground(for: .widget) { Color.clear }
+        ComplicationGameView(
+            model: Self.featured(in: entry),
+            empty: ComplicationEmptyState(symbol: "sportscourt", title: String(localized: "No games today"),
+                                          detail: String(localized: "Upcoming games show here"))
+        )
+    }
+
+    static func featured(in entry: Provider.Entry) -> ComplicationGameModel? {
+        guard let games = entry.game, !games.isEmpty else { return nil }
+        let favorites = WatchComplicationData.favorites()
+        let phased = games.map { (game: $0, phase: WatchComplicationLogic.phase(of: $0, at: entry.date)) }
+        let isFavorite: (Game) -> Bool = { WatchComplicationData.isFavorite($0, in: favorites) }
+        let pick = phased.first { $0.phase.isInProgress && isFavorite($0.game) }
+            ?? phased.first { $0.phase.isInProgress }
+            ?? phased.first { $0.phase == .upcoming && isFavorite($0.game) }
+            ?? phased.first { $0.phase == .upcoming }
+            ?? phased.last
+        guard let pick else { return nil }
+        return ComplicationGameModel(game: pick.game, teams: entry.teams, phase: pick.phase, now: entry.date) { name in
+            WatchComplicationData.isFavorite(name, in: favorites)
         }
     }
 }
@@ -52,8 +58,8 @@ struct SportsCalWatchWidget: Widget {
         ) { entry in
             WatchWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Sports Widget")
-        .description("Show upcoming games for a sport")
+        .configurationDisplayName("Games")
+        .description("Today's games for a sport, live scores included")
         .supportedFamilies([
             .accessoryCircular,
             .accessoryRectangular,

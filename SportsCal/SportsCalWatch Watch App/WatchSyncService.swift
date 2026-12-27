@@ -38,6 +38,24 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         )
     }
 
+    /// Asks the iPhone to show the Pro paywall the next time Scoreline is opened there.
+    /// Sent live when the phone is reachable, else queued (`transferUserInfo`) so it
+    /// lands whenever the phone app next runs. No purchase happens on the watch.
+    func requestPaywallOnPhone() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let payload: [String: Any] = ["action": Self.requestPaywallAction]
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(payload, replyHandler: nil) { _ in
+                WCSession.default.transferUserInfo(payload)
+            }
+        } else {
+            WCSession.default.transferUserInfo(payload)
+        }
+    }
+
+    /// Message action the phone handles in `PhoneWatchSyncService`.
+    static let requestPaywallAction = "requestPaywall"
+
     // MARK: - WCSessionDelegate
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -124,6 +142,13 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
             } else {
                 defaults.removeObject(forKey: AppAccentReader.effectiveHexKey)
             }
+        }
+
+        // Pro status, with the accent kept alongside it for the complications. Older
+        // phone builds don't send `watch.isPro`; leave the stored value alone then.
+        if let isPro = context[WatchProStatus.isProKey] as? Bool {
+            let hex = (context[AppAccentReader.effectiveHexKey] as? Int).flatMap { $0 >= 0 ? $0 : nil }
+            WatchProStatus.store(isPro: isPro, accentHex: hex)
         }
 
         DispatchQueue.main.async { [weak self] in

@@ -5,7 +5,9 @@
 //  Snapshot tests for the watchOS app rows and detail views.
 //
 
-#if canImport(SnapshotTesting) && os(watchOS)
+// Off until swift-snapshot-testing compiles for watchOS again (1.19 uses Testing image
+// attachments, unavailable there); the package is unlinked from this target meanwhile.
+#if canImport(SnapshotTesting) && os(watchOS) && WATCH_SNAPSHOT_TESTING
 import XCTest
 import SwiftUI
 import SnapshotTesting
