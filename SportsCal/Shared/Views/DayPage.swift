@@ -1579,9 +1579,15 @@ struct DayPage: View {
                     }
                 }
             }
+            // The card's padding lives here, inside the button, and the shape goes on
+            // the label: a plain-style button only hit-tests what its label draws, so
+            // a click on a card's open space (or its outer margin) did nothing.
+            .padding(.horizontal, BoardCardMetrics.contentPadding.width)
+            .padding(.vertical, BoardCardMetrics.contentPadding.height)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contentShape(Rectangle())
         .macBoardAffordances(game: game)
     }
 

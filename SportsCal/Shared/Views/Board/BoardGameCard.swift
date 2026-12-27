@@ -11,6 +11,13 @@ extension EnvironmentValues {
     @Entry var boardSelectedGameID: String?
 }
 
+/// Inset of a board card's content. Applied by the content (the board row's button
+/// label) rather than by `BoardGameCard`, so the card's margin is part of what you
+/// can click.
+enum BoardCardMetrics {
+    static let contentPadding = CGSize(width: 12, height: 8)
+}
+
 struct BoardGameCard<Content: View>: View {
     var gameID: String? = nil
     let isFavorite: Bool
@@ -23,8 +30,6 @@ struct BoardGameCard<Content: View>: View {
 
     var body: some View {
         content()
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
             .background(.background, in: RoundedRectangle(cornerRadius: 10))
             // Selection only: live games already show a red clock and favorites a
             // star, so neither draws a border that reads as a selection.
