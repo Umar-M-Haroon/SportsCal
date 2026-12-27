@@ -121,26 +121,3 @@ nonisolated enum WatchDataStore {
     }
 }
 
-/// The URL a watch complication opens the app with, so the app can count the tap
-/// (`complication_tapped`). Attach with `.widgetURL(WatchDeepLink.complication(family:))`;
-/// the app reads it in `onOpenURL`.
-nonisolated enum WatchDeepLink {
-    static let scheme = "scoreline-watch"
-
-    /// `family`: circular, rectangular, inline or corner (the server allow-lists these).
-    static func complication(family: String) -> URL {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = "complication"
-        components.queryItems = [URLQueryItem(name: "family", value: family)]
-        return components.url!
-    }
-
-    /// The family a complication URL carries ("unknown" if none), or nil for other URLs.
-    static func complicationFamily(from url: URL) -> String? {
-        guard url.scheme == scheme, url.host == "complication" else { return nil }
-        let family = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.first { $0.name == "family" }?.value
-        return family ?? "unknown"
-    }
-}

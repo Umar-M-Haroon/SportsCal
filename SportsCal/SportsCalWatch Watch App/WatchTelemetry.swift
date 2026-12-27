@@ -12,7 +12,7 @@
 //  - `app_active`: once per UTC day, on opening the app (never from a background refresh).
 //  - `watch_opened`: each time the app comes to the foreground.
 //  - `watch_game_opened` (`sport`): a game's detail screen.
-//  - `complication_tapped` (`family`): the app opened from a complication.
+//  - `complication_tapped` (`family`): the app opened from a complication's game link.
 //  - `watch_score_alert` (`sport`): a background score alert posted.
 //  No team, league or game identifiers are sent.
 //
@@ -46,13 +46,15 @@ enum WatchTelemetry {
 
     // MARK: - Complication deep link
 
-    /// See `WatchDeepLink` (shared with the complications, which attach it as `widgetURL`).
-    static func complicationURL(family: String) -> URL {
-        WatchDeepLink.complication(family: family)
-    }
-
+    /// The family to report if `url` is a complication / Smart Stack tap, else nil.
+    /// On the watch, only the complications open game links (`WatchDeepLink`,
+    /// `scoreline://game/<id>?…`); a `family=` query item, if a widget adds one, is the
+    /// family (circular, rectangular, inline, corner), otherwise "unknown".
     static func complicationFamily(from url: URL) -> String? {
-        WatchDeepLink.complicationFamily(from: url)
+        guard WatchDeepLink.target(from: url) != nil else { return nil }
+        let family = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "family" }?.value
+        return family ?? "unknown"
     }
 
     // MARK: - Delivery

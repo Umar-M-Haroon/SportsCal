@@ -152,9 +152,12 @@ struct WatchDataLayerTests {
 
     // MARK: - Telemetry deep link
 
-    @Test func complicationURLRoundTrips() {
-        let url = WatchTelemetry.complicationURL(family: "corner")
-        #expect(WatchTelemetry.complicationFamily(from: url) == "corner")
+    @Test func complicationGameLinksCountAsTaps() throws {
+        let link = try #require(WatchDeepLink.url(for: game("42", start: now)))
+        #expect(WatchTelemetry.complicationFamily(from: link) == "unknown")
+        var components = try #require(URLComponents(url: link, resolvingAgainstBaseURL: false))
+        components.queryItems = (components.queryItems ?? []) + [URLQueryItem(name: "family", value: "corner")]
+        #expect(WatchTelemetry.complicationFamily(from: try #require(components.url)) == "corner")
         #expect(WatchTelemetry.complicationFamily(from: URL(string: "https://example.com")!) == nil)
     }
 }

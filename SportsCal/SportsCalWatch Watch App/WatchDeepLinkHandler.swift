@@ -19,6 +19,7 @@ private struct WatchDeepLinkHandler: ViewModifier {
         content
             .onOpenURL { url in
                 guard let target = WatchDeepLink.target(from: url) else { return }
+                WatchTelemetry.complicationFamily(from: url).map(WatchTelemetry.complicationTapped)
                 pending = target
                 resolve()
             }

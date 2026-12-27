@@ -34,11 +34,6 @@ struct SportsCalWatchApp: App {
             WatchContentView()
                 .environment(viewModel)
                 .tint(accentHex >= 0 ? Color(accentHex: accentHex) : nil)
-                .onOpenURL { url in
-                    if let family = WatchTelemetry.complicationFamily(from: url) {
-                        WatchTelemetry.complicationTapped(family: family)
-                    }
-                }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
