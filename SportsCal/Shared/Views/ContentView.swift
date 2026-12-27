@@ -74,6 +74,46 @@ private struct RatingPromptTriggers: ViewModifier {
     }
 }
 
+#if os(macOS)
+/// The Mac's stand-in for "returned to the foreground". A Mac app keeps running with
+/// its scene `.active` when the user switches away, closes and reopens the window, or
+/// the Mac sleeps, so the `scenePhase` hooks never refresh anything there (3.9: scores
+/// stayed stale until relaunch). This refreshes on activation and wake, drops the
+/// socket on sleep (it dies silently and took up to 75s to notice), and checks every
+/// five minutes while a window is on screen, so games that start later still connect.
+private struct MacForegroundRefresh: ViewModifier {
+    let viewModel: GameViewModel
+
+    private static let tick = Timer.publish(every: 5 * 60, on: .main, in: .common).autoconnect()
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                resume()
+            }
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)) { _ in
+                viewModel.suspendWebSocketForBackground()
+            }
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
+                resume()
+            }
+            .onReceive(Self.tick) { _ in
+                guard NSApp.isActive || NSApp.windows.contains(where: {
+                    $0.isVisible && $0.occlusionState.contains(.visible)
+                }) else { return }
+                resume()
+            }
+    }
+
+    /// Same as the iOS foreground path: throttled (a live-only refresh inside two
+    /// minutes of the last full fetch), never shows the loading state over data.
+    private func resume() {
+        viewModel.refreshOnForegroundIfNeeded()
+        viewModel.ensureWebSocketConnected()
+    }
+}
+#endif
+
 /// Runs `action` when the last sheet closes (iOS; a separate modifier keeps
 /// ContentView's body within the type checker's budget).
 private struct OnSheetsCleared: ViewModifier {
@@ -508,6 +548,9 @@ struct ContentView: View {
                 MonetizationTelemetry.firstLiveActivity(source: "follow")
                 ProUsageLedger.observeForeground()
             }
+            #if os(macOS)
+            .modifier(MacForegroundRefresh(viewModel: viewModel))
+            #endif
             .modifier(RatingPromptTriggers(moment: requestReviewAfterMoment, appBecameActive: {
                 RatingsManager.shared.noteActiveDay()
                 requestReviewIfEligible()
