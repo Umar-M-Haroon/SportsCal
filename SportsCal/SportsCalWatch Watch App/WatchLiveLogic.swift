@@ -70,6 +70,20 @@ enum WatchProGate {
     static func showsUpsell(isPro: Bool) -> Bool { !isPro }
 }
 
+// MARK: - Phase
+
+enum WatchLivePhase {
+    /// Live for the game screen: `WatchGameLogic.isLive`, minus finished games that
+    /// still carry a non-final status code (ESPN's "post", "Final/OT").
+    static func isLive(_ game: Game) -> Bool {
+        guard WatchGameLogic.isLive(game), game.isCompleted != true else { return false }
+        let status = (game.strStatus ?? "").lowercased()
+        let progress = (game.strProgress ?? "").lowercased()
+        if ["post", "final", "match finished", "aot", "ap", "pen"].contains(status) { return false }
+        return !(progress.hasPrefix("final") && !progress.hasPrefix("final lap"))
+    }
+}
+
 // MARK: - Play feed
 
 /// One row in the wrist play feed.

@@ -403,6 +403,15 @@ struct ContentView: View {
             .modifier(OnSheetsCleared(isClear: sheetType == nil, action: offerNotificationPrimer))
             .modifier(LiveActivityUpsellTriggers(canPresent: { sheetType == nil }, present: { sheetType = .paywall }))
             .modifier(TrialSummaryTriggers(canPresent: { sheetType == nil }, present: { sheetType = .trialSummary($0) }))
+            #if os(iOS)
+            // "Get Pro on iPhone" on the watch: show the paywall now if we're in front,
+            // else on the next foreground (below).
+            .onReceive(NotificationCenter.default.publisher(for: .watchRequestedPaywall)) { _ in
+                if scenePhase == .active, sheetType == nil, PhoneWatchSyncService.shared.takePendingPaywallRequest() {
+                    sheetType = .paywall
+                }
+            }
+            #endif
             .onChange(of: scenePhase) { oldPhase, newPhase in
                 if newPhase == .active {
                     // Throttled (skips if the last fetch was < 2 min ago) and runs as a
@@ -410,6 +419,11 @@ struct ContentView: View {
                     // loading state or re-download the whole schedule.
                     viewModel.refreshOnForegroundIfNeeded()
                     viewModel.ensureWebSocketConnected()
+                    #if os(iOS)
+                    if sheetType == nil, PhoneWatchSyncService.shared.takePendingPaywallRequest() {
+                        sheetType = .paywall
+                    }
+                    #endif
                     reconcileTeamAlerts()
                     // Returning to the app after a win (e.g. a Live Activity
                     // just ended) is the happiest moment to ask.

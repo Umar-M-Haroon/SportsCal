@@ -75,7 +75,7 @@ struct WatchGameDetailView: View {
     private func refresh() async {
         isRefreshing = true
         WKInterfaceDevice.current().play(.click)
-        if WatchGameLogic.isLive(current) {
+        if WatchLivePhase.isLive(current) {
             await viewModel.fetchLiveScores()
         } else {
             await viewModel.fetchSchedule()
@@ -96,7 +96,7 @@ struct WatchGameDetailView: View {
     private func loadPlays() async {
         guard supportsPlayByPlay, let eventID = game.idEvent else { return }
         // Upcoming games have no plays; don't spend a request on them.
-        guard WatchGameLogic.isLive(current) || current.isCompleted == true else { return }
+        guard WatchLivePhase.isLive(current) || current.isCompleted == true else { return }
         let sportPath: String?
         let leagueSlug: String?
         switch game.sportType {
@@ -130,7 +130,7 @@ struct WatchGameScreen: View {
     @Binding var keyEventsOnly: Bool
 
     private var sides: (first: WatchSide, second: WatchSide) { game.watchSides(teams: teams) }
-    private var isLive: Bool { WatchGameLogic.isLive(game) }
+    private var isLive: Bool { WatchLivePhase.isLive(game) }
     private var isFinal: Bool { !isLive && game.isCompleted == true }
 
     /// The feed: soccer's goals and cards come with the scoreboard; other sports'
@@ -196,8 +196,10 @@ struct WatchScorePage: View {
     let sides: (first: WatchSide, second: WatchSide)
     let layout: WatchLiveLayout
     let lastPlay: String?
+    /// False for snapshots (ImageRenderer can't draw a ScrollView).
+    var scrolls = true
 
-    private var isLive: Bool { WatchGameLogic.isLive(game) }
+    private var isLive: Bool { WatchLivePhase.isLive(game) }
     private var isFinal: Bool { !isLive && game.isCompleted == true }
     private var showsScores: Bool { isLive || game.isCompleted == true }
     private var possession: GameSituation.Side? { isLive ? WatchSituationText.possession(for: game) : nil }
@@ -212,7 +214,7 @@ struct WatchScorePage: View {
     }
 
     var body: some View {
-        ScrollView {
+        WatchPageScroll(enabled: scrolls) {
             VStack(spacing: 8) {
                 switch layout {
                 case .scorebug: scorebug
@@ -455,6 +457,20 @@ struct WatchScorePage: View {
     }
 }
 
+/// A page's vertical scroll, switchable off for snapshots.
+struct WatchPageScroll<Content: View>: View {
+    let enabled: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if enabled {
+            ScrollView { content }
+        } else {
+            content
+        }
+    }
+}
+
 extension View {
     /// The glass card the situation and last play sit on.
     func situationCard() -> some View {
@@ -471,9 +487,11 @@ struct WatchPlayFeedPage: View {
     let sides: (first: WatchSide, second: WatchSide)
     let feed: [WatchFeedItem]
     @Binding var keyEventsOnly: Bool
+    /// False for snapshots (ImageRenderer can't draw a ScrollView).
+    var scrolls = true
 
     var body: some View {
-        ScrollView {
+        WatchPageScroll(enabled: scrolls) {
             VStack(alignment: .leading, spacing: 10) {
                 Picker("Show", selection: $keyEventsOnly) {
                     Text("All plays").tag(false)
@@ -504,9 +522,11 @@ struct WatchPlayFeedPage: View {
 struct WatchBoxPage: View {
     let game: Game
     let sides: (first: WatchSide, second: WatchSide)
+    /// False for snapshots (ImageRenderer can't draw a ScrollView).
+    var scrolls = true
 
     var body: some View {
-        ScrollView {
+        WatchPageScroll(enabled: scrolls) {
             VStack(alignment: .leading, spacing: 10) {
                 if let home = game.homeLinescores, let away = game.awayLinescores, !home.isEmpty {
                     lineScore(home: home, away: away)
@@ -523,7 +543,7 @@ struct WatchBoxPage: View {
         let count = max(home.count, away.count)
         let rows = [sides.first, sides.second]
         // Regulation fits; extra innings / overtimes scroll sideways.
-        return ScrollView(.horizontal, showsIndicators: false) {
+        let grid = Group {
             Grid(horizontalSpacing: 6, verticalSpacing: 3) {
                 GridRow {
                     Text("")
@@ -550,6 +570,13 @@ struct WatchBoxPage: View {
                             .font(.system(size: 11, weight: .heavy, design: .monospaced))
                     }
                 }
+            }
+        }
+        return Group {
+            if scrolls {
+                ScrollView(.horizontal, showsIndicators: false) { grid }
+            } else {
+                grid
             }
         }
     }

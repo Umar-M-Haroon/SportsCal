@@ -153,11 +153,11 @@ struct WatchBasesView: View {
     var body: some View {
         VStack(spacing: 3) {
             ZStack {
-                base(onSecond).offset(y: -7)
-                base(onThird).offset(x: -8)
-                base(onFirst).offset(x: 8)
+                base(onSecond).offset(y: -6)
+                base(onThird).offset(x: -10, y: 4)
+                base(onFirst).offset(x: 10, y: 4)
             }
-            .frame(width: 30, height: 24)
+            .frame(width: 34, height: 26)
             if let outs {
                 HStack(spacing: 3) {
                     ForEach(0..<3, id: \.self) { index in
