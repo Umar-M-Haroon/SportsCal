@@ -96,7 +96,8 @@ struct ComplicationRenderTests {
             .appendingPathComponent("docs/design/watch-3.9/complications", isDirectory: true)
     }
 
-    private func render(_ view: some View, size: CGSize, name: String) throws {
+    @discardableResult
+    private func render(_ view: some View, size: CGSize, name: String) throws -> UIImage {
         let framed = view
             .frame(width: size.width, height: size.height)
             .foregroundStyle(.white)
@@ -109,15 +110,50 @@ struct ComplicationRenderTests {
         let data = try #require(image.pngData())
         try FileManager.default.createDirectory(at: Self.outputDirectory, withIntermediateDirectories: true)
         try data.write(to: Self.outputDirectory.appendingPathComponent("\(name).png"))
+        return image
     }
 
     @Test func rendersEveryLayoutAndState() throws {
+        var rows: [(String, [UIImage])] = []
         for (name, game, phase, focus) in Self.cases {
             let model = ComplicationGameModel(game: game, teams: Self.teams, phase: phase) { focus && $0 == "Boston Celtics" }
+            var images: [UIImage] = []
             for family in Family.allCases {
-                try render(Self.view(family, model: model, liveDetail: true), size: family.size, name: "\(family.rawValue)-\(name)")
+                images.append(try render(Self.view(family, model: model, liveDetail: true), size: family.size,
+                                         name: "\(family.rawValue)-\(name)"))
+            }
+            rows.append((name, images))
+        }
+        try writeContactSheet(rows)
+    }
+
+    /// Every case × family on one page (complications/contact-sheet.png), on a dark
+    /// face-like background, for review at a glance.
+    private func writeContactSheet(_ rows: [(String, [UIImage])]) throws {
+        let sheet = VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Text("").frame(width: 90)
+                ForEach(Family.allCases, id: \.self) { family in
+                    Text(family.rawValue).font(.system(size: 10)).frame(width: family.size.width)
+                }
+            }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 12) {
+                    Text(row.0).font(.system(size: 10)).frame(width: 90, alignment: .leading)
+                    ForEach(Array(row.1.enumerated()), id: \.offset) { index, image in
+                        Image(uiImage: image).resizable()
+                            .frame(width: Family.allCases[index].size.width, height: Family.allCases[index].size.height)
+                    }
+                }
             }
         }
+        .padding(10)
+        .foregroundStyle(.white)
+        .background(Color(white: 0.08))
+        let renderer = ImageRenderer(content: sheet)
+        renderer.scale = 3
+        let data = try #require(renderer.uiImage?.pngData(), "contact sheet didn't render")
+        try data.write(to: Self.outputDirectory.appendingPathComponent("contact-sheet.png"))
     }
 
     @Test func rendersFreeLiveAndEmptyStates() throws {
