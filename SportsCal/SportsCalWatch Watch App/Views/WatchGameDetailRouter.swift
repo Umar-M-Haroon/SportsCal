@@ -13,6 +13,11 @@ struct WatchGameDetailRouter: View {
     let teams: [Team]
 
     var body: some View {
+        content.onAppear { WatchTelemetry.gameOpened(game) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if game.isRace {
             WatchRaceDetailView(game: game)
         } else if game.sportType == .tennis && game.homeLinescores != nil {

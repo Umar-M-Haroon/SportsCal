@@ -1965,3 +1965,57 @@ extension LiveScore.WireKey {
         }
     }
 }
+
+// MARK: - Apple Watch snapshot
+
+#if os(watchOS)
+extension NetworkHandler {
+    /// `/watch/snapshot` decoded. `generatedAt` is the server's build time.
+    struct WatchSnapshotResponse: Decodable {
+        let games: [Game]
+        let teams: [Team]
+        let generatedAt: Date?
+    }
+
+    /// The server predates `/watch/snapshot` (404): use the old endpoints.
+    struct WatchSnapshotUnavailable: Error {}
+
+    /// The watch's one-request refresh: a few days around the watch's today for
+    /// `sports`, live scores already laid over them, each followed team's next game.
+    /// `liveOnly` asks for just the games under way, just finished or about to start.
+    /// Same opt-ins as `getWidgetScheduleFor` (college, cricket, racing series).
+    static func getWatchSnapshot(
+        sports: [SportType],
+        favorites: [String],
+        liveOnly: Bool = false,
+        timeZone: TimeZone = .current,
+        now: Date = Date()
+    ) async throws -> WatchSnapshotResponse {
+        var components = URLComponents(string: "\(baseURL())/watch/snapshot")!
+        var items = [
+            URLQueryItem(name: "sports", value: sports.map(\.rawValue).sorted().joined(separator: ",")),
+            URLQueryItem(name: "tz", value: String(timeZone.secondsFromGMT(for: now))),
+        ]
+        if !favorites.isEmpty {
+            items.append(URLQueryItem(name: "favorites", value: favorites.sorted().joined(separator: ",")))
+        }
+        if liveOnly { items.append(URLQueryItem(name: "scope", value: "live")) }
+        items.append(contentsOf: collegeFootballQueryItems(sports: sports))
+        items.append(contentsOf: cricketQueryItems(sports: sports))
+        if wantsMotorsportSeries { items.append(URLQueryItem(name: "motorsport", value: "1")) }
+        components.queryItems = items
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.timeoutIntervalForRequest = 20
+        let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
+        let (data, response) = try await performAuthorized(url: components.url!, session: session)
+        if let http = response as? HTTPURLResponse {
+            if http.statusCode == 404 { throw WatchSnapshotUnavailable() }
+            guard (200..<300).contains(http.statusCode) else { throw URLError(.badServerResponse) }
+            APIVersionChecker.shared.checkVersion(from: http)
+        }
+        return try sharedDecoder.decode(WatchSnapshotResponse.self, from: data)
+    }
+}
+#endif

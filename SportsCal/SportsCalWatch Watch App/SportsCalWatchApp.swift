@@ -11,7 +11,8 @@ import SportsCalModel
 
 @main
 struct SportsCalWatchApp: App {
-    @State private var viewModel = WatchViewModel()
+    @State private var viewModel = WatchViewModel.shared
+    @Environment(\.scenePhase) private var scenePhase
     /// Themes accent mirrored from the phone (see WatchSyncService); -1 = default.
     @AppStorage(AppAccentReader.effectiveHexKey) private var accentHex: Int = -1
 
@@ -33,6 +34,26 @@ struct SportsCalWatchApp: App {
             WatchContentView()
                 .environment(viewModel)
                 .tint(accentHex >= 0 ? Color(accentHex: accentHex) : nil)
+                .onOpenURL { url in
+                    if let family = WatchTelemetry.complicationFamily(from: url) {
+                        WatchTelemetry.complicationTapped(family: family)
+                    }
+                }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                WatchTelemetry.appOpened()
+                WatchScoreAlertNotifier.requestAuthorizationIfUseful()
+            case .background:
+                // Keep a background refresh pending for the complications and alerts.
+                viewModel.scheduleNextRefresh()
+            default:
+                break
+            }
+        }
+        .backgroundTask(.appRefresh(WatchBackgroundRefresh.taskID)) {
+            await WatchViewModel.shared.backgroundRefresh()
         }
     }
 }

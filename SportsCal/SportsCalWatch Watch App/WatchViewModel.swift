@@ -11,9 +11,13 @@ import SwiftUI
 import Combine
 import SportsCalModel
 import WatchKit
+import WidgetKit
 
 @Observable
 final class WatchViewModel {
+    /// One per process: the app's scenes and the background refresh task share it.
+    static let shared = WatchViewModel()
+
     var games: [Game] = []
     var liveGames: [Game] = []
     var teams: [Team] = []
@@ -179,9 +183,8 @@ final class WatchViewModel {
         defer { isLoading = false }
 
         do {
-            let (fetchedGames, fetchedTeams) = try await NetworkHandler.getWidgetScheduleFor(
+            let (fetchedGames, fetchedTeams) = try await WatchFeed.fetchSchedule(
                 sports: sportTypes,
-                limit: 30,
                 favorites: Array(favoriteTeams)
             )
             try Task.checkCancellation()
@@ -192,7 +195,7 @@ final class WatchViewModel {
             liveGames = filteredGames.filter { isLiveGame($0) }
             lastUpdated = Date()
             recordSuccess()
-            cacheData(games: filteredGames, teams: fetchedTeams)
+            persist()
         } catch {
             recordFailure(error)
         }
@@ -209,14 +212,17 @@ final class WatchViewModel {
         liveTask = nil
     }
 
-    /// `/live` has no sport filter or delta form over HTTP (`frames=v2` is WebSocket-only),
-    /// so this is still the full pruned snapshot; the savings come from polling it only
-    /// while the app is active and a visible game is live, and backing off on failure.
+    /// `/watch/snapshot?scope=live`: the watch's sports only, games under way plus
+    /// recent finals (so a game that just ended shows its final score) and kickoffs
+    /// within the hour. Falls back to the full `/live` snapshot on an older server.
+    /// Polled only while the app is active and a visible game is live.
     private func performLiveFetch() async {
         lastLiveAttempt = Date()
         do {
-            let liveScore = try await NetworkHandler.getLiveSnapshot()
-            let allLive = collectAllGames(from: liveScore)
+            let allLive = try await WatchFeed.fetchLive(
+                sports: Array(enabledSports),
+                favorites: Array(favoriteTeams)
+            )
 
             // Detect score changes for haptics
             for game in allLive {
@@ -227,6 +233,7 @@ final class WatchViewModel {
             games = WatchGameLogic.mergeLive(allLive, into: games)
             lastUpdated = Date()
             recordSuccess()
+            persist()
         } catch {
             recordFailure(error)
         }
@@ -242,19 +249,6 @@ final class WatchViewModel {
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
         lastFetchFailed = true
         consecutiveFailures += 1
-    }
-
-    private func collectAllGames(from liveScore: LiveScore) -> [Game] {
-        var all: [Game] = []
-        if let nba = liveScore.nba { all.append(contentsOf: nba.events) }
-        if let mlb = liveScore.mlb { all.append(contentsOf: mlb.events) }
-        if let soccer = liveScore.soccer { all.append(contentsOf: soccer.events) }
-        if let nfl = liveScore.nfl { all.append(contentsOf: nfl.events) }
-        if let nhl = liveScore.nhl { all.append(contentsOf: nhl.events) }
-        if let golf = liveScore.golf { all.append(contentsOf: golf.events) }
-        if let tennis = liveScore.tennis { all.append(contentsOf: tennis.events) }
-        if let racing = liveScore.racing { all.append(contentsOf: racing.events) }
-        return all
     }
 
     // MARK: - Haptic Score Alerts
@@ -279,25 +273,64 @@ final class WatchViewModel {
         previousScores[key] = (home: homeScore, away: awayScore)
     }
 
-    // MARK: - Local Caching
+    // MARK: - Background refresh
 
-    private static var cacheURL: URL? {
-        try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("watch-cache.json")
+    /// The next background refresh the policy asked for (see `WatchRefreshPolicy`).
+    private(set) var nextRefresh: Date?
+
+    /// A `WKApplicationRefreshBackgroundTask`: load what we have, fetch, share it with
+    /// the complications (reloading them only on a visible change), alert for followed
+    /// scores the phone won't, and schedule the next one.
+    func backgroundRefresh() async {
+        loadPreferencesFromLocal()
+        if !didInitialLoad {
+            didInitialLoad = true
+            loadCachedData()
+        }
+        let before = WatchDataStore.read()?.games ?? games
+        await fetchSchedule()
+        if !lastFetchFailed, WKApplication.shared().applicationState != .active {
+            let changes = WatchScoreAlertPolicy.scoreChanges(old: before, new: games)
+            WatchScoreAlertNotifier.notify(changes: changes, isFavorite: isFavorite)
+        }
+        scheduleNextRefresh()
     }
 
-    private func cacheData(games: [Game], teams: [Team]) {
-        guard let url = Self.cacheURL else { return }
-        let snapshot = WatchCacheSnapshot(games: games, teams: teams, updatedAt: Date())
-        if let data = try? JSONEncoder().encode(snapshot) {
-            try? data.write(to: url, options: .atomic)
+    /// Asks watchOS for the next background refresh (also called when the app leaves
+    /// the foreground, so a refresh is always pending).
+    func scheduleNextRefresh(now: Date = Date()) {
+        let decision = WatchRefreshPolicy.next(now: now, games: games, isFavorite: isFavorite,
+                                               consecutiveFailures: consecutiveFailures)
+        nextRefresh = decision.date
+        WatchBackgroundRefresh.schedule(at: decision.date)
+    }
+
+    // MARK: - Local Caching
+
+    /// Writes what's on screen to the shared cache and reloads the complications if
+    /// anything they show changed.
+    private func persist() {
+        let snapshot = WatchDataStore.Snapshot(
+            games: games, teams: teams, updatedAt: lastUpdated ?? Date(),
+            favorites: favoriteTeams.sorted(), nextRefresh: nextRefresh
+        )
+        if WatchDataStore.write(snapshot) {
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
+    /// The cache from before the shared store (3.8 and earlier), read once after updating.
+    private static var legacyCacheURL: URL? {
+        try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+            .appendingPathComponent("watch-cache.json")
+    }
+
     private func loadCachedData() {
-        guard let url = Self.cacheURL,
-              let data = try? Data(contentsOf: url),
-              let snapshot = try? JSONDecoder().decode(WatchCacheSnapshot.self, from: data) else { return }
+        let shared = WatchDataStore.read().map { WatchCacheSnapshot(games: $0.games, teams: $0.teams, updatedAt: $0.updatedAt) }
+        let legacy: WatchCacheSnapshot? = shared == nil ? Self.legacyCacheURL
+            .flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONDecoder().decode(WatchCacheSnapshot.self, from: $0) } : nil
+        guard let snapshot = shared ?? legacy else { return }
 
         // Always show the cache rather than a blank screen; `isStale` marks it as old.
         // Stale "live" games are surely over, so they don't drive the live tab or polling.
@@ -339,6 +372,8 @@ final class WatchViewModel {
         if let hidden = defaults.stringArray(forKey: "hiddenCompetitions") {
             hiddenCompetitions = Set(hidden)
         }
+
+        WatchFeed.mirrorPreferences(from: defaults)
     }
 
     func toggleSport(_ sport: SportType, enabled: Bool) {
@@ -355,6 +390,7 @@ final class WatchViewModel {
         favoriteTeams.remove(team)
         let defaults = UserDefaults.standard
         defaults.set(Array(favoriteTeams), forKey: "Favorites")
+        WatchFeed.mirrorPreferences(from: defaults)
 
         // Notify iPhone via WatchConnectivity
         WatchSyncService.shared.sendFavoritesUpdate(Array(favoriteTeams))
@@ -378,6 +414,7 @@ final class WatchViewModel {
         defaults.set(enabledSports.contains(.tennis), forKey: "shouldShowTennis")
         defaults.set(enabledSports.contains(.racing), forKey: "shouldShowRacing")
         defaults.set(enabledSports.contains(.cricket), forKey: "shouldShowCricket")
+        WatchFeed.mirrorPreferences(from: defaults)
     }
 }
 
