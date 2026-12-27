@@ -17,12 +17,18 @@ struct FavoritesView: View {
                 let favGames = Array(viewModel.favoriteGames.prefix(10))
 
                 if favGames.isEmpty {
-                    WatchEmptyState.noFavorites
+                    WatchListEmptyState(state: viewModel.favoriteTeams.isEmpty
+                                        ? .noFavorites
+                                        : viewModel.emptyState(whenLoaded: WatchEmptyState(
+                                            symbol: "calendar",
+                                            title: String(localized: "No games soon"),
+                                            detail: String(localized: "Your teams have no games in the next few days."))))
                         .listRowBackground(Color.clear)
                 }
+                let topID = favGames.first?.id
 
                 let grouped = Dictionary(grouping: favGames) { game -> String in
-                    guard let date = game.standardDate else { return "Unknown" }
+                    guard let date = game.standardDate else { return String(localized: "Upcoming") }
                     return dateLabel(for: date)
                 }
                 let sortedKeys = grouped.keys.sorted { key1, key2 in
@@ -36,6 +42,7 @@ struct FavoritesView: View {
                         Section(key) {
                             ForEach(games, id: \.id) { game in
                                 WatchGameRowRouter(game: game, teams: viewModel.teams, isFavorite: true)
+                                    .handGestureShortcut(.primaryAction, isEnabled: game.id == topID)
                             }
                         }
                     }
@@ -52,8 +59,6 @@ struct FavoritesView: View {
         let cal = Calendar.current
         if cal.isDateInToday(date) { return String(localized: "Today") }
         if cal.isDateInTomorrow(date) { return String(localized: "Tomorrow") }
-        let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("EEEMMMd")
-        return formatter.string(from: date)
+        return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 }

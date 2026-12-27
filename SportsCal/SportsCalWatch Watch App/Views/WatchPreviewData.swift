@@ -142,4 +142,41 @@ enum WatchPreviewData {
             homeRecord: "22-9", awayRecord: "18-13", homeAbbreviation: "DEN", awayAbbreviation: "GS"
         )
     }
+
+    static var golfLive: Game {
+        Game(
+            idEvent: "p-golf", idLeague: "4425", strHomeTeam: "The Masters", strAwayTeam: "Scottie Scheffler",
+            strStatus: "in", strProgress: "Round 3", isCompleted: false, isoDate: .now.addingTimeInterval(-7200),
+            leaderboardEntries: [
+                LeaderboardEntry(name: "Scottie Scheffler", score: "-12", position: 1, thruHole: "14"),
+                LeaderboardEntry(name: "Rory McIlroy", score: "-10", position: 2, thruHole: "15"),
+                LeaderboardEntry(name: "Ludvig Åberg", score: "-9", position: 3, thruHole: "F"),
+                LeaderboardEntry(name: "Xander Schauffele", score: "-8", position: 4, thruHole: "16"),
+                LeaderboardEntry(name: "Hideki Matsuyama", score: "-7", position: 5, thruHole: "12"),
+            ]
+        )
+    }
+
+    static var tennisLive: Game {
+        Game(
+            idEvent: "p-tennis", idLeague: "4464", strHomeTeam: "Carlos Alcaraz", strAwayTeam: "Jannik Sinner",
+            intHomeScore: "1", intAwayScore: "1", strStatus: "in", strProgress: "3rd Set",
+            homeLinescores: [6, 4, 3], awayLinescores: [4, 6, 2], isCompleted: false,
+            isoDate: .now.addingTimeInterval(-5400), tournamentName: "Australian Open"
+        )
+    }
+
+    static var raceLive: Game {
+        Game(
+            idEvent: "p-race", idLeague: "4370", strHomeTeam: "Australian Grand Prix", strAwayTeam: "",
+            strStatus: "in", strProgress: "Lap 34/58", isCompleted: false, isoDate: .now.addingTimeInterval(-2900),
+            leaderboardEntries: [
+                LeaderboardEntry(name: "Max Verstappen", score: "1", position: 1, constructor: "Red Bull"),
+                LeaderboardEntry(name: "Lando Norris", score: "2", position: 2, constructor: "McLaren", gap: "+2.4"),
+                LeaderboardEntry(name: "Charles Leclerc", score: "3", position: 3, constructor: "Ferrari", gap: "+7.9"),
+                LeaderboardEntry(name: "Oscar Piastri", score: "4", position: 4, constructor: "McLaren", gap: "+11.2"),
+                LeaderboardEntry(name: "Lewis Hamilton", score: "5", position: 5, constructor: "Ferrari", gap: "+15.0"),
+            ]
+        )
+    }
 }

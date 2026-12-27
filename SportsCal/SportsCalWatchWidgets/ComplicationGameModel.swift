@@ -159,7 +159,7 @@ struct ComplicationGameModel {
         case .final:
             if game.isCricket, let text = game.cricketStatusText { return text }
             return game.displayStatus.flatMap { $0.lowercased().hasPrefix("final") || $0 == "AET" ? $0 : nil }
-                ?? String(localized: "Final")
+                .map(WatchSpokenStatus.finalLabel) ?? WatchSpokenStatus.finalStatus
         }
     }
 
@@ -167,7 +167,7 @@ struct ComplicationGameModel {
     var opponent: ComplicationSide { home.isFocus && !away.isFocus ? away : home }
     var focus: ComplicationSide? { away.isFocus ? away : (home.isFocus ? home : nil) }
     /// "@" when the focus team is away, "vs" at home or without a focus.
-    var matchupJoiner: String { away.isFocus && !home.isFocus ? "@" : "vs" }
+    var matchupJoiner: String { away.isFocus && !home.isFocus ? "@" : String(localized: "vs", comment: "Complication: playing against (home game)") }
 
     var hasScores: Bool { away.score != nil || home.score != nil }
 

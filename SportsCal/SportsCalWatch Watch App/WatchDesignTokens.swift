@@ -82,6 +82,7 @@ private extension Color {
 // MARK: - Live tag (watchOS-sized)
 
 struct WatchLiveTag: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let period: String?      // "Q4", "73'", etc.
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -92,19 +93,20 @@ struct WatchLiveTag: View {
                 .fill(WatchTokens.live)
                 .frame(width: 5, height: 5)
                 .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
-            Text("LIVE\(period.map { " · \($0)" } ?? "")")
-                .font(.system(size: 9, design: .monospaced).weight(.bold))
+            Text(period.map { String(localized: "LIVE · \($0)") } ?? String(localized: "LIVE"))
+                .font(.watch(9, weight: .bold, design: .monospaced, in: typeSize))
                 .tracking(1.2)
                 .foregroundStyle(WatchTokens.live)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Live\(period.map { ", \($0)" } ?? "")"))
+        .accessibilityLabel(Text(period.map { String(localized: "Live, \(WatchSpokenStatus.spoken($0))") } ?? String(localized: "Live")))
     }
 }
 
 // MARK: - Empty state (watchOS-sized)
 
 struct WatchEmptyState: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let symbol: String
     let title: String
     var detail: String? = nil
@@ -112,7 +114,7 @@ struct WatchEmptyState: View {
     var body: some View {
         VStack(spacing: WatchTokens.space2) {
             Image(systemName: symbol)
-                .font(.system(size: 28, weight: .light))
+                .font(.watch(28, weight: .light, in: typeSize))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(WatchTokens.inkSoft)
                 .accessibilityHidden(true)
@@ -136,21 +138,92 @@ struct WatchEmptyState: View {
     static var quietDay: WatchEmptyState {
         WatchEmptyState(symbol: "sportscourt",
                         title: String(localized: "No games today"),
-                        detail: String(localized: "Check back later or open SportsCal on iPhone."))
+                        detail: String(localized: "Check back later."))
     }
     static var noFavorites: WatchEmptyState {
-        WatchEmptyState(symbol: "heart.slash",
+        WatchEmptyState(symbol: "star.slash",
                         title: String(localized: "No favorites"),
-                        detail: String(localized: "Add teams on iPhone to see them here."))
+                        detail: String(localized: "Follow teams in Settings or on iPhone."))
     }
     static var offline: WatchEmptyState {
         WatchEmptyState(symbol: "wifi.slash",
                         title: String(localized: "Offline"),
-                        detail: String(localized: "Re-sync once you're back online."))
+                        detail: String(localized: "Scores update when your watch is back online."))
     }
-    static var reachabilityLost: WatchEmptyState {
-        WatchEmptyState(symbol: "iphone.gen3.slash",
-                        title: String(localized: "Open SportsCal on iPhone"),
-                        detail: String(localized: "Your watch can't reach your phone."))
+    static var noSports: WatchEmptyState {
+        WatchEmptyState(symbol: "switch.2",
+                        title: String(localized: "No sports on"),
+                        detail: String(localized: "Turn on a sport in Settings."))
+    }
+
+    /// What an empty list shows: loading on the very first fetch, offline when there's
+    /// never been data and the fetch failed, else `whenLoaded`.
+    static func forList(hasEverLoaded: Bool, isLoading: Bool, failed: Bool, noSports: Bool,
+                        whenLoaded: WatchEmptyState) -> WatchEmptyState? {
+        if noSports { return .noSports }
+        if !hasEverLoaded {
+            if failed { return .offline }
+            return nil // loading
+        }
+        return whenLoaded
+    }
+}
+
+/// The empty state for a list, or a spinner while the first fetch runs.
+struct WatchListEmptyState: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let state: WatchEmptyState?
+
+    var body: some View {
+        if let state {
+            state
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, minHeight: 80)
+                .accessibilityLabel(Text("Loading"))
+        }
+    }
+}
+
+// MARK: - Dynamic Type
+
+extension Font {
+    /// A system font at `size` points (the default text size) scaled for Dynamic Type
+    /// `typeSize`. Use instead of `.system(size:)`, which never scales. Small labels
+    /// grow like body text; big scores grow less, as titles do. Pass the view's
+    /// `@Environment(\.dynamicTypeSize)`. (A plain function, not a modifier with a
+    /// `@ScaledMetric`: hundreds of those blew the watch's main-thread stack.)
+    static func watch(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default,
+                      in typeSize: DynamicTypeSize) -> Font {
+        .system(size: WatchTypeScale.scaled(size, typeSize), weight: weight, design: design)
+    }
+}
+
+enum WatchTypeScale {
+    /// `size` at `typeSize`, relative to the default (`.large`).
+    static func scaled(_ size: CGFloat, _ typeSize: DynamicTypeSize) -> CGFloat {
+        let factor = bodyFactor(typeSize)
+        // Titles and scores scale less steeply than body text.
+        let damping: CGFloat = size <= 17 ? 1 : (size <= 24 ? 0.6 : 0.35)
+        return (size * (1 + (factor - 1) * damping)).rounded()
+    }
+
+    /// Roughly watchOS's body-text growth per Dynamic Type step.
+    static func bodyFactor(_ typeSize: DynamicTypeSize) -> CGFloat {
+        switch typeSize {
+        case .xSmall: return 0.82
+        case .small: return 0.88
+        case .medium: return 0.94
+        case .large: return 1
+        case .xLarge: return 1.12
+        case .xxLarge: return 1.24
+        case .xxxLarge: return 1.35
+        case .accessibility1: return 1.6
+        case .accessibility2: return 1.85
+        case .accessibility3: return 2.1
+        case .accessibility4: return 2.35
+        case .accessibility5: return 2.6
+        @unknown default: return 1
+        }
     }
 }

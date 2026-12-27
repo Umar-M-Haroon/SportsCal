@@ -84,7 +84,9 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
         guard WCSession.default.activationState == .activated else { return }
 
         let defaults = UserDefaults(suiteName: "group.Komodo.SportsCal")
-        let favorites = defaults?.stringArray(forKey: "Favorites") ?? []
+        // Names, not the stored payload: since the v2 (ID-based) favorites schema the
+        // "Favorites" key holds a dictionary, which `stringArray` read as nothing.
+        let favorites = Favorites.storedTeamNames(in: defaults)
         let hidden = defaults?.stringArray(forKey: "hiddenCompetitions") ?? []
 
         let context: [String: Any] = [
@@ -220,19 +222,45 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
             return
         }
 
+        if action == Self.changeFavoritesAction {
+            handleWatchFavoritesChange(message)
+            return
+        }
+
+        // Pre-3.9 watches sent the whole list. Apply it as a change against what we
+        // follow, so it goes through `Favorites` rather than over its stored payload.
         if action == "updateFavorites", let favorites = message["favorites"] as? [String] {
-            let defaults = UserDefaults(suiteName: "group.Komodo.SportsCal")
-            defaults?.set(favorites, forKey: "Favorites")
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(name: .favoritesDidChange, object: nil)
-            }
+            let current = Set(Favorites.storedTeamNames())
+            let wanted = Set(favorites)
+            handleWatchFavoritesChange([
+                "added": Array(wanted.subtracting(current)),
+                "removed": Array(current.subtracting(wanted)),
+            ])
         }
     }
 
     // Queued requests from the watch (sent while the phone app wasn't reachable).
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-        if userInfo["action"] as? String == "requestPaywall" {
-            handleWatchPaywallRequest()
+        switch userInfo["action"] as? String {
+        case "requestPaywall": handleWatchPaywallRequest()
+        case Self.changeFavoritesAction: handleWatchFavoritesChange(userInfo)
+        default: break
+        }
+    }
+
+    /// Teams followed or unfollowed on the watch (`added` / `removed`, team names).
+    static let changeFavoritesAction = "changeFavorites"
+
+    /// Hands a watch favourites change to the app, which applies it through its
+    /// `Favorites` (see `SportsCalApp`): that resolves names to IDs, saves, and syncs
+    /// the result back to the watch.
+    private func handleWatchFavoritesChange(_ payload: [String: Any]) {
+        let added = payload["added"] as? [String] ?? []
+        let removed = payload["removed"] as? [String] ?? []
+        guard !added.isEmpty || !removed.isEmpty else { return }
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .watchChangedFavorites, object: nil,
+                                            userInfo: ["added": added, "removed": removed])
         }
     }
 }
@@ -240,5 +268,7 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
 extension Notification.Name {
     /// The watch's "Get Pro on iPhone" row: ContentView presents the paywall.
     static let watchRequestedPaywall = Notification.Name("watchRequestedPaywall")
+    /// Teams followed or unfollowed on the watch; userInfo `added` / `removed` ([String]).
+    static let watchChangedFavorites = Notification.Name("watchChangedFavorites")
 }
 #endif

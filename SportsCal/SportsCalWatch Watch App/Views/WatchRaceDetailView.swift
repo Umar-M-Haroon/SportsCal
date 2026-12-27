@@ -10,23 +10,27 @@ import SwiftUI
 import SportsCalModel
 
 struct WatchRaceDetailView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
+    /// False for snapshots (ImageRenderer can't draw a ScrollView).
+    var scrolls = true
 
     private var leaderboard: [LeaderboardEntry] {
         Array(game.resolvedLeaderboard.prefix(5))
     }
 
     var body: some View {
-        ScrollView {
+        WatchPageScroll(enabled: scrolls) {
             VStack(spacing: 10) {
                 // Header
                 VStack(spacing: 4) {
                     Image(systemName: "flag.checkered.2.crossed")
                         .font(.title3)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(WatchTokens.sport(.racing))
                     Text(game.strHomeTeam)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.watch(14, weight: .semibold, in: typeSize))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     WatchStatusChip(phase: WatchIndividualPhase.phase(for: game, isLive: isLive))
                 }
 
@@ -35,12 +39,12 @@ struct WatchRaceDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(sessions.enumerated()), id: \.offset) { _, session in
                             HStack {
-                                Text(session.sessionName)
-                                    .font(.system(size: 10))
+                                Text(session.displayName)
+                                    .font(.watch(10, in: typeSize))
                                 Spacer()
                                 if let status = session.status {
                                     Text(status)
-                                        .font(.system(size: 9))
+                                        .font(.watch(9, in: typeSize))
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -51,48 +55,31 @@ struct WatchRaceDetailView: View {
                 // Leaderboard
                 if !leaderboard.isEmpty {
                     VStack(spacing: 0) {
-                        HStack {
-                            Text("P")
-                                .frame(width: 18, alignment: .leading)
-                            Text("Driver")
-                            Spacer()
-                            Text("Gap")
-                                .frame(width: 50, alignment: .trailing)
-                        }
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.bottom, 4)
-
-                        ForEach(Array(leaderboard.enumerated()), id: \.offset) { _, entry in
-                            HStack {
-                                Text("\(entry.position)")
-                                    .font(.system(size: 11, design: .monospaced))
-                                    .frame(width: 18, alignment: .leading)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(entry.name)
-                                        .font(.system(size: 11))
-                                        .lineLimit(1)
-                                    if let constructor = entry.constructor {
-                                        Text(constructor)
-                                            .font(.system(size: 9))
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                }
-                                Spacer()
-                                Text(entry.gap ?? (entry.position == 1 ? String(localized: "Leader") : String(localized: "-")))
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 50, alignment: .trailing)
+                        if !typeSize.isAccessibilitySize {
+                            HStack(spacing: 4) {
+                                Text("P", comment: "Column header: race position")
+                                    .frame(width: WatchLeaderboardRow.positionWidth(typeSize), alignment: .leading)
+                                Text("Driver")
+                                Spacer(minLength: 2)
+                                Text("Gap")
                             }
-                            .padding(.vertical, 2)
-                            Divider()
+                            .font(.watch(9, weight: .semibold, in: typeSize))
+                            .lineLimit(1)
+                            .foregroundStyle(.secondary)
+                            .padding(.bottom, 4)
+                            .accessibilityHidden(true)
+                        }
+
+                        ForEach(Array(leaderboard.enumerated()), id: \.offset) { index, entry in
+                            WatchLeaderboardRow(position: entry.position, name: entry.name, secondary: entry.constructor,
+                                                trailing: entry.gap ?? (entry.position == 1 ? String(localized: "Leader") : nil))
+                            if index < leaderboard.count - 1 { Divider() }
                         }
                     }
                     .situationCard()
                 } else if let date = game.standardDate {
                     Text(date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.system(size: 12))
+                        .font(.watch(12, in: typeSize))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -110,9 +97,5 @@ struct WatchRaceDetailView: View {
         }
     }
 
-    private var isLive: Bool {
-        guard let status = game.strStatus?.lowercased() else { return false }
-        return !status.isEmpty && status != "ft" && status != "aet" &&
-               status != "not started" && status != "ns"
-    }
+    private var isLive: Bool { WatchIndividualPhase.isLive(game) }
 }

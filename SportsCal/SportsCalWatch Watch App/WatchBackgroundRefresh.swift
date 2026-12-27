@@ -72,6 +72,16 @@ enum WatchFeed {
         return live.allGamesBySport.flatMap(\.games)
     }
 
+    // MARK: - Teams to follow (set-up on the watch)
+
+    /// Teams the watch can offer to follow for `sport`: everyone in its next games,
+    /// grouped by league. One `/widget/schedule` request (stripped games, no badges),
+    /// so following works on the watch alone, with no iPhone in reach.
+    static func teamGroups(for sport: SportType) async throws -> [WatchTeamGroup] {
+        let (games, _) = try await NetworkHandler.getWidgetScheduleFor(sports: [sport], limit: 200)
+        return WatchTeamGroup.groups(from: games, sport: sport)
+    }
+
     // MARK: - Preferences for the complications
 
     /// The iPhone-synced preference keys the complications may read.
@@ -100,4 +110,33 @@ enum WatchFeed {
             }
         }
     }
+}
+
+/// One league's teams in the watch's team picker.
+struct WatchTeamGroup: Identifiable, Equatable, Sendable {
+    let league: String
+    let teams: [String]
+    var id: String { league }
+
+    /// The two sides of every team game in `games` of `sport`, deduplicated and sorted,
+    /// grouped by league (largest league first, then by name). Placeholders ("TBD") and
+    /// individual-sport entries are left out.
+    static func groups(from games: [Game], sport: SportType) -> [WatchTeamGroup] {
+        var byLeague: [String: Set<String>] = [:]
+        for game in games where game.sportType == sport && !game.isIndividualSport {
+            let league = game.strLeague.flatMap { $0.isEmpty ? nil : $0 }
+                ?? game.idLeague.flatMap(Int.init).flatMap(Leagues.init(rawValue:))?.leagueName
+                ?? sport.watchName
+            for name in [game.strHomeTeam, game.strAwayTeam] {
+                let trimmed = name.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.isEmpty, !placeholders.contains(trimmed.lowercased()) else { continue }
+                byLeague[league, default: []].insert(trimmed)
+            }
+        }
+        return byLeague
+            .map { WatchTeamGroup(league: $0.key, teams: $0.value.sorted { $0.localizedStandardCompare($1) == .orderedAscending }) }
+            .sorted { $0.teams.count != $1.teams.count ? $0.teams.count > $1.teams.count : $0.league < $1.league }
+    }
+
+    private static let placeholders: Set<String> = ["tbd", "tba", "tbc", "winner", "loser"]
 }

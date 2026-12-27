@@ -10,6 +10,7 @@ import SwiftUI
 import SportsCalModel
 
 struct WatchGameRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let game: Game
     let teams: [Team]
     let isFavorite: Bool
@@ -29,7 +30,24 @@ struct WatchGameRow: View {
                 }
             }
             .padding(.vertical, 4)
+            .frame(minHeight: WatchTokens.hit)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(spokenSummary))
         }
+    }
+
+    /// "Boston Celtics 102, Los Angeles Lakers 98, 4th quarter 2:10"; "…, Final";
+    /// "Boston Celtics at Los Angeles Lakers, 7:30 PM".
+    private var spokenSummary: String {
+        if isLive || game.isCompleted == true {
+            let status = isLive ? (game.displayStatus ?? String(localized: "Live")) : WatchSpokenStatus.finalStatus
+            return WatchSpokenStatus.scoreLine(away: game.strAwayTeam, awayScore: game.compactScore(home: false) ?? "0",
+                                               home: game.strHomeTeam, homeScore: game.compactScore(home: true) ?? "0",
+                                               status: status, sport: game.sportType)
+        }
+        let matchup = String(localized: "\(game.strAwayTeam) at \(game.strHomeTeam)")
+        guard let date = game.standardDate else { return matchup }
+        return "\(matchup), \(date.formatted(date: .omitted, time: .shortened))"
     }
 
     // MARK: - Sport Icon
@@ -38,7 +56,7 @@ struct WatchGameRow: View {
         Group {
             if let sportType = game.sportType {
                 Image(systemName: sportType.widgetSystemImage)
-                    .font(.system(size: 12))
+                    .font(.watch(12, in: typeSize))
                     .foregroundStyle(WatchTokens.sport(sportType))
                     .frame(width: 16)
             }
@@ -51,18 +69,18 @@ struct WatchGameRow: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(awayAbbr)
-                    .font(.system(size: 13, design: .rounded).weight(isFavorite && favoriteTeams.contains(game.strAwayTeam) ? .bold : .regular))
+                    .font(.watch(13, weight: isFavorite && favoriteTeams.contains(game.strAwayTeam) ? .bold : .regular, design: .rounded, in: typeSize))
                 Spacer()
                 Text(game.compactScore(home: false) ?? "0")
-                    .font(.system(size: 13, design: .rounded).weight(.heavy))
+                    .font(.watch(13, weight: .heavy, design: .rounded, in: typeSize))
                     .monospacedDigit()
             }
             HStack(spacing: 4) {
                 Text(homeAbbr)
-                    .font(.system(size: 13, design: .rounded).weight(isFavorite && favoriteTeams.contains(game.strHomeTeam) ? .bold : .regular))
+                    .font(.watch(13, weight: isFavorite && favoriteTeams.contains(game.strHomeTeam) ? .bold : .regular, design: .rounded, in: typeSize))
                 Spacer()
                 Text(game.compactScore(home: true) ?? "0")
-                    .font(.system(size: 13, design: .rounded).weight(.heavy))
+                    .font(.watch(13, weight: .heavy, design: .rounded, in: typeSize))
                     .monospacedDigit()
             }
             if let progress = game.displayStatus {
@@ -78,26 +96,26 @@ struct WatchGameRow: View {
         return VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Text(awayAbbr)
-                    .font(.system(size: 13, design: .rounded))
+                    .font(.watch(13, design: .rounded, in: typeSize))
                     .foregroundStyle(homeWon ? WatchTokens.inkSoft : WatchTokens.ink)
                 Spacer()
                 Text(game.compactScore(home: false) ?? "0")
-                    .font(.system(size: 13, design: .rounded).weight(.heavy))
+                    .font(.watch(13, weight: .heavy, design: .rounded, in: typeSize))
                     .monospacedDigit()
                     .foregroundStyle(homeWon ? WatchTokens.inkSoft : WatchTokens.ink)
             }
             HStack(spacing: 4) {
                 Text(homeAbbr)
-                    .font(.system(size: 13, design: .rounded))
+                    .font(.watch(13, design: .rounded, in: typeSize))
                     .foregroundStyle(homeWon ? WatchTokens.ink : WatchTokens.inkSoft)
                 Spacer()
                 Text(game.compactScore(home: true) ?? "0")
-                    .font(.system(size: 13, design: .rounded).weight(.heavy))
+                    .font(.watch(13, weight: .heavy, design: .rounded, in: typeSize))
                     .monospacedDigit()
                     .foregroundStyle(homeWon ? WatchTokens.ink : WatchTokens.inkSoft)
             }
-            Text("FINAL")
-                .font(.system(size: 9, design: .monospaced).weight(.semibold))
+            Text(WatchSpokenStatus.finalStatus.uppercased())
+                .font(.watch(9, weight: .semibold, design: .monospaced, in: typeSize))
                 .tracking(1)
                 .foregroundStyle(WatchTokens.inkFaint)
         }
@@ -108,10 +126,10 @@ struct WatchGameRow: View {
     private var upcomingContent: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("\(awayAbbr) vs \(homeAbbr)")
-                .font(.system(size: 13, design: .rounded).weight(isFavorite ? .semibold : .regular))
+                .font(.watch(13, weight: isFavorite ? .semibold : .regular, design: .rounded, in: typeSize))
             if let date = game.standardDate {
                 Text(date, style: .time)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.watch(11, design: .monospaced, in: typeSize))
                     .foregroundStyle(WatchTokens.inkSoft)
             }
         }
@@ -119,20 +137,16 @@ struct WatchGameRow: View {
 
     // MARK: - Helpers
 
-    private var isLive: Bool {
-        guard let status = game.strStatus?.lowercased() else { return false }
-        return !status.isEmpty &&
-               status != "ft" && status != "aet" &&
-               status != "not started" && status != "ns" &&
-               game.intHomeScore != nil && game.intAwayScore != nil
-    }
+    private var isLive: Bool { WatchLivePhase.isLive(game) }
 
     private var homeAbbr: String {
-        abbreviation(teamID: game.idHomeTeam, name: game.strHomeTeam)
+        if let code = game.homeAbbreviation, !code.isEmpty { return code }
+        return abbreviation(teamID: game.idHomeTeam, name: game.strHomeTeam)
     }
 
     private var awayAbbr: String {
-        abbreviation(teamID: game.idAwayTeam, name: game.strAwayTeam)
+        if let code = game.awayAbbreviation, !code.isEmpty { return code }
+        return abbreviation(teamID: game.idAwayTeam, name: game.strAwayTeam)
     }
 
     private var favoriteTeams: Set<String> {

@@ -59,6 +59,8 @@ struct ComplicationCircularView: View {
     var body: some View {
         if let model {
             content(model)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(model.spokenSummary(liveDetail: liveDetail))
         } else {
             ZStack {
                 AccessoryWidgetBackground()
@@ -91,15 +93,13 @@ struct ComplicationCircularView: View {
             VStack(spacing: 0) {
                 scoreRow(model.away)
                 scoreRow(model.home)
-                Text(model.phase == .final ? "F" : (model.game.strProgress.map(Self.tinyClock) ?? "•"))
+                Text(model.phase == .final ? String(localized: "F", comment: "Circular complication: final (one letter)") : (model.game.strProgress.map(Self.tinyClock) ?? "•"))
                     .font(.system(size: 8, weight: .semibold, design: .rounded))
                     .foregroundStyle(model.phase == .final ? Color.secondary : ComplicationStyle.live)
                     .lineLimit(1)
             }
             .padding(.horizontal, 3)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(model.away.name) \(model.away.score ?? "0"), \(model.home.name) \(model.home.score ?? "0")")
     }
 
     private func scoreRow(_ side: ComplicationSide) -> some View {
@@ -177,6 +177,7 @@ struct ComplicationCircularView: View {
                 if live {
                     Text("LIVE")
                         .font(.system(size: 7, weight: .heavy, design: .rounded))
+                        .minimumScaleFactor(0.5)
                         .foregroundStyle(ComplicationStyle.live)
                 }
             }
@@ -224,6 +225,8 @@ struct ComplicationRectangularView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.spokenSummary(liveDetail: liveDetail))
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 Label(empty.title, systemImage: empty.symbol)
@@ -285,7 +288,7 @@ struct ComplicationRectangularView: View {
                 liveText(String(localized: "Live"))
             }
         case .final:
-            Text(model.status ?? String(localized: "Final"))
+            Text(model.status ?? WatchSpokenStatus.finalStatus)
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -425,6 +428,8 @@ struct ComplicationInlineView: View {
                 label(model, text: Self.text(for: model, liveDetail: liveDetail, compact: false))
                 label(model, text: Self.text(for: model, liveDetail: liveDetail, compact: true))
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.spokenSummary(liveDetail: liveDetail))
         } else {
             Label(empty.title, systemImage: empty.symbol)
         }
@@ -447,17 +452,17 @@ struct ComplicationInlineView: View {
             case .upcoming:
                 let when = model.kickoff.map { ComplicationStyle.kickoffText($0, compact: compact) } ?? ""
                 if model.focus != nil { return "\(model.matchupJoiner) \(model.opponent.code) \(when)" }
-                return "\(away) @ \(home) \(when)"
+                return String(localized: "\(away) @ \(home) \(when)", comment: "Inline complication: away @ home, kickoff")
             case .live where showsLiveDetail(model, liveDetail), .final:
                 if model.layout == .tennisMatch, let sets = model.tennisSets {
-                    return "\(away) v \(home) \(sets)"
+                    return String(localized: "\(away) v \(home) \(sets)", comment: "Inline complication: tennis players and set scores")
                 }
                 let score = "\(away) \(model.away.score ?? "0")–\(model.home.score ?? "0") \(home)"
                 if compact { return score }
                 return [score, model.status].compactMap { $0 }.joined(separator: " ")
             case .live, .likelyLive:
-                if model.focus != nil { return "\(model.matchupJoiner) \(model.opponent.code) · Live" }
-                return "\(away) @ \(home) · Live"
+                if model.focus != nil { return String(localized: "\(model.matchupJoiner) \(model.opponent.code) · Live") }
+                return String(localized: "\(away) @ \(home) · Live")
             }
         case .leaderboard:
             let name = compact ? String(model.eventName.prefix(14)) : model.eventName
@@ -486,6 +491,8 @@ struct ComplicationCornerView: View {
         if let model {
             center(model)
                 .widgetLabel { label(model) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(model.spokenSummary(liveDetail: liveDetail))
         } else {
             Image(systemName: empty.symbol)
                 .font(.system(size: 20, weight: .semibold))
@@ -504,6 +511,16 @@ struct ComplicationCornerView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .widgetAccentable()
+        } else if let short = Self.cornerShort(model, liveDetail: liveDetail) {
+            // Golf: the leader's score ("-12"); racing: P1's code ("VER"), or the next
+            // session's time before the lights go out.
+            Text(short)
+                .font(.system(size: short.count > 4 ? 13 : 16, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(ComplicationStyle.sportColor(model.sport))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .widgetAccentable()
         } else if model.layout == .teams || model.layout == .cricket || model.layout == .tennisMatch {
             Text(String((model.focus != nil ? model.opponent : model.home).code.prefix(3)))
                 .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -518,6 +535,18 @@ struct ComplicationCornerView: View {
         }
     }
 
+    /// The corner's centre text for golf and racing, nil for the sport icon.
+    nonisolated static func cornerShort(_ model: ComplicationGameModel, liveDetail: Bool) -> String? {
+        guard model.layout == .leaderboard || model.layout == .race else { return nil }
+        let underway = (model.phase == .live && liveDetail) || model.phase == .final
+        if underway, let short = model.leaderShort, !short.isEmpty { return short }
+        if model.layout == .race, model.phase == .upcoming {
+            if let session = model.nextSession { return ComplicationStyle.tinyKickoffText(session.start) }
+            if let kickoff = model.kickoff { return ComplicationStyle.tinyKickoffText(kickoff) }
+        }
+        return nil
+    }
+
     /// The curved label: game progress while it's on, the matchup and time before.
     @ViewBuilder
     private func label(_ model: ComplicationGameModel) -> some View {
@@ -528,6 +557,56 @@ struct ComplicationCornerView: View {
             .tint(ComplicationStyle.live)
         } else {
             Text(ComplicationInlineView.text(for: model, liveDetail: liveDetail, compact: true))
+        }
+    }
+}
+
+// MARK: - VoiceOver
+
+extension ComplicationGameModel {
+    /// What VoiceOver reads for any complication family: "Boston Celtics 102, Los Angeles
+    /// Lakers 98, 4th quarter 2:10"; "Boston Celtics at Los Angeles Lakers, 7:30 PM";
+    /// "The Masters, leader Scheffler -12"; "Australian Grand Prix, Qualifying, Sat 3:00 PM".
+    func spokenSummary(liveDetail: Bool, now: Date = Date()) -> String {
+        let scores = phase == .final || (phase == .live && liveDetail)
+        switch layout {
+        case .teams, .cricket, .tennisMatch:
+            if scores, hasScores || layout == .tennisMatch {
+                var awayScore = away.score, homeScore = home.score
+                if layout == .tennisMatch, let homeSets = game.homeLinescores, let awaySets = game.awayLinescores {
+                    awayScore = awaySets.map { String(Int($0)) }.joined(separator: " ")
+                    homeScore = homeSets.map { String(Int($0)) }.joined(separator: " ")
+                }
+                return WatchSpokenStatus.scoreLine(away: away.name, awayScore: awayScore, home: home.name,
+                                                   homeScore: homeScore, status: status, sport: sport)
+            }
+            let matchup = String(localized: "\(away.name) at \(home.name)")
+            if phase.isInProgress { return "\(matchup), \(String(localized: "Live"))" }
+            guard let kickoff else { return matchup }
+            return "\(matchup), \(ComplicationStyle.kickoffText(kickoff, now: now))"
+        case .leaderboard:
+            var parts = [eventName]
+            if phase != .upcoming, let leader = game.resolvedLeaderboard.first, scores {
+                parts.append(String(localized: "leader \(leader.name) \(leader.score)"))
+            } else if phase.isInProgress {
+                parts.append(String(localized: "Live"))
+            } else if let kickoff {
+                parts.append(ComplicationStyle.kickoffText(kickoff, now: now))
+            }
+            return parts.joined(separator: ", ")
+        case .race:
+            var parts = [game.strHomeTeam]
+            if phase != .upcoming, let leader = game.resolvedLeaderboard.first, scores {
+                parts.append(String(localized: "leader \(leader.name)"))
+            } else if phase.isInProgress {
+                parts.append(String(localized: "Live"))
+            } else if let session = nextSession {
+                parts.append(session.name)
+                parts.append(ComplicationStyle.kickoffText(session.start, now: now))
+            } else if let kickoff {
+                parts.append(ComplicationStyle.kickoffText(kickoff, now: now))
+            }
+            return parts.joined(separator: ", ")
         }
     }
 }
