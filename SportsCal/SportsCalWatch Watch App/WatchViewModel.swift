@@ -67,6 +67,20 @@ final class WatchViewModel {
             .sorted { ($0.standardDate ?? .distantFuture) < ($1.standardDate ?? .distantFuture) }
     }
 
+    /// The freshest copy of `game` on screen: the live feed's, then the schedule's,
+    /// else the copy passed in. Detail screens hold the game they were opened with;
+    /// this keeps them following the score.
+    func current(_ game: Game) -> Game {
+        let id = game.id
+        return liveGames.first { $0.id == id } ?? games.first { $0.id == id } ?? game
+    }
+
+    /// The live game double tap opens from the Live list: the first favourite, else
+    /// the first live game, in the list's order.
+    var topLiveGame: Game? {
+        liveGames.first { isFavorite($0) } ?? liveGames.first
+    }
+
     func isFavorite(_ game: Game) -> Bool {
         favoriteTeams.contains(game.strHomeTeam) || favoriteTeams.contains(game.strAwayTeam)
     }

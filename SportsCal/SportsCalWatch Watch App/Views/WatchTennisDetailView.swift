@@ -20,11 +20,7 @@ struct WatchTennisDetailView: View {
                     Image(systemName: "tennis.racket")
                         .font(.title3)
                         .foregroundStyle(.yellow)
-                    if let progress = game.displayStatus {
-                        Text(progress)
-                            .font(.system(size: 11))
-                            .foregroundStyle(isLive ? .green : .secondary)
-                    }
+                    WatchStatusChip(phase: WatchIndividualPhase.phase(for: game, isLive: isLive))
                 }
 
                 // Score Table
@@ -69,6 +65,7 @@ struct WatchTennisDetailView: View {
                         setCount: setCount
                     )
                 }
+                .situationCard()
 
                 // Match date
                 if !isLive, let date = game.standardDate {
@@ -80,6 +77,7 @@ struct WatchTennisDetailView: View {
             .padding(.horizontal, 4)
         }
         .navigationTitle("Match")
+        .containerBackground(WatchIndividualPhase.background(.tennis, isLive: isLive), for: .navigation)
         .userActivity("com.komodo.SportsCal.gameDetail") { activity in
             activity.title = "\(game.strAwayTeam) vs \(game.strHomeTeam)"
             activity.isEligibleForHandoff = true
