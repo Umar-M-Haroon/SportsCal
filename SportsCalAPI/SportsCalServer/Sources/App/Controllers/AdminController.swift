@@ -1159,10 +1159,15 @@ struct AdminController: RouteCollection {
     }
 
     struct ActiveUsers: Content {
+        /// App users: every platform but the watch (`ClientTelemetryEvent.appPlatforms`).
+        /// A watch has its own install ID, so adding it would count a phone + watch user twice.
         var total: ActiveUserCounts
+        /// Every platform, the watch (`watchos`) included.
         var byPlatform: [String: ActiveUserCounts]
-        /// `epochDay` → DAU over the trailing `windowDays`.
+        /// `epochDay` → app DAU over the trailing `windowDays`.
         var daily: [String: Int]
+        /// `epochDay` → Apple Watch DAU over the trailing `windowDays`.
+        var watchDaily: [String: Int]
     }
 
     /// Reads the per-day telemetry counters written by `RedisTelemetry` /
@@ -1205,6 +1210,8 @@ struct AdminController: RouteCollection {
 
         let channelNames = ClientTelemetryEvent.allowedChannels.sorted() + ["unknown"]
         let platforms = ClientTelemetryEvent.allowedPlatforms.sorted() + ["unknown"]
+        let appPlatforms = ClientTelemetryEvent.appPlatforms
+        let watchPlatforms = [ClientTelemetryEvent.watchPlatform]
         let kv = req.kv
 
         func dauKeys(_ channels: [String], _ platforms: [String], days: ClosedRange<Int>) -> [String] {
@@ -1235,13 +1242,16 @@ struct AdminController: RouteCollection {
                 byPlatform[platform] = try await counts(group, [platform])
             }
             var daily: [String: Int] = [:]
+            var watchDaily: [String: Int] = [:]
             for day in window {
-                daily[String(day)] = try await kv.hllCount(dauKeys(group, platforms, days: day...day))
+                daily[String(day)] = try await kv.hllCount(dauKeys(group, appPlatforms, days: day...day))
+                watchDaily[String(day)] = try await kv.hllCount(dauKeys(group, watchPlatforms, days: day...day))
             }
             activeUsers[label] = ActiveUsers(
-                total: try await counts(group, platforms),
+                total: try await counts(group, appPlatforms),
                 byPlatform: byPlatform,
-                daily: daily
+                daily: daily,
+                watchDaily: watchDaily
             )
 
             func uniqueKeys(_ events: [String]) -> [String] {

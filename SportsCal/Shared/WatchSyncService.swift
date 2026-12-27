@@ -12,6 +12,7 @@ import Foundation
 import WatchConnectivity
 import Observation
 import SportsCalModel
+import ActivityKit
 
 final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
     static let shared = PhoneWatchSyncService()
@@ -118,7 +119,39 @@ final class PhoneWatchSyncService: NSObject, WCSessionDelegate {
             Self.watchProKey: Self.phoneIsPro,
         ]
 
-        try? WCSession.default.updateApplicationContext(context.merging(attestationPayload()) { current, _ in current })
+        let full = context
+            .merging(attestationPayload()) { current, _ in current }
+            .merging(alertCoveragePayload(defaults: defaults)) { current, _ in current }
+        try? WCSession.default.updateApplicationContext(full)
+    }
+
+    // MARK: - Alert coverage
+
+    /// What this phone already alerts the wrist about, so the watch's background score
+    /// alerts don't double up (watch side: `PhoneAlertCoverage`). iPhone notifications and
+    /// Live Activity alert updates both reach the paired watch.
+    /// - Score alerts are Pro (`ProFeature.goalAlerts`), on the watch too.
+    /// - Auto-follow starts a Live Activity for every followed team's game, which alerts
+    ///   on scores for Pro (`GameViewModel.activityAlertsAllowed`), if Live Activities are on.
+    /// - Soccer teams with alerts on get server goal pushes (`SoccerAlertRegistrar`).
+    private func alertCoveragePayload(defaults: UserDefaults?) -> [String: Any] {
+        #if WIDGET_EXTENSION
+        // Not compiled with the Pro gate; the widget never syncs to the watch anyway.
+        return [:]
+        #else
+        let entitled = SubscriptionManager.shared.canUse(.goalAlerts)
+        let autoFollow = UserDefaults.standard.object(forKey: "autoFollowFavorites") as? Bool ?? true
+        let activitiesOn = ActivityAuthorizationInfo().areActivitiesEnabled
+        let kinds = defaults?.stringArray(forKey: "soccerAlertKinds")
+        let goalsOn = kinds.map { $0.contains(SoccerAlertKind.goal.rawValue) } ?? true
+        let teamIDs = Set(defaults?.stringArray(forKey: "teamAlertTeamIDs") ?? [])
+        let soccerTeams = goalsOn ? NotificationGate.activeTeamAlertIDs(teamIDs, isPro: entitled).sorted() : []
+        return [
+            "watchAlerts.scoreAlertsEntitled": entitled,
+            "watchAlerts.liveActivitiesAlertFavorites": entitled && autoFollow && activitiesOn,
+            "watchAlerts.soccerGoalTeamIDs": soccerTeams,
+        ]
+        #endif
     }
 
     // MARK: - Attestation relay

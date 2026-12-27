@@ -119,6 +119,12 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         if let v = context["coverageGolf"] as? String { defaults.set(v, forKey: "coverageGolf") }
         if let v = context["cfbSelection"] as? String { defaults.set(v, forKey: "cfbSelection") }
 
+        // What the phone already alerts for, so background score alerts don't double up
+        // (see `PhoneAlertCoverage`). Absent from phone builds before 3.9.
+        if let v = context[PhoneAlertCoverage.entitledKey] as? Bool { defaults.set(v, forKey: PhoneAlertCoverage.entitledKey) }
+        if let v = context[PhoneAlertCoverage.liveActivitiesKey] as? Bool { defaults.set(v, forKey: PhoneAlertCoverage.liveActivitiesKey) }
+        if let v = context[PhoneAlertCoverage.soccerTeamsKey] as? [String] { defaults.set(v, forKey: PhoneAlertCoverage.soccerTeamsKey) }
+
         // Favorites
         if let favorites = context["favorites"] as? [String] {
             defaults.set(favorites, forKey: "Favorites")

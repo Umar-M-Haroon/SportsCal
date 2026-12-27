@@ -228,6 +228,8 @@
 		1DE897E82F42D232006657FF /* WidgetTournamentCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE897E52F42D232006657FF /* WidgetTournamentCell.swift */; };
 		1DE897EA2F42DAEA006657FF /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE897E92F42DAEA006657FF /* WidgetDataStore.swift */; };
 		1DE897EB2F42DAEA006657FF /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE897E92F42DAEA006657FF /* WidgetDataStore.swift */; };
+		1DA70C0100000000000000A2 /* WatchDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA70C0100000000000000A1 /* WatchDataStore.swift */; };
+		1DA70C0100000000000000A3 /* WatchDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DA70C0100000000000000A1 /* WatchDataStore.swift */; };
 		1DE897ED2F44FA89006657FF /* WatchSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE897EC2F44FA89006657FF /* WatchSyncService.swift */; };
 		1DE897EE2F44FA89006657FF /* WatchSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE897EC2F44FA89006657FF /* WatchSyncService.swift */; };
 		1DE897F02F44FD70006657FF /* DayChipStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DE897EF2F44FD70006657FF /* DayChipStrip.swift */; };
@@ -644,6 +646,7 @@
 		1DE897E42F42D232006657FF /* WidgetRaceCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetRaceCell.swift; sourceTree = "<group>"; };
 		1DE897E52F42D232006657FF /* WidgetTournamentCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTournamentCell.swift; sourceTree = "<group>"; };
 		1DE897E92F42DAEA006657FF /* WidgetDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataStore.swift; sourceTree = "<group>"; };
+		1DA70C0100000000000000A1 /* WatchDataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDataStore.swift; sourceTree = "<group>"; };
 		1DE897EC2F44FA89006657FF /* WatchSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncService.swift; sourceTree = "<group>"; };
 		1DE897EF2F44FD70006657FF /* DayChipStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayChipStrip.swift; sourceTree = "<group>"; };
 		1DEADBEEF0000000000000A1 /* TeamDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamDetailView.swift; sourceTree = "<group>"; };
@@ -1254,6 +1257,7 @@
 				1DA4343329079D3D0010364F /* Teams+Extensions.swift */,
 				AB12CD022F3B000200AABB02 /* SportBrowseViewModel.swift */,
 				1DE897E92F42DAEA006657FF /* WidgetDataStore.swift */,
+				1DA70C0100000000000000A1 /* WatchDataStore.swift */,
 				BB00070100000001 /* StandingsViewModel.swift */,
 				CC00020100000001 /* TeamStatsViewModel.swift */,
 				1DAA10102FA1457C00853609 /* LiveActivityMatcher.swift */,
@@ -1904,6 +1908,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1DA70C0100000000000000A2 /* WatchDataStore.swift in Sources */,
 				1D6691A92F5D451200D5F688 /* Constants.swift in Sources */,
 				1D7F466B2F45031B00F44569 /* AppLogger.swift in Sources */,
 				1DF27D6E2F6C6651000F5FCE /* CloudSyncManager.swift in Sources */,
@@ -1932,6 +1937,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1DA70C0100000000000000A3 /* WatchDataStore.swift in Sources */,
 				1D73C0292F8B8A9000C98966 /* F1WeekendWidget.swift in Sources */,
 				1D7F46622F4502BE00F44569 /* WidgetInteractiveIntents.swift in Sources */,
 				1D6691AA2F5D451200D5F688 /* Constants.swift in Sources */,
@@ -2366,6 +2372,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_ENTITLEMENTS = SportsCalWatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9GDU5ZNHX7;
@@ -2405,6 +2412,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_ENTITLEMENTS = SportsCalWatchApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9GDU5ZNHX7;
@@ -2558,6 +2566,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_ENTITLEMENTS = SportsCalWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 9GDU5ZNHX7;
@@ -2597,6 +2606,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_ENTITLEMENTS = SportsCalWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = 9GDU5ZNHX7;

@@ -50,7 +50,7 @@ const REAL_CHANNELS = ['appstore', 'testflight', 'debug', 'unknown']
 
 /** Bounded value sets the server breaks paywall events out by (`other` = anything else). */
 const PLANS = ['monthly', 'annual', 'lifetime']
-const PLATFORM_LABELS: Record<string, string> = { ios: 'iOS', macos: 'Mac', other: 'Unknown' }
+const PLATFORM_LABELS: Record<string, string> = { ios: 'iOS', macos: 'Mac', watchos: 'Apple Watch', other: 'Unknown' }
 
 type Stage = { label: string; value: number; note: string }
 
@@ -191,6 +191,8 @@ export class MonetizationFunnel {
     return `
       ${this.renderActiveUsers(data)}
 
+      ${this.renderWatch(data, days)}
+
       ${this.renderActivation(data)}
 
       ${this.renderFeatureReach(data)}
@@ -256,7 +258,7 @@ export class MonetizationFunnel {
       </div>`
     const platforms = Object.entries(au.byPlatform || {})
       .filter(([, c]) => c.mau > 0)
-      .map(([p, c]) => `<tr><td>${p}</td><td>${c.dau}</td><td>${c.wau}</td><td>${c.mau}</td></tr>`)
+      .map(([p, c]) => `<tr><td>${PLATFORM_LABELS[p] || p}</td><td>${c.dau}</td><td>${c.wau}</td><td>${c.mau}</td></tr>`)
       .join('')
     const daily = Object.entries(au.daily || {}).sort((a, b) => Number(a[0]) - Number(b[0]))
     const maxDaily = Math.max(1, ...daily.map(([, n]) => n))
@@ -270,7 +272,7 @@ export class MonetizationFunnel {
       })
       .join('')
     return `
-      <h3 style="margin:0.5rem 0 0.75rem; font-size:0.95rem;">Active users (unique installs, UTC days)</h3>
+      <h3 style="margin:0.5rem 0 0.75rem; font-size:0.95rem;">Active users (unique installs, UTC days; iPhone/iPad/Mac — the watch is counted separately below)</h3>
       <div class="stats-grid" style="margin-bottom:1rem;">
         ${card('DAU', au.total.dau, 'today, partial')}
         ${card('WAU', au.total.wau, '7 days')}
@@ -286,6 +288,66 @@ export class MonetizationFunnel {
             </table>`
           : '<p style="color:var(--text-secondary); margin-bottom:1.5rem;">No app_active pings yet for this channel.</p>'
       }
+    `
+  }
+
+  /**
+   * Apple Watch: its own DAU/WAU/MAU (`platform=watchos` app_active, never in the app
+   * totals above: a watch has its own install ID), plus watch opens, game opens by
+   * sport, complication taps by family and background score alerts.
+   */
+  private renderWatch(data: TelemetryResponse, days: string[]): string {
+    if (this.channel === 'legacy') return ''
+    const au = data.activeUsers?.[this.channel]
+    const watch = au?.byPlatform?.watchos
+    const sources = this.sources(data)
+    const count = (event: string) => sources.reduce((acc, src) => acc + this.sumDays(src[`client.${event}`], days), 0)
+    const opens = count('watch_opened')
+    if (!watch && opens === 0) return ''
+    const stat = (label: string, value: number | string, sub = '') => `
+      <div class="stat-card">
+        <div class="stat-value">${typeof value === 'number' ? value.toLocaleString() : value}</div>
+        <div class="stat-label">${label}${sub ? ` <span style="color:var(--text-secondary)">(${sub})</span>` : ''}</div>
+      </div>`
+    const daily = Object.entries(au?.watchDaily || {}).sort((a, b) => Number(a[0]) - Number(b[0]))
+    const maxDaily = Math.max(1, ...daily.map(([, n]) => n))
+    const spark = daily
+      .map(([day, n]) => {
+        const date = new Date(Number(day) * 86_400_000).toISOString().slice(5, 10)
+        const h = Math.max(2, Math.round((n / maxDaily) * 36))
+        return `<div title="${date}: ${n}" style="flex:1; display:flex; flex-direction:column; justify-content:flex-end;">
+            <div style="width:100%; height:${h}px; background:var(--success, #22c55e); border-radius:3px 3px 0 0;"></div>
+          </div>`
+      })
+      .join('')
+    const table = (title: string, rows: [string, number][]) => {
+      if (rows.length === 0) return ''
+      const body = rows
+        .map(([dim, n]) => `<tr><td>${dim.split('=').slice(1).join('=')}</td><td>${n.toLocaleString()}</td></tr>`)
+        .join('')
+      return `<table style="max-width:320px; margin-bottom:1rem;">
+          <thead><tr><th>${title}</th><th>Count</th></tr></thead><tbody>${body}</tbody>
+        </table>`
+    }
+    const uniqueOpeners = data.uniqueInstalls?.[this.channel]?.['client.watch_opened'] || 0
+    return `
+      <h3 style="margin:0.5rem 0 0.75rem; font-size:0.95rem;">Apple Watch</h3>
+      <div class="stats-grid" style="margin-bottom:1rem;">
+        ${stat('Watch DAU', watch?.dau || 0, 'today, partial')}
+        ${stat('Watch WAU', watch?.wau || 0, '7 days')}
+        ${stat('Watch MAU', watch?.mau || 0, '30 days')}
+        ${stat('Watch / app MAU', this.pct(watch?.mau || 0, au?.total.mau || 0), 'watch reach')}
+        ${stat('Watch opens', opens, `${uniqueOpeners.toLocaleString()} installs`)}
+        ${stat('Games opened', count('watch_game_opened'))}
+        ${stat('Complication taps', count('complication_tapped'))}
+        ${stat('Background score alerts', count('watch_score_alert'))}
+      </div>
+      ${daily.length ? `<div style="display:flex; gap:2px; height:40px; max-width:680px; margin-bottom:0.75rem;">${spark}</div>` : ''}
+      <div style="display:flex; gap:1.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+        ${table('Game opened: sport', this.breakouts(data, 'watch_game_opened', days))}
+        ${table('Complication family', this.breakouts(data, 'complication_tapped', days))}
+        ${table('Score alert: sport', this.breakouts(data, 'watch_score_alert', days))}
+      </div>
     `
   }
 

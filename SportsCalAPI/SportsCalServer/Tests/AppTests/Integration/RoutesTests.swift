@@ -487,6 +487,58 @@ final class RoutesTests: XCTestCase {
         }
     }
 
+    /// The watch posts `app_active` with `platform=watchos`: it shows under
+    /// `byPlatform["watchos"]` and `watchDaily`, never in the app totals (a phone + watch
+    /// user has two install IDs and would count twice). Watch events are allow-listed.
+    func testWatchActiveUsersCountApartFromAppTotals() async throws {
+        let adminKey = "admin-test-key"
+        let adminHash = SHA256.hash(data: Data(adminKey.utf8)).map { String(format: "%02x", $0) }.joined()
+        setenv("ADMIN_API_KEY_HASH", adminHash, 1)
+        defer { unsetenv("ADMIN_API_KEY_HASH") }
+        let day = telemetryDay
+
+        func post(_ event: String, install: String, platform: String, fields: [String: String] = [:]) throws {
+            var headers = authed
+            headers.add(name: "X-Install-ID", value: install)
+            var tagged = fields
+            tagged["channel"] = "appstore"
+            tagged["platform"] = platform
+            try app.test(.POST, "v2025/telemetry", headers: headers, beforeRequest: { req in
+                try req.content.encode(ClientTelemetryEvent(event: event, fields: tagged))
+            }) { res in
+                XCTAssertEqual(res.status, .ok)
+            }
+        }
+        try post("app_active", install: "PHONE-1", platform: "ios")
+        try post("app_active", install: "PHONE-2", platform: "ios")
+        try post("app_active", install: "WATCH-1", platform: "watchos")
+        try post("watch_opened", install: "WATCH-1", platform: "watchos")
+        try post("watch_opened", install: "WATCH-1", platform: "watchos")
+        try post("watch_game_opened", install: "WATCH-1", platform: "watchos", fields: ["sport": "hockey"])
+        try post("watch_game_opened", install: "WATCH-1", platform: "watchos", fields: ["sport": "curling"])
+        try post("complication_tapped", install: "WATCH-1", platform: "watchos", fields: ["family": "corner"])
+
+        let snapshot = kv.rawSnapshot
+        XCTAssertEqual(snapshot["telemetry:client.watch_opened:appstore:\(day)"], "2")
+        XCTAssertEqual(snapshot["telemetry:client.watch_game_opened:appstore:sport=hockey:\(day)"], "1")
+        XCTAssertEqual(snapshot["telemetry:client.watch_game_opened:appstore:sport=other:\(day)"], "1")
+        XCTAssertEqual(snapshot["telemetry:client.complication_tapped:appstore:family=corner:\(day)"], "1")
+        let watchDAU = try await kv.hllCount([TelemetryKeys.dau(channel: "appstore", platform: "watchos", day: day)])
+        XCTAssertEqual(watchDAU, 1, "watchos is an allowed platform, not unknown")
+
+        try app.test(.GET, "api/admin/telemetry?days=7", headers: ["X-Admin-API-Key": adminKey]) { res in
+            XCTAssertEqual(res.status, .ok)
+            let body = try res.content.decode(AdminController.TelemetryResponse.self)
+            let appstore = body.activeUsers["appstore"]
+            XCTAssertEqual(appstore?.total.dau, 2, "the watch install is not an app user")
+            XCTAssertEqual(appstore?.byPlatform["watchos"]?.dau, 1)
+            XCTAssertEqual(appstore?.byPlatform["ios"]?.dau, 2)
+            XCTAssertEqual(appstore?.daily[String(day)], 2)
+            XCTAssertEqual(appstore?.watchDaily[String(day)], 1)
+            XCTAssertEqual(body.uniqueInstalls["appstore"]?["client.watch_opened"], 1)
+        }
+    }
+
     private func postAppActive(install: String, fields: [String: String]) throws {
         var headers = authed
         headers.add(name: "X-Install-ID", value: install)

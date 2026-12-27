@@ -431,9 +431,11 @@ class Provider: AppIntentTimelineProvider {
     }
 
     func handleNetworking(favoriteOnly: Bool, sport: SportSelection, targetDate: Date = Date(), hiddenLeagues: Set<String> = []) async -> ([Game], [Team]) {
-        // watchOS: app group is not available cross-device, always use network
+        // watchOS: the watch app's own cache (`WatchDataStore`, the watch's App Group),
+        // written by its foreground polls and background refreshes.
         #if os(watchOS)
-        let snapshot: WidgetSnapshot? = nil
+        let snapshot = WatchDataStore.read(maxAge: WatchDataStore.staleAfter)
+            .map { WidgetSnapshot(games: $0.games, teams: $0.teams, updatedAt: $0.updatedAt) }
         #else
         let snapshot = WidgetDataStore.readSnapshot()
         #endif
