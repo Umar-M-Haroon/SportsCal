@@ -17,13 +17,40 @@ struct InjuriesView: View {
     var initialScope: Scope? = nil
 
     @Environment(Favorites.self) private var favorites
+    /// Optional: some hosts (Siri hand-off sheets) don't inject the view model; Today
+    /// then has no games to match and the option is hidden.
+    @Environment(GameViewModel.self) private var viewModel: GameViewModel?
     @State private var store = InjuryStore.shared
     @State private var search = ""
     @State private var scope: Scope = .myTeams
     @State private var didSetScope = false
 
     enum Scope: Hashable {
-        case myTeams, all, league(String)
+        case myTeams, today, all, league(String)
+    }
+
+    /// Kickoff time per team ID and per folded team name, for teams with a game today
+    /// (any status: injuries matter before, during and right after a game).
+    private var todaysKickoffs: (byID: [String: Date], byName: [String: Date]) {
+        guard let games = viewModel?.totalGames else { return ([:], [:]) }
+        let calendar = Calendar.current
+        var byID: [String: Date] = [:], byName: [String: Date] = [:]
+        for game in games {
+            guard let date = game.standardDate, calendar.isDateInToday(date) else { continue }
+            for id in [game.idHomeTeam, game.idAwayTeam].compactMap({ $0 }) {
+                byID[id] = min(byID[id] ?? date, date)
+            }
+            for name in [game.strHomeTeam, game.strAwayTeam] {
+                let key = InjurySearch.fold(name)
+                byName[key] = min(byName[key] ?? date, date)
+            }
+        }
+        return (byID, byName)
+    }
+
+    private func todaysKickoff(for teamName: String, in kickoffs: (byID: [String: Date], byName: [String: Date])) -> Date? {
+        if let id = TeamsManager.shared.teamID(forName: teamName), let date = kickoffs.byID[id] { return date }
+        return kickoffs.byName[InjurySearch.fold(teamName)]
     }
 
     private static let leagues = ["nba", "nfl", "nhl", "mlb"]
@@ -37,6 +64,9 @@ struct InjuriesView: View {
         if !query.isEmpty { return store.search(query) }
         switch scope {
         case .myTeams: return store.injuries.filter { favorites.contains($0.teamName) }
+        case .today:
+            let kickoffs = todaysKickoffs
+            return store.injuries.filter { todaysKickoff(for: $0.teamName, in: kickoffs) != nil }
         case .all: return store.injuries
         case .league(let slug): return store.injuries.filter { $0.league == slug }
         }
@@ -44,8 +74,18 @@ struct InjuriesView: View {
 
     /// Grouped by team; the user's teams first when showing more than one league.
     private var sections: [(team: String, injuries: [PlayerInjury])] {
-        Dictionary(grouping: visible, by: \.teamName)
+        let grouped = Dictionary(grouping: visible, by: \.teamName)
             .map { (team: $0.key, injuries: $0.value.sorted(by: InjuryText.severityOrder)) }
+        // Today: in kickoff order, so the next game's teams come first.
+        if scope == .today, search.trimmingCharacters(in: .whitespaces).isEmpty {
+            let kickoffs = todaysKickoffs
+            return grouped.sorted { lhs, rhs in
+                let l = todaysKickoff(for: lhs.team, in: kickoffs) ?? .distantFuture
+                let r = todaysKickoff(for: rhs.team, in: kickoffs) ?? .distantFuture
+                return l != r ? l < r : lhs.team < rhs.team
+            }
+        }
+        return grouped
             .sorted { lhs, rhs in
                 let l = favorites.contains(lhs.team), r = favorites.contains(rhs.team)
                 if l != r { return l }
@@ -59,6 +99,9 @@ struct InjuriesView: View {
                 Section {
                     Picker("Show", selection: $scope) {
                         Text("My Teams").tag(Scope.myTeams)
+                        if viewModel != nil {
+                            Text("Today").tag(Scope.today)
+                        }
                         Text("All").tag(Scope.all)
                         ForEach(Self.leagues, id: \.self) { slug in
                             Text(InjuryText.leagueName(slug)).tag(Scope.league(slug))
@@ -125,7 +168,7 @@ struct InjuriesView: View {
             if !didSetScope {
                 didSetScope = true
                 search = initialSearch
-                if let initialScope { scope = initialScope } else if !followsAnyTeam { scope = .all }
+                if let initialScope { scope = initialScope } else if !followsAnyTeam { scope = viewModel != nil ? .today : .all }
             }
             await store.refreshIfStale()
         }
@@ -143,6 +186,9 @@ struct InjuriesView: View {
                                    description: Text(followsAnyTeam
                                                      ? "Nobody on your NBA, NFL, NHL or MLB teams is on the injury report."
                                                      : "Follow teams to see their injuries here, or switch to All."))
+        } else if scope == .today {
+            ContentUnavailableView("No injuries today", systemImage: "checkmark.seal",
+                                   description: Text("Nobody on today's NBA, NFL, NHL or MLB teams is on the injury report."))
         } else {
             ContentUnavailableView("No injuries", systemImage: "checkmark.seal")
         }

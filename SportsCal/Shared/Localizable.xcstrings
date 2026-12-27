@@ -47870,6 +47870,40 @@
         }
       }
     },
+    "No injuries today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute keine Verletzungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin lesiones hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune blessure aujourd’hui"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun infortunio oggi"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma lesão hoje"
+          }
+        }
+      }
+    },
     "No injury for “%@”": {
       "localizations": {
         "de": {
@@ -49328,6 +49362,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma partida próxima"
+          }
+        }
+      }
+    },
+    "Nobody on today's NBA, NFL, NHL or MLB teams is on the injury report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand aus den heutigen NBA-, NFL-, NHL- oder MLB-Teams steht auf der Verletztenliste."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadie de los equipos de NBA, NFL, NHL o MLB que juegan hoy está en el parte de lesiones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun joueur des équipes NBA, NFL, NHL ou MLB du jour ne figure sur la liste des blessés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun giocatore delle squadre NBA, NFL, NHL o MLB di oggi è nel bollettino infortuni."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguém dos times da NBA, NFL, NHL ou MLB que jogam hoje está no relatório de lesões."
           }
         }
       }
