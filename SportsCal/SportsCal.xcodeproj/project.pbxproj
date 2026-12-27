@@ -781,6 +781,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		1DC0FFEE2F70000100A1B2C3 /* Exceptions for "SportsCalWatch Watch App" folder in "SportsCalWatchWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WatchComplicationLogic.swift,
+				WatchDeepLink.swift,
+				WatchProStatus.swift,
+			);
+			target = 1D7F46462F45004C00F44569 /* SportsCalWatchWidgetsExtension */;
+		};
 		1D7F46592F45004E00F44569 /* Exceptions for "SportsCalWatchWidgets" folder in "SportsCalWatchWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -794,6 +803,7 @@
 		1D7F45F42F44FFE600F44569 /* SportsCalWatch Watch App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				1DC0FFEE2F70000100A1B2C3 /* Exceptions for "SportsCalWatch Watch App" folder in "SportsCalWatchWidgetsExtension" target */,
 			);
 			explicitFileTypes = {
 			};

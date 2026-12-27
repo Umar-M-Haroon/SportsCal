@@ -3,7 +3,8 @@
 //  SportsCalWatchWidgets
 //
 //  Watch widget extension entry point.
-//  Provides complications: Circular, Rectangular, Inline, Corner, ExtraLarge.
+//  Complications: "Games" (schedule, per sport), "Team" (one team or all favorites),
+//  and the Smart Stack card that surfaces a favorite game around kickoff.
 //  Shared files (Provider, WidgetAppIntents, complication views) are included
 //  via Xcode target membership from SportsWidget/.
 //
@@ -15,5 +16,7 @@ import SwiftUI
 struct SportsCalWatchWidgetsBundle: WidgetBundle {
     var body: some Widget {
         SportsCalWatchWidget()
+        WatchTeamWidget()
+        WatchSmartStackWidget()
     }
 }
