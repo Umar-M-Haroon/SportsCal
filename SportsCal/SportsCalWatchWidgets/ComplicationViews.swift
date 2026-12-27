@@ -253,6 +253,7 @@ struct ComplicationRectangularView: View {
                 .lineLimit(1)
             Spacer(minLength: 2)
             statusBadge(model)
+                .layoutPriority(1)
         }
     }
 
@@ -500,7 +501,8 @@ struct ComplicationCornerView: View {
             Text("\(model.away.score ?? "0")-\(model.home.score ?? "0")")
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
                 .widgetAccentable()
         } else if model.layout == .teams || model.layout == .cricket || model.layout == .tennisMatch {
             Text(String((model.focus != nil ? model.opponent : model.home).code.prefix(3)))

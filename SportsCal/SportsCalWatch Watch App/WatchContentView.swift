@@ -47,6 +47,7 @@ struct WatchContentView: View {
                 await viewModel.poll()
             }
         }
+        .watchDeepLinks()
         .sheet(isPresented: $showOnboarding) {
             WatchOnboardingView(isPresented: $showOnboarding)
                 .environment(viewModel)

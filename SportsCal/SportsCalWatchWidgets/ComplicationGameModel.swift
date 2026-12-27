@@ -84,6 +84,8 @@ struct ComplicationGameModel {
             let id = home ? game.idHomeTeam : game.idAwayTeam
             let team = Team.getTeamInfoFrom(teams: teams, teamID: id, teamName: name)
             let code: String = {
+                // Players: the first letters of the surname ("Sinner" → "SIN").
+                if isTennisMatch { return String(Self.surname(name).prefix(3)) }
                 if let explicit = (home ? game.homeAbbreviation : game.awayAbbreviation), !explicit.isEmpty { return explicit }
                 if let short = team?.strTeamShort, !short.isEmpty {
                     return Team.shortCode(strTeamShort: short, name: name, idTeam: team?.idTeam)
@@ -208,7 +210,22 @@ enum ComplicationStyle {
         return luminance < 0.25 ? color.mix(with: .white, by: 0.45) : color
     }
 
-    static func sportColor(_ sport: SportType) -> Color { WidgetTokens.sport(sport) }
+    /// Sport accents (the design system's dark-mode values; the watch face is always dark).
+    static func sportColor(_ sport: SportType) -> Color {
+        let hex: Int
+        switch sport {
+        case .basketball: hex = 0xE8B070
+        case .soccer:     hex = 0x7DC79E
+        case .hockey:     hex = 0x9CBEEB
+        case .mlb:        hex = 0xE89F84
+        case .nfl:        hex = 0xC8A2DA
+        case .racing:     hex = 0xEA9787
+        case .cricket:    hex = 0xE0B074
+        case .tennis:     hex = 0xB3CC78
+        case .golf:       hex = 0x85CDB7
+        }
+        return Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
 
     static let live = Color(red: 1, green: 0.365, blue: 0.322)
 
