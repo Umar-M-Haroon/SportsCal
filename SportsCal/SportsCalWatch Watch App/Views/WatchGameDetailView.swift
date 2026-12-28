@@ -62,7 +62,9 @@ struct WatchGameDetailView: View {
             activity.isEligibleForHandoff = true
             if let eventID = game.idEvent {
                 activity.userInfo = ["eventID": eventID]
-                activity.webpageURL = URL(string: "sportscal://game/\(eventID)")
+                // Must be http(s): UAUserActivity throws (and the app aborts) on any
+                // other scheme. The universal link opens the game on the iPhone.
+                activity.webpageURL = URL(string: "https://sportscal.app/g/\(eventID)")
             }
         }
         .task(id: game.idEvent) {
@@ -512,6 +514,9 @@ struct WatchPlayFeedPage: View {
                     Text("All plays").tag(false)
                     Text("Key events").tag(true)
                 }
+                // The default (wheel) style collapses to a clipped sliver inside the
+                // page's ScrollView; a navigation-link row sizes itself.
+                .pickerStyle(.navigationLink)
                 if feed.isEmpty {
                     Text(keyEventsOnly ? String(localized: "No scoring yet") : String(localized: "No plays yet"))
                         .font(.watch(12, design: .rounded, in: typeSize))
