@@ -1,10 +1,9 @@
-New in 3.5 — please try:
+New in 3.9 — please try:
 
-• Fantasy (NFL): Browse › Fantasy shows this week's studs and stinkers, scored Half-PPR, PPR or Standard. Each player is measured against their own season average. NFL box scores now have a fantasy points column. Pro: build your own scoring, or import your Sleeper or ESPN league to follow your team. Tell us if a player's points don't match your league app.
-• Injury report: Browse › Injuries, plus injuries on team pages and in search.
-• New onboarding: pick leagues on a world map, add starter packs, or search for your teams. Delete and reinstall to try it.
-• Holiday slates: a banner on big days like Thanksgiving and Christmas.
-• Live Activities: new Pro styles (Scorebug, Minimal), a crunch-time highlight, and a StandBy layout.
-• Mac: redesigned Sports settings, the board search filters in place, and a fixed menu-bar countdown.
+• Apple Watch: Scoreline now installs on your watch (open the Watch app on your iPhone if it doesn't appear). Set up your sports and teams right on the watch, see Today and Live Now, and open a game for the score, plays and box score — turn the Digital Crown to move between them.
+• Watch complications: add your team to a watch face, and look for live games in the Smart Stack.
+• Mac: scores now refresh when you come back to Scoreline or wake your Mac, scrolling is smoother, and you can click anywhere on a game card to open it.
+• Injuries: a new Today view shows injuries for every team playing today.
+• Finished games now switch to the final score straight away instead of sticking at the last live score.
 
 Tell us about anything that looks wrong, is slow, or crashes (shake or screenshot to send feedback).
