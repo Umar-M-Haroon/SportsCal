@@ -23,6 +23,12 @@ private struct WatchDeepLinkHandler: ViewModifier {
                 pending = target
                 resolve()
             }
+            .task {
+                // Screenshot runs: `-watch.screenshotGame <id>` opens like a complication tap.
+                guard let id = WatchScreenshotMode.gameID else { return }
+                pending = WatchDeepLink.Target(id: id, fixture: nil)
+                resolve()
+            }
             .onChange(of: viewModel.games) { resolve() }
             .onChange(of: viewModel.liveGames) { resolve() }
             .sheet(item: $linkedGame) { game in

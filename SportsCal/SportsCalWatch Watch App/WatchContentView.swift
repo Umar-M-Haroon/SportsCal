@@ -12,19 +12,22 @@ struct WatchContentView: View {
     @Environment(WatchViewModel.self) private var viewModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: WatchViewModel.onboardingCompleteKey)
+    @State private var tab: WatchTab = .liveNow
 
     var body: some View {
-        TabView {
-            if viewModel.hasLiveGames {
-                LiveNowView()
-                    .tag(WatchTab.liveNow)
+        Group {
+            // Screenshot runs pick the starting page; everyone else gets the pager's
+            // default (the top page) exactly as before.
+            if WatchScreenshotMode.initialTab != nil {
+                TabView(selection: $tab) { pages }
+                    .task {
+                        // Starting the pager on a lower page draws it blank; move once loaded.
+                        try? await Task.sleep(for: .seconds(3))
+                        if let wanted = WatchScreenshotMode.initialTab { withAnimation { tab = wanted } }
+                    }
+            } else {
+                TabView { pages }
             }
-            TodayView()
-                .tag(WatchTab.today)
-            FavoritesView()
-                .tag(WatchTab.favorites)
-            WatchSettingsView()
-                .tag(WatchTab.settings)
         }
         .tabViewStyle(.verticalPage)
         .overlay(alignment: .bottom) {
@@ -52,6 +55,21 @@ struct WatchContentView: View {
             WatchOnboardingView(isPresented: $showOnboarding)
                 .environment(viewModel)
         }
+    }
+}
+
+private extension WatchContentView {
+    @ViewBuilder var pages: some View {
+        if viewModel.hasLiveGames {
+            LiveNowView()
+                .tag(WatchTab.liveNow)
+        }
+        TodayView()
+            .tag(WatchTab.today)
+        FavoritesView()
+            .tag(WatchTab.favorites)
+        WatchSettingsView()
+            .tag(WatchTab.settings)
     }
 }
 
