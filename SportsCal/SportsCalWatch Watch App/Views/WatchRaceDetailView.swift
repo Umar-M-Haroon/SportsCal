@@ -92,7 +92,7 @@ struct WatchRaceDetailView: View {
             activity.isEligibleForHandoff = true
             if let eventID = game.idEvent {
                 activity.userInfo = ["eventID": eventID]
-                activity.webpageURL = URL(string: "sportscal://game/\(eventID)")
+                activity.webpageURL = URL(string: "https://sportscal.app/g/\(eventID)") // must be http(s): UAUserActivity aborts on other schemes
             }
         }
     }
