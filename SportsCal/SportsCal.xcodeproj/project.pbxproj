@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1D7F46F02F44FFE800F44569 /* SportsCalWatchWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1D7F46472F45004C00F44569 /* SportsCalWatchWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1D7F46EE2F44FFE800F44569 /* SportsCalWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1D7F45F32F44FFE600F44569 /* SportsCalWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0147BDBD7C5D23D2FCC2BC3F /* SoccerShotMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04FE8B20C0A3FB18C65F8C70 /* SoccerShotMapView.swift */; };
 		01D7E80FDD4BA0BE8F944D0B /* MacPrinting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 240CD03D0AB2EEBF5CB9430D /* MacPrinting.swift */; };
 		0BDE4C1B10FC635D0FB73FEE /* SportsCalModel in Frameworks */ = {isa = PBXBuildFile; productRef = 178724959E674913D3EAB4CD /* SportsCalModel */; };
@@ -394,6 +396,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1D7F46F12F44FFE800F44569 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1DEC76A6268EFB6500D217A1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1D7F46462F45004C00F44569;
+			remoteInfo = SportsCalWatchWidgetsExtension;
+		};
 		0F850D1B950F80F924A11D88 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1DEC76A6268EFB6500D217A1 /* Project object */;
@@ -446,12 +455,24 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		1D7F46F32F44FFE800F44569 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1D7F46F02F44FFE800F44569 /* SportsCalWatchWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1DE898192F44FDDF006657FF /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
+				1D7F46EE2F44FFE800F44569 /* SportsCalWatch Watch App.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1546,10 +1567,12 @@
 				1D7F45EF2F44FFE600F44569 /* Sources */,
 				1D7F45F02F44FFE600F44569 /* Frameworks */,
 				1D7F45F12F44FFE600F44569 /* Resources */,
+				1D7F46F32F44FFE800F44569 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				1D7F46F22F44FFE800F44569 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				1D7F45F42F44FFE600F44569 /* SportsCalWatch Watch App */,
@@ -2280,6 +2303,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1D7F46F22F44FFE800F44569 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1D7F46462F45004C00F44569 /* SportsCalWatchWidgetsExtension */;
+			targetProxy = 1D7F46F12F44FFE800F44569 /* PBXContainerItemProxy */;
+		};
 		1D1DAB9129CDB467005434D6 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 1DEC76B1268EFB6700D217A1 /* SportsCal (iOS) */;
