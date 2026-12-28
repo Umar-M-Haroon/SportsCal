@@ -1959,20 +1959,74 @@ public class GameViewModel: NSObject {
 
     struct WebSocketReceiveTimeout: Error {}
 
-    /// `URLSessionWebSocketTask.receive()` bounded by a timeout. A bare `receive()`
-    /// can hang indefinitely when the server disappears without a close frame
-    /// (server restart, NAT/Wi-Fi drop) — no error is thrown, so the reconnect
-    /// path never fires and live updates silently freeze at the last value. Racing
-    /// it against a sleep turns that stall into a throw the caller reconnects on.
+    /// `URLSessionWebSocketTask.receive()` bounded by a liveness check. A bare
+    /// `receive()` can hang indefinitely when the server disappears without a close
+    /// frame (server restart, NAT/Wi-Fi drop) — no error is thrown, so the reconnect
+    /// path never fires and live updates silently freeze at the last value.
+    ///
+    /// Silence alone isn't death: the server only sends when the snapshot changes, and
+    /// a lone game in an intermission can go quiet for minutes. So after
+    /// `timeoutSeconds` without a frame the socket is pinged, and only a missing pong
+    /// throws (the caller reconnects). A live socket answers and the wait goes on,
+    /// without the multi-MB full frame a reconnect costs.
     nonisolated static func receive(
         _ webSocket: URLSessionWebSocketTask,
         timeoutSeconds: TimeInterval
     ) async throws -> URLSessionWebSocketTask.Message {
-        try await withThrowingTaskGroup(of: URLSessionWebSocketTask.Message.self) { group in
-            group.addTask { try await webSocket.receive() }
+        try await withReceiveTimeout(
+            seconds: timeoutSeconds,
+            receive: { try await webSocket.receive() },
+            ping: { onPong in
+                webSocket.sendPing { error in
+                    if error == nil { onPong() }
+                }
+            },
+            abort: { webSocket.cancel(with: .goingAway, reason: nil) }
+        )
+    }
+
+    /// How long a ping has to come back before the socket counts as dead.
+    nonisolated static let pongDeadline: TimeInterval = 10
+
+    /// Runs `receive`; after each `seconds` of waiting, `ping`s, and throws
+    /// `WebSocketReceiveTimeout` when no pong arrives within `pongSeconds`, calling
+    /// `abort` to unblock the pending receive.
+    ///
+    /// The abort is what makes the timeout real. `URLSessionWebSocketTask.receive()` is
+    /// a bare continuation over the completion-handler API with no cancellation
+    /// handler, and a task group waits for every child before it returns — so when only
+    /// the group was cancelled, the timeout's throw sat behind a receive that never
+    /// came back. The socket looked connected (`webSocketTask` non-nil) and delivered
+    /// nothing: `ensureWebSocketConnected` declined to reopen it and `handleLiveGames`
+    /// left `currentLiveInfo` to it, so the Live page could sit at one tick ("End 1st",
+    /// Dec 2026, Mac) for the rest of a game. Cancelling the socket ends the receive.
+    nonisolated static func withReceiveTimeout<Value: Sendable>(
+        seconds: TimeInterval,
+        pongSeconds: TimeInterval = pongDeadline,
+        receive: @escaping @Sendable () async throws -> Value,
+        ping: @escaping @Sendable (_ onPong: @escaping @Sendable () -> Void) -> Void,
+        abort: @escaping @Sendable () -> Void
+    ) async throws -> Value {
+        try await withThrowingTaskGroup(of: Value.self) { group in
             group.addTask {
-                try await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
-                throw WebSocketReceiveTimeout()
+                // Only while the receive is pending: a receive that already returned is
+                // past this scope, so cancelling the group then leaves the socket alone.
+                try await withTaskCancellationHandler {
+                    try await receive()
+                } onCancel: {
+                    abort()
+                }
+            }
+            group.addTask {
+                while true {
+                    try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                    // A flag, not an awaited continuation: on a dead connection the pong
+                    // handler may never run, and awaiting it would hang the same way.
+                    let pong = WebSocketPongFlag()
+                    ping { pong.set() }
+                    try await Task.sleep(nanoseconds: UInt64(pongSeconds * 1_000_000_000))
+                    guard pong.isSet else { throw WebSocketReceiveTimeout() }
+                }
             }
             defer { group.cancelAll() }
             guard let result = try await group.next() else { throw WebSocketReceiveTimeout() }
@@ -2144,47 +2198,78 @@ public class GameViewModel: NSObject {
 
     /// A game the schedule still shows as under way that the live feed no longer
     /// carries never got its final tick (the socket was closed in the background, or
-    /// the server dropped it with a delta's `removed`). The merge has overwritten the
-    /// schedule's own copy, so only a schedule refetch can bring the final back; ask
-    /// for one, at most every `strandedRefetchInterval`.
+    /// the server dropped it with a delta's `removed`, or `/live` already pruned it).
+    /// The merge has overwritten the schedule's own copy, so only a schedule refetch can
+    /// bring the final back; ask for one, at most every `strandedRefetchInterval`.
+    ///
+    /// The feed names team-sport games by ESPN id and the schedule by TheSportsDB's, so
+    /// a departed game is found in the schedule the way the merge found it (`liveMatches`).
+    /// Matching ids alone never found one, and this never fired for those sports.
+    ///
+    /// A refetch can land before the server's schedule has the final (its live feed
+    /// moves faster than its schedule merge), which answers 304 with the game still
+    /// under way. So a stranded game is kept and retried on later snapshots until its
+    /// row shows done, for up to `strandedRetryWindow`.
     func refetchIfLiveGamesVanished(from snapshot: LiveScore, now: Date = Date()) {
-        guard let games = totalGames, !games.isEmpty, !isReplaying else { return }
-        var liveIDs = Set<String>()
-        for events in [snapshot.nba?.events, snapshot.mlb?.events, snapshot.soccer?.events,
-                       snapshot.nfl?.events, snapshot.nhl?.events, snapshot.golf?.events,
-                       snapshot.tennis?.events, snapshot.racing?.events, snapshot.cricket?.events] {
-            for game in events ?? [] {
-                if let id = game.idEvent { liveIDs.insert(id) }
-            }
-        }
-        // Only games this process has seen live: a schedule row the feed never
-        // carried (a league without live coverage) must not refetch forever.
-        let gone = seenLiveIDs.subtracting(liveIDs)
-        seenLiveIDs.formUnion(liveIDs)
-        guard !gone.isEmpty else { return }
-        var stranded: [String] = []
-        for game in games {
-            guard let id = game.idEvent, gone.contains(id), Self.looksUnderway(game, now: now) else { continue }
-            stranded.append(id)
-        }
-        // A game that left with its final already merged is done with; so is one we
-        // refetch for now (one refetch per game).
-        seenLiveIDs.subtract(gone)
-        guard !stranded.isEmpty else { return }
-        if let last = lastStrandedRefetch, now.timeIntervalSince(last) < Self.strandedRefetchInterval {
-            // Too soon after the last one: keep them for the next snapshot.
-            seenLiveIDs.formUnion(stranded)
-            return
-        }
+        guard !strandedLiveGames(after: snapshot, now: now).isEmpty else { return }
+        if let last = lastStrandedRefetch, now.timeIntervalSince(last) < Self.strandedRefetchInterval { return }
         lastStrandedRefetch = now
         AppLogger.networking.info("A live game left the feed without a final; refetching the schedule")
         getInfo(backgroundRefresh: true)
     }
 
+    /// The bookkeeping half of `refetchIfLiveGamesVanished`: records what `snapshot`
+    /// carries and returns the live event IDs of games that have left the feed while
+    /// their schedule row still looks under way.
+    func strandedLiveGames(after snapshot: LiveScore, now: Date = Date()) -> Set<String> {
+        guard let games = totalGames, !games.isEmpty, !isReplaying else { return [] }
+        var liveIDs = Set<String>()
+        for events in [snapshot.nba?.events, snapshot.mlb?.events, snapshot.soccer?.events,
+                       snapshot.nfl?.events, snapshot.nhl?.events, snapshot.golf?.events,
+                       snapshot.tennis?.events, snapshot.racing?.events, snapshot.cricket?.events] {
+            for game in events ?? [] {
+                guard let id = game.idEvent else { continue }
+                liveIDs.insert(id)
+                strandedSince[id] = nil
+                // Only games this process has seen under way: a schedule row the feed
+                // never carried (a league without live coverage) must not refetch
+                // forever, and the feed's finished and upcoming games aren't news.
+                if !game.hasDoneStatus { seenLiveGames[id] = game }
+            }
+        }
+        let gone = seenLiveGames.filter { !liveIDs.contains($0.key) }
+        guard !gone.isEmpty else { return [] }
+
+        let goneGames = Array(gone.values)
+        var stillUnderway = Set<String>()
+        for (index, departed) in Self.liveMatches(live: goneGames, schedule: games) {
+            guard let id = departed.idEvent, Self.looksUnderway(games[index], now: now) else { continue }
+            stillUnderway.insert(id)
+        }
+        for id in gone.keys {
+            let firstSeenGone = strandedSince[id] ?? now
+            // A game that left with its final already merged is done with; so is one that
+            // has stayed stranded past the retry window (the server never finished it).
+            if !stillUnderway.contains(id) || now.timeIntervalSince(firstSeenGone) > Self.strandedRetryWindow {
+                seenLiveGames[id] = nil
+                strandedSince[id] = nil
+                stillUnderway.remove(id)
+            } else {
+                strandedSince[id] = firstSeenGone
+            }
+        }
+        return stillUnderway
+    }
+
     static let strandedRefetchInterval: TimeInterval = 90
+    /// How long a game that left the feed unfinished keeps asking for the schedule.
+    static let strandedRetryWindow: TimeInterval = 20 * 60
     @ObservationIgnored private var lastStrandedRefetch: Date?
-    /// Event IDs in the live feed at some point this session, until they leave it.
-    @ObservationIgnored private var seenLiveIDs = Set<String>()
+    /// Games in the live feed at some point this session, by live event ID, until they
+    /// leave it with their row done (or give up, see `strandedSince`).
+    @ObservationIgnored private var seenLiveGames: [String: Game] = [:]
+    /// When each departed-but-unfinished game was first found gone.
+    @ObservationIgnored private var strandedSince: [String: Date] = [:]
 
     /// Started and not done, by the same rule the rows use: a score or progress
     /// text, no final status, and a start time already past.
@@ -2193,6 +2278,43 @@ public class GameViewModel: NSObject {
         if let start = game.standardDate, start > now { return false }
         if game.strStatus == "in" { return true }
         return game.intHomeScore != nil || game.intAwayScore != nil || game.strProgress?.isEmpty == false
+    }
+
+    /// Which schedule row each live game updates: index into `schedule` → live copy.
+    ///
+    /// By event ID first (reliable for F1/golf/tennis, where team names change). The
+    /// team sports' live feed is ESPN's and carries ESPN ids (`401893011`) while their
+    /// schedule rows carry TheSportsDB's (`2592101`), so a live game no row shares an id
+    /// with falls back to its fixture: league, both teams, kickoff within three hours
+    /// (`LiveFixtureIndex.fixtureMatches`, the rule the Live section and the server's
+    /// schedule merge use). Matching by id alone never merged those games at all: the
+    /// row kept whatever in-game state the last schedule download had, and showed it
+    /// again ("3rd, 2–3") once the finished game left the Live section. The time
+    /// window keeps the same matchup on another day (today's Avs–Wild, Tuesday's
+    /// Avs–Wild) from taking the score.
+    nonisolated static func liveMatches(live: [Game], schedule: [Game]) -> [Int: Game] {
+        guard !live.isEmpty, !schedule.isEmpty else { return [:] }
+        var liveByEventID: [String: Game] = [:]
+        for game in live {
+            if let eventID = game.idEvent { liveByEventID[eventID] = game }
+        }
+        var matches: [Int: Game] = [:]
+        var matchedLiveIDs = Set<String>()
+        for index in schedule.indices {
+            guard let eventID = schedule[index].idEvent, let match = liveByEventID[eventID] else { continue }
+            matches[index] = match
+            matchedLiveIDs.insert(eventID)
+        }
+        let unmatched = live.filter { game in
+            guard let eventID = game.idEvent else { return true }
+            return !matchedLiveIDs.contains(eventID)
+        }
+        guard !unmatched.isEmpty else { return matches }
+        let byFixture = LiveFixtureIndex.fixtureMatches(
+            live: unmatched, schedule: schedule, excluding: Set(matches.keys)
+        )
+        matches.merge(byFixture) { byID, _ in byID }
+        return matches
     }
 
     func mergeLiveIntoSchedule(_ liveScore: LiveScore) {
@@ -2204,16 +2326,8 @@ public class GameViewModel: NSObject {
             .compactMap { $0 }.flatMap { $0 }
         guard !allLive.isEmpty else { return }
 
-        // Build lookups for matching: by event ID (most reliable) and by team names (fallback)
-        var liveByEventID: [String: Game] = [:]
-        var liveByTeams: [String: Game] = [:]
-        for game in allLive {
-            if let eventID = game.idEvent {
-                liveByEventID[eventID] = game
-            }
-            let key = "\(game.strHomeTeam.lowercased())|\(game.strAwayTeam.lowercased())|\(game.idLeague ?? "")"
-            liveByTeams[key] = game
-        }
+        let matches = Self.liveMatches(live: allLive, schedule: games)
+        guard !matches.isEmpty else { return }
 
         // Keyed by the game's identity *before* the merge, because that is the identity
         // every derived collection still holds. For a game with an `idEvent` the two are
@@ -2223,28 +2337,8 @@ public class GameViewModel: NSObject {
         // Keying on the post-merge id silently patched nothing in that case, leaving the
         // row at its stale score until the next full filter pass.
         var changedByID: [String: Game] = [:]
-        for i in games.indices {
+        for (i, live) in matches.sorted(by: { $0.key < $1.key }) {
             let scheduled = games[i]
-            // Match by event ID first (reliable for F1/golf/tennis where team names change).
-            // If scheduled has an idEvent but no live counterpart matches it, do NOT fall back
-            // to team-name matching: two games with the same matchup on different dates (e.g.
-            // today's completed Avs/Wild vs. Tuesday's scheduled Avs/Wild) would otherwise
-            // collide and overwrite the scheduled row with the wrong day's score.
-            let live: Game
-            if let eventID = scheduled.idEvent {
-                guard let match = liveByEventID[eventID] else { continue }
-                live = match
-            } else {
-                let key = "\(scheduled.strHomeTeam.lowercased())|\(scheduled.strAwayTeam.lowercased())|\(scheduled.idLeague ?? "")"
-                guard let match = liveByTeams[key] else { continue }
-                // Defense in depth: only merge if both games fall on the same calendar day.
-                if let scheduledDate = scheduled.standardDate,
-                   let liveDate = match.standardDate,
-                   !Calendar.current.isDate(scheduledDate, inSameDayAs: liveDate) {
-                    continue
-                }
-                live = match
-            }
 
             // Only update if the live data has meaningful status (not pre-game)
             guard live.strStatus != "pre" && live.strStatus != "NS" else { continue }
@@ -4938,4 +5032,13 @@ private extension Game {
     var isKnownLeague: Bool {
         idLeague.flatMap { Int($0) }.flatMap(Leagues.init(rawValue:)) != nil
     }
+}
+
+/// Set from URLSession's pong callback, read by the live socket's liveness check
+/// (`GameViewModel.withReceiveTimeout`).
+private final class WebSocketPongFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    func set() { lock.lock(); value = true; lock.unlock() }
+    var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
 }

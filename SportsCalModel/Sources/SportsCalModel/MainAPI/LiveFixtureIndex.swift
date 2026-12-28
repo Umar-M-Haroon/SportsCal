@@ -27,24 +27,62 @@ public struct LiveFixtureIndex: Sendable {
     public init(live: [Game], schedule: [Game]) {
         guard !live.isEmpty else { claimed = []; return }
         let liveIDs = Set(live.map(\.id))
-        var claimed = Set(schedule.lazy.map(\.id).filter(liveIDs.contains))
-
-        var rows: [String: [(id: String, kickoff: Date)]] = [:]
-        for game in schedule where !claimed.contains(game.id) {
-            if let key = Self.key(game), let kickoff = Self.kickoff(game) {
-                rows[key, default: []].append((game.id, kickoff))
-            }
+        var claimed = Set<String>()
+        var claimedIndices = Set<Int>()
+        for index in schedule.indices where liveIDs.contains(schedule[index].id) {
+            claimed.insert(schedule[index].id)
+            claimedIndices.insert(index)
         }
-        for game in live where !claimed.contains(game.id) {
-            guard let key = Self.key(game), let kickoff = Self.kickoff(game) else { continue }
-            let nearest = rows[key]?
-                .filter { !claimed.contains($0.id) }
-                .map { (id: $0.id, gap: abs($0.kickoff.timeIntervalSince(kickoff))) }
-                .filter { $0.gap <= Self.window }
-                .min { $0.gap < $1.gap }
-            if let nearest { claimed.insert(nearest.id) }
+        let unclaimedLive = live.filter { !claimed.contains($0.id) }
+        for index in Self.fixtureMatches(live: unclaimedLive, schedule: schedule, excluding: claimedIndices).keys {
+            claimed.insert(schedule[index].id)
         }
         self.claimed = claimed
+    }
+
+    /// The schedule row each live game is a copy of when their ids differ: same league and
+    /// both team names, kickoff within three hours, the nearest such row. Each row goes to
+    /// one live game at most, so the other half of a doubleheader is left alone.
+    ///
+    /// Rows outside three hours of every live kickoff are skipped before any key is built,
+    /// so this is cheap over a whole season's schedule (the live merge runs it every tick).
+    /// - Parameters:
+    ///   - live: live games with no schedule row of the same id.
+    ///   - schedule: the rows to search.
+    ///   - excluded: indices into `schedule` already matched some other way.
+    /// - Returns: index into `schedule` → the live game that is its copy.
+    public static func fixtureMatches(live: [Game], schedule: [Game], excluding excluded: Set<Int> = []) -> [Int: Game] {
+        var candidates: [(game: Game, key: String, kickoff: Date)] = []
+        for game in live {
+            guard let key = key(game), let kickoff = kickoff(game) else { continue }
+            candidates.append((game, key, kickoff))
+        }
+        guard let earliest = candidates.map(\.kickoff).min(),
+              let latest = candidates.map(\.kickoff).max() else { return [:] }
+        let lower = earliest.addingTimeInterval(-window)
+        let upper = latest.addingTimeInterval(window)
+
+        var rows: [String: [(index: Int, kickoff: Date)]] = [:]
+        for index in schedule.indices where !excluded.contains(index) {
+            let row = schedule[index]
+            guard let kickoff = kickoff(row), kickoff >= lower, kickoff <= upper,
+                  let key = key(row) else { continue }
+            rows[key, default: []].append((index, kickoff))
+        }
+        guard !rows.isEmpty else { return [:] }
+
+        var matches: [Int: Game] = [:]
+        for candidate in candidates {
+            var best: (index: Int, gap: TimeInterval)?
+            for row in rows[candidate.key] ?? [] where matches[row.index] == nil {
+                let gap = abs(row.kickoff.timeIntervalSince(candidate.kickoff))
+                guard gap <= window else { continue }
+                if let current = best, current.gap <= gap { continue }
+                best = (row.index, gap)
+            }
+            if let best { matches[best.index] = candidate.game }
+        }
+        return matches
     }
 
     public var isEmpty: Bool { claimed.isEmpty }
