@@ -207,7 +207,80 @@ final class LiveScheduleMergeTests: XCTestCase {
         XCTAssertNotEqual(untouched.strStatus, "post")
     }
 
-    func testScheduledGameWithEventIDNeverFallsBackToTeamNames() throws {
+    /// Dec 27 2026: Avalanche @ Ducks ended 4–3 but the board kept "3rd, 2–3". The live
+    /// feed names the game by ESPN id, the schedule row by TheSportsDB's, so matching by
+    /// id never landed the final. The fixture fallback (league, teams, kickoff) does.
+    func testFinalLandsOnScheduleRowUnderAnotherID() throws {
+        let kickoff = iso(-3 * 3600)
+        let row = Game(idEvent: "2592101", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                       strAwayTeam: "Colorado Avalanche", intHomeScore: "2", intAwayScore: "3",
+                       strStatus: "in", strProgress: "3rd 12:00", strTimestamp: kickoff, isoDate: nil)
+        let vm = viewModel(with: [row])
+
+        let final = Game(idEvent: "401893011", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                         strAwayTeam: "Colorado Avalanche", intHomeScore: "4", intAwayScore: "3",
+                         strStatus: "post", strProgress: "Final", strTimestamp: kickoff,
+                         isCompleted: true, isoDate: nil)
+        vm.mergeLiveIntoSchedule(liveScore(nhl: [final]))
+
+        let merged = try XCTUnwrap(vm.totalGames?.first)
+        XCTAssertEqual(merged.idEvent, "2592101", "the row keeps its schedule identity")
+        XCTAssertEqual(merged.intHomeScore, "4")
+        XCTAssertEqual(merged.strStatus, "post")
+        XCTAssertEqual(merged.isCompleted, true)
+        XCTAssertEqual(merged.strProgress, "Final")
+        if let displayed = vm.filteredGames?.first(where: { $0.id == "2592101" }) {
+            XCTAssertEqual(displayed.strProgress, "Final", "derived lists are patched too")
+        }
+    }
+
+    /// A game whose live copy leaves the feed while its row still reads in progress (the
+    /// final tick was missed) is reported stranded, under the live feed's own id, until
+    /// the row shows the final.
+    func testDepartedLiveGameUnderAnotherIDIsStrandedUntilItsRowIsFinal() throws {
+        let kickoff = iso(-2 * 3600)
+        let row = Game(idEvent: "2592101", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                       strAwayTeam: "Colorado Avalanche", strTimestamp: kickoff, isoDate: nil)
+        let vm = viewModel(with: [row])
+        let live = Game(idEvent: "401893011", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                        strAwayTeam: "Colorado Avalanche", intHomeScore: "2", intAwayScore: "3",
+                        strStatus: "in", strProgress: "3rd 12:00", strTimestamp: kickoff, isoDate: nil)
+        vm.mergeLiveIntoSchedule(liveScore(nhl: [live]))
+        XCTAssertTrue(vm.strandedLiveGames(after: liveScore(nhl: [live])).isEmpty, "still in the feed")
+
+        // Gone from the feed (pruned /live, a delta's `removed`) with no final merged.
+        XCTAssertEqual(vm.strandedLiveGames(after: LiveScore()), ["401893011"])
+        // Still stranded on the next snapshot: the first refetch can predate the final.
+        XCTAssertEqual(vm.strandedLiveGames(after: LiveScore()), ["401893011"])
+
+        // The schedule refetch brought the final.
+        let finalRow = Game(idEvent: "2592101", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                            strAwayTeam: "Colorado Avalanche", intHomeScore: "4", intAwayScore: "3",
+                            strStatus: "post", strProgress: "Final", strTimestamp: kickoff,
+                            isCompleted: true, isoDate: nil)
+        vm.applySnapshotFixtures(games: [finalRow])
+        XCTAssertTrue(vm.strandedLiveGames(after: LiveScore()).isEmpty)
+    }
+
+    func testStrandedGameGivesUpAfterTheRetryWindow() {
+        let kickoff = iso(-2 * 3600)
+        let row = Game(idEvent: "2592101", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                       strAwayTeam: "Colorado Avalanche", strTimestamp: kickoff, isoDate: nil)
+        let vm = viewModel(with: [row])
+        let live = Game(idEvent: "401893011", idLeague: nhl, strHomeTeam: "Anaheim Ducks",
+                        strAwayTeam: "Colorado Avalanche", intHomeScore: "1", intAwayScore: "1",
+                        strStatus: "in", strTimestamp: kickoff, isoDate: nil)
+        vm.mergeLiveIntoSchedule(liveScore(nhl: [live]))
+        _ = vm.strandedLiveGames(after: liveScore(nhl: [live]))
+
+        let now = Date()
+        XCTAssertEqual(vm.strandedLiveGames(after: LiveScore(), now: now), ["401893011"])
+        let later = now.addingTimeInterval(GameViewModel.strandedRetryWindow + 1)
+        XCTAssertTrue(vm.strandedLiveGames(after: LiveScore(), now: later).isEmpty)
+        XCTAssertTrue(vm.strandedLiveGames(after: LiveScore(), now: later).isEmpty, "and forgets it")
+    }
+
+    func testScheduledGameWithEventIDIgnoresSameMatchupOnAnotherDay() throws {
         let scheduled = Game(idEvent: "tuesday", idLeague: nhl, strHomeTeam: "Avalanche", strAwayTeam: "Wild",
                              strTimestamp: iso(2 * 86400), isoDate: nil)
         let vm = viewModel(with: [scheduled])
@@ -301,6 +374,95 @@ final class LiveScheduleMergeTests: XCTestCase {
         vm.patchDerivedCollections(changedByID: ["g1": replacement])
 
         XCTAssertEqual(vm.filteredGames?.first { $0.id == "g1" }?.intHomeScore, "7")
+    }
+}
+
+/// `GameViewModel.withReceiveTimeout`: the live socket's liveness check. The receive
+/// it wraps ignores task cancellation (as `URLSessionWebSocketTask.receive()` does), so
+/// the timeout only ends it by calling `abort`.
+final class LiveSocketReceiveTimeoutTests: XCTestCase {
+
+    /// A receive that returns only when opened or aborted — never on cancellation.
+    private final class Gate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<String, Error>?
+        private var outcome: Result<String, Error>?
+        private(set) var abortCount = 0
+
+        func wait() async throws -> String {
+            try await withCheckedThrowingContinuation { continuation in
+                lock.lock()
+                if let outcome {
+                    lock.unlock()
+                    continuation.resume(with: outcome)
+                } else {
+                    self.continuation = continuation
+                    lock.unlock()
+                }
+            }
+        }
+
+        func finish(_ result: Result<String, Error>, isAbort: Bool = false) {
+            lock.lock()
+            if isAbort { abortCount += 1 }
+            guard outcome == nil else { lock.unlock(); return }
+            outcome = result
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(with: result)
+        }
+
+        var aborts: Int { lock.lock(); defer { lock.unlock() }; return abortCount }
+    }
+
+    private struct Aborted: Error {}
+
+    func testDeadSocketThrowsAndIsAborted() async {
+        let gate = Gate()
+        let started = Date()
+        do {
+            _ = try await GameViewModel.withReceiveTimeout(
+                seconds: 0.1, pongSeconds: 0.1,
+                receive: { try await gate.wait() },
+                ping: { _ in },  // no pong: the connection is gone
+                abort: { gate.finish(.failure(Aborted()), isAbort: true) }
+            )
+            XCTFail("a socket that never answers must throw")
+        } catch {
+            XCTAssertTrue(error is GameViewModel.WebSocketReceiveTimeout, "got \(error)")
+        }
+        XCTAssertEqual(gate.aborts, 1, "the pending receive is unblocked by aborting the socket")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5)
+    }
+
+    func testQuietSocketThatAnswersPingsKeepsWaiting() async throws {
+        let gate = Gate()
+        Task {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            gate.finish(.success("frame"))
+        }
+        let message = try await GameViewModel.withReceiveTimeout(
+            seconds: 0.1, pongSeconds: 0.05,
+            receive: { try await gate.wait() },
+            ping: { onPong in onPong() },
+            abort: { gate.finish(.failure(Aborted()), isAbort: true) }
+        )
+        XCTAssertEqual(message, "frame")
+        XCTAssertEqual(gate.aborts, 0, "a socket that answers is never torn down")
+    }
+
+    func testPromptFrameLeavesTheSocketAlone() async throws {
+        let gate = Gate()
+        gate.finish(.success("frame"))
+        let message = try await GameViewModel.withReceiveTimeout(
+            seconds: 5,
+            receive: { try await gate.wait() },
+            ping: { _ in XCTFail("no ping before the deadline") },
+            abort: { gate.finish(.failure(Aborted()), isAbort: true) }
+        )
+        XCTAssertEqual(message, "frame")
+        XCTAssertEqual(gate.aborts, 0)
     }
 }
 
