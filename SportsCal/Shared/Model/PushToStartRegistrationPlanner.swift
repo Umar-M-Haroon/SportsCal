@@ -35,6 +35,27 @@ enum PushToStartRegistrationPlanner {
             eventIDs: autoFollowEventIDs.sorted()
         )
     }
+
+    /// What one registration says: the token plus everything the server stores with it.
+    /// Two registrations with the same key are the same request. `server` is the base URL,
+    /// so switching servers (debug builds) re-registers with the new one.
+    static func key(token: String, payload: PushToStartPayload?, collegeFootball: Bool, server: String = "") -> String {
+        let favorites = payload?.favorites.joined(separator: ",") ?? ""
+        let events = payload?.eventIDs.joined(separator: ",") ?? ""
+        return "\(server)|\(token)|\(favorites)|\(events)|cfb=\(collegeFootball ? 1 : 0)"
+    }
+
+    /// How long an identical registration is skipped. Long enough that a burst of
+    /// fetches, token callbacks and favorite notifications sends one request; short
+    /// enough that the server's copy is refreshed at least daily.
+    static let repeatInterval: TimeInterval = 6 * 3600
+
+    /// Whether to send a registration with `key`, given the last one that went out.
+    /// A changed key always goes; an identical one only once `repeatInterval` has passed.
+    static func shouldSend(key: String, last: (key: String, at: Date)?, now: Date) -> Bool {
+        guard let last, last.key == key else { return true }
+        return now.timeIntervalSince(last.at) >= repeatInterval
+    }
 }
 
 // MARK: - Prime-time football
