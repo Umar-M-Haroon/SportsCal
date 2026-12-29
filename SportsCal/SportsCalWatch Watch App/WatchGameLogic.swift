@@ -141,3 +141,59 @@ enum WatchGameLogic {
         return min(base * factor, 300)
     }
 }
+
+// MARK: - The freshest copy (game screen)
+
+extension WatchGameLogic {
+    /// Of two copies of one game — the live feed's and the schedule's, which come from
+    /// different requests — the one further along: finished beats under way, then more
+    /// points, then a later period, then further through it. Ties keep `first`.
+    static func fresher(_ first: Game, _ second: Game) -> Game {
+        progress(second) > progress(first) ? second : first
+    }
+
+    /// The game with its newest play's score and clock laid over it when the
+    /// play-by-play (fetched on its own, often seconds ahead of the scoreboard) is
+    /// further along: so the score page doesn't say 16 while the plays say 17, or 11:50
+    /// above a play at 11:06. Scores only move forward; the clock only within the
+    /// scoreboard's period, on the "11:50 - 3rd" status ESPN sends.
+    static func overlayingPlays(_ game: Game, plays: [Play]) -> Game {
+        guard isLive(game), !plays.isEmpty else { return game }
+        var result = game
+
+        if let scored = plays.last(where: { $0.homeScore != nil && $0.awayScore != nil }),
+           let playHome = scored.homeScore, let playAway = scored.awayScore,
+           let home = game.intHomeScore.flatMap({ Int($0) }), let away = game.intAwayScore.flatMap({ Int($0) }),
+           playHome >= home, playAway >= away, playHome + playAway > home + away {
+            result = result.withLiveState(homeScore: String(playHome), awayScore: String(playAway))
+        }
+
+        if countsDown(game.sportType),
+           let timed = plays.last(where: { $0.clock?.displayValue?.isEmpty == false && $0.period?.number != nil }),
+           let playClock = timed.clock?.displayValue, let playSeconds = RaceGap.clockSeconds(playClock),
+           let situation = game.situation, timed.period?.number == situation.period,
+           let shownSeconds = situation.clock, playSeconds < shownSeconds,
+           let progress = game.strProgress, let dash = progress.range(of: " - "),
+           RaceGap.clockSeconds(String(progress[..<dash.lowerBound])) != nil {
+            result = result.withLiveState(progress: playClock + progress[dash.lowerBound...])
+            result.situation?.clock = playSeconds
+        }
+        return result
+    }
+
+    /// Basketball, football and hockey clocks run down; soccer's runs up.
+    private static func countsDown(_ sport: SportType?) -> Bool {
+        sport == .basketball || sport == .nfl || sport == .hockey
+    }
+
+    private static func progress(_ game: Game) -> (Int, Int, Int, Double) {
+        let finished = game.isCompleted == true ? 1 : 0
+        let points = (game.intHomeScore.flatMap { Int($0) } ?? 0) + (game.intAwayScore.flatMap { Int($0) } ?? 0)
+        let period = game.situation?.period ?? 0
+        var through = 0.0
+        if let clock = game.situation?.clock {
+            through = countsDown(game.sportType) ? -clock : clock
+        }
+        return (finished, points, period, through)
+    }
+}

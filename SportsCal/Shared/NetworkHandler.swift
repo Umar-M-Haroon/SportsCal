@@ -718,20 +718,15 @@ struct NetworkHandler {
 
     /// Lightweight combined schedule + teams fetch for widget extensions (30MB memory limit).
     /// Fetches pre-filtered, field-stripped games from the widget endpoint in a single request.
-    static func getWidgetScheduleFor(sports: [SportType], limit: Int = 6, favorites: [String] = []) async throws -> (games: [Game], teams: [Team]) {
+    ///
+    /// `everyCompetition` asks for all of `sports` whatever the saved preferences say (NFL
+    /// and every FBS college game, cricket, racing series beyond F1): for pickers choosing
+    /// what to follow, which run before those preferences exist (watch set-up).
+    static func getWidgetScheduleFor(sports: [SportType], limit: Int = 6, favorites: [String] = [],
+                                     everyCompetition: Bool = false) async throws -> (games: [Game], teams: [Team]) {
         var components = URLComponents(string: "\(baseURL())/widget/schedule")!
-        components.queryItems = [
-            URLQueryItem(name: "sports", value: sports.map(\.rawValue).joined(separator: ",")),
-            URLQueryItem(name: "limit", value: "\(limit)"),
-        ]
-        if !favorites.isEmpty {
-            components.queryItems?.append(URLQueryItem(name: "favorites", value: favorites.joined(separator: ",")))
-        }
-        components.queryItems?.append(contentsOf: collegeFootballQueryItems(sports: sports))
-        components.queryItems?.append(contentsOf: cricketQueryItems(sports: sports))
-        if wantsMotorsportSeries {
-            components.queryItems?.append(URLQueryItem(name: "motorsport", value: "1"))
-        }
+        components.queryItems = widgetScheduleQueryItems(sports: sports, limit: limit, favorites: favorites,
+                                                         everyCompetition: everyCompetition)
         let url = components.url!
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
@@ -794,6 +789,37 @@ struct NetworkHandler {
         }
         if !football.showNFL {
             items.append(URLQueryItem(name: "nfl", value: "0"))
+        }
+        return items
+    }
+
+    /// The `/widget/schedule` query: the sports, limit and favorites, then the opt-ins —
+    /// from the saved preferences, or every one of them for `everyCompetition`.
+    static func widgetScheduleQueryItems(sports: [SportType], limit: Int, favorites: [String],
+                                         everyCompetition: Bool) -> [URLQueryItem] {
+        var items = [
+            URLQueryItem(name: "sports", value: sports.map(\.rawValue).joined(separator: ",")),
+            URLQueryItem(name: "limit", value: "\(limit)"),
+        ]
+        if !favorites.isEmpty {
+            items.append(URLQueryItem(name: "favorites", value: favorites.joined(separator: ",")))
+        }
+        if everyCompetition {
+            // No `nfl=0`: an unsaved (false) `shouldShowNFL` would empty the football list.
+            if sports.isEmpty || sports.contains(.nfl) {
+                items.append(URLQueryItem(name: "cfb", value: "1"))
+                items.append(URLQueryItem(name: "cfbSel", value: CollegeFootballSelection.allFBS.rawValue))
+            }
+            items.append(contentsOf: cricketQueryItems(sports: sports))
+            if sports.isEmpty || sports.contains(.racing) {
+                items.append(URLQueryItem(name: "motorsport", value: "1"))
+            }
+            return items
+        }
+        items.append(contentsOf: collegeFootballQueryItems(sports: sports))
+        items.append(contentsOf: cricketQueryItems(sports: sports))
+        if wantsMotorsportSeries {
+            items.append(URLQueryItem(name: "motorsport", value: "1"))
         }
         return items
     }

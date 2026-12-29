@@ -112,7 +112,7 @@ struct WatchStatusChip: View {
                     .minimumScaleFactor(0.7)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text(clock.map { String(localized: "Live, \(WatchSpokenStatus.spoken($0))") } ?? String(localized: "Live")))
+            .accessibilityLabel(Text(WatchSpokenStatus.liveLabel(clock)))
         case .final(let label):
             Text(label.uppercased())
                 .font(.watch(11, weight: .heavy, design: .monospaced, in: typeSize))

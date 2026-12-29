@@ -34,7 +34,8 @@ struct WatchGameDetailView: View {
 
     var body: some View {
         WatchGameScreen(
-            game: current,
+            // The play-by-play is fetched on its own and often runs ahead of the scoreboard.
+            game: WatchGameLogic.overlayingPlays(current, plays: plays),
             teams: teams.isEmpty ? viewModel.teams : teams,
             layout: WatchLiveLayout.effective(stored: storedLayout, isPro: isPro || WatchProStatus.isPro()),
             plays: plays,
@@ -262,6 +263,9 @@ struct WatchScorePage: View {
                 scorebugRow(sides.first)
                 scorebugRow(sides.second)
             }
+            // Clear of the vertical page indicator, which sits over the trailing edge
+            // beside the scores (it covered the last digit on Ultra).
+            .padding(.trailing, WatchTokens.pageIndicatorInset)
         }
     }
 

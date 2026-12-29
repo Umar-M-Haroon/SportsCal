@@ -78,12 +78,18 @@ final class WatchViewModel {
             .sorted { ($0.standardDate ?? .distantFuture) < ($1.standardDate ?? .distantFuture) }
     }
 
-    /// The freshest copy of `game` on screen: the live feed's, then the schedule's,
-    /// else the copy passed in. Detail screens hold the game they were opened with;
-    /// this keeps them following the score.
+    /// The freshest copy of `game` on screen: the further along of the live feed's and
+    /// the schedule's (`WatchGameLogic.fresher`; the two lists can come from different
+    /// requests), else the copy passed in. Detail screens hold the game they were opened
+    /// with; this keeps them following the score.
     func current(_ game: Game) -> Game {
         let id = game.id
-        return liveGames.first { $0.id == id } ?? games.first { $0.id == id } ?? game
+        let live = liveGames.first { $0.id == id }
+        let scheduled = games.first { $0.id == id }
+        switch (live, scheduled) {
+        case let (live?, scheduled?): return WatchGameLogic.fresher(live, scheduled)
+        default: return live ?? scheduled ?? game
+        }
     }
 
     /// The live game double tap opens from the Live list: the first favourite, else
