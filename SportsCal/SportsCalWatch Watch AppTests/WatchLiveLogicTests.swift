@@ -200,4 +200,57 @@ struct WatchLiveLogicTests {
         #expect(WatchProStatus.accentHex(in: defaults) == nil)
         #expect(WatchProStatus.effectiveAccent(in: defaults) == nil)
     }
+    // MARK: - Spoken live status
+
+    @Test func liveLabelNeverSaysLiveTwice() {
+        #expect(WatchSpokenStatus.liveLabel(nil) == "Live")
+        #expect(WatchSpokenStatus.liveLabel("Live") == "Live")
+        #expect(WatchSpokenStatus.liveLabel(" in progress ") == "Live")
+        #expect(WatchSpokenStatus.liveLabel("Q4 2:10") == "Live, 4th quarter 2:10")
+        #expect(WatchSpokenStatus.liveDetail("LIVE") == nil)
+        #expect(WatchSpokenStatus.liveDetail("73'") == "73'")
+    }
+
+    // MARK: - Freshest copy on the game screen
+
+    private func nfl(home: String = "20", away: String = "16", progress: String = "11:50 - 3rd",
+                     period: Int = 3, clock: Double = 710, completed: Bool = false) -> Game {
+        Game(idEvent: "9", idLeague: String(Leagues.nfl.rawValue), strHomeTeam: "Jaguars", strAwayTeam: "Cowboys",
+             intHomeScore: home, intAwayScore: away, strStatus: completed ? "post" : "in", strProgress: progress,
+             isCompleted: completed, isoDate: Date(), situation: GameSituation(period: period, clock: clock))
+    }
+
+    @Test func fresherPicksTheCopyFurtherAlong() {
+        let older = nfl(away: "16")
+        let newer = nfl(away: "17")
+        #expect(WatchGameLogic.fresher(older, newer).intAwayScore == "17")
+        #expect(WatchGameLogic.fresher(newer, older).intAwayScore == "17")
+        // Same score: less left on the clock wins; a tie keeps the first.
+        let later = nfl(progress: "11:06 - 3rd", clock: 666)
+        #expect(WatchGameLogic.fresher(nfl(), later).strProgress == "11:06 - 3rd")
+        #expect(WatchGameLogic.fresher(nfl(), nfl(progress: "x")).strProgress == "11:50 - 3rd")
+        #expect(WatchGameLogic.fresher(nfl(), nfl(completed: true)).isCompleted == true)
+    }
+
+    @Test func playsAheadOfTheScoreboardWin() {
+        let plays = [play("1", "Kick is good", scoring: true, away: 17, home: 20, period: 3, clock: "11:06")]
+        let shown = WatchGameLogic.overlayingPlays(nfl(), plays: plays)
+        #expect(shown.intAwayScore == "17")
+        #expect(shown.intHomeScore == "20")
+        #expect(shown.strProgress == "11:06 - 3rd")
+        #expect(shown.situation?.clock == 666)
+    }
+
+    @Test func playsBehindTheScoreboardChangeNothing() {
+        let board = nfl(away: "17", progress: "10:30 - 3rd", clock: 630)
+        let stale = [play("1", "Touchdown", scoring: true, away: 16, home: 20, period: 3, clock: "11:06")]
+        let shown = WatchGameLogic.overlayingPlays(board, plays: stale)
+        #expect(shown.intAwayScore == "17")
+        #expect(shown.strProgress == "10:30 - 3rd")
+        // A play from an earlier period never moves the clock, and "Halftime" has no clock to move.
+        let earlier = [play("2", "Punt", period: 2, clock: "0:10")]
+        #expect(WatchGameLogic.overlayingPlays(nfl(), plays: earlier).strProgress == "11:50 - 3rd")
+        let half = nfl(progress: "Halftime", period: 2, clock: 0)
+        #expect(WatchGameLogic.overlayingPlays(half, plays: earlier).strProgress == "Halftime")
+    }
 }

@@ -69,6 +69,20 @@ nonisolated enum WatchSpokenStatus {
         }
     }
 
+    /// A live game's status as VoiceOver should say it: "Live, 4th quarter 2:10", or
+    /// just "Live" when the status adds nothing (none, or cricket's own "Live"), so it
+    /// never reads "Live, Live".
+    static func liveLabel(_ status: String?, sport: SportType? = nil) -> String {
+        guard let detail = liveDetail(status) else { return String(localized: "Live") }
+        return String(localized: "Live, \(spoken(detail, sport: sport))")
+    }
+
+    /// The status beside a live marker: nil when it's empty or only says "live".
+    static func liveDetail(_ status: String?) -> String? {
+        guard let trimmed = status?.trimmingCharacters(in: .whitespaces), !trimmed.isEmpty else { return nil }
+        return ["live", "in progress", "in"].contains(trimmed.lowercased()) ? nil : trimmed
+    }
+
     /// "Boston Celtics 102, Los Angeles Lakers 98, 4th quarter 2:10". Scores are left
     /// out when nil (upcoming), the status when nil.
     static func scoreLine(away: String, awayScore: String?, home: String, homeScore: String?,

@@ -76,9 +76,11 @@ enum WatchFeed {
 
     /// Teams the watch can offer to follow for `sport`: everyone in its next games,
     /// grouped by league. One `/widget/schedule` request (stripped games, no badges),
-    /// so following works on the watch alone, with no iPhone in reach.
+    /// so following works on the watch alone, with no iPhone in reach. Asks for the whole
+    /// sport whatever is saved: set-up runs before the sport choices are stored, and an
+    /// unsaved `shouldShowNFL` reads false (`nfl=0`, no football teams at all).
     static func teamGroups(for sport: SportType) async throws -> [WatchTeamGroup] {
-        let (games, _) = try await NetworkHandler.getWidgetScheduleFor(sports: [sport], limit: 200)
+        let (games, _) = try await NetworkHandler.getWidgetScheduleFor(sports: [sport], limit: 200, everyCompetition: true)
         return WatchTeamGroup.groups(from: games, sport: sport)
     }
 

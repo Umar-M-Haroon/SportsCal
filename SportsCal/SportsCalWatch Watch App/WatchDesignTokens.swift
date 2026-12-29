@@ -48,6 +48,10 @@ enum WatchTokens {
     // watchOS hit target minimum (smaller than iOS)
     static let hit: CGFloat = 32
 
+    /// What a vertical-page screen keeps clear on its trailing edge for the page
+    /// indicator beside the crown.
+    static let pageIndicatorInset: CGFloat = 10
+
     // Radii
     static let radiusSM: CGFloat = 8
     static let radiusMD: CGFloat = 12
@@ -93,13 +97,13 @@ struct WatchLiveTag: View {
                 .fill(WatchTokens.live)
                 .frame(width: 5, height: 5)
                 .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
-            Text(period.map { String(localized: "LIVE · \($0)") } ?? String(localized: "LIVE"))
+            Text(WatchSpokenStatus.liveDetail(period).map { String(localized: "LIVE · \($0)") } ?? String(localized: "LIVE"))
                 .font(.watch(9, weight: .bold, design: .monospaced, in: typeSize))
                 .tracking(1.2)
                 .foregroundStyle(WatchTokens.live)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(period.map { String(localized: "Live, \(WatchSpokenStatus.spoken($0))") } ?? String(localized: "Live")))
+        .accessibilityLabel(Text(WatchSpokenStatus.liveLabel(period)))
     }
 }
 

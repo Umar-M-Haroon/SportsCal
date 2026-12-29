@@ -162,6 +162,30 @@ struct WatchDataLayerTests {
     }
 }
 
+/// The team picker's request: the sport being picked, whatever the saved preferences say.
+struct WatchTeamPickerQueryTests {
+    private func items(_ sports: [SportType], everyCompetition: Bool) -> [String: String] {
+        let list = NetworkHandler.widgetScheduleQueryItems(sports: sports, limit: 200, favorites: [],
+                                                           everyCompetition: everyCompetition)
+        return Dictionary(list.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
+    }
+
+    @Test func footballAsksForNFLAndCollegeBeforeSetUpSavesAnything() {
+        let query = items([.nfl], everyCompetition: true)
+        #expect(query["nfl"] == nil)       // `nfl=0` empties the list
+        #expect(query["cfb"] == "1")
+        #expect(query["cfbSel"] == CollegeFootballSelection.allFBS.rawValue)
+        #expect(query["sports"] == "nfl")
+    }
+
+    @Test func cricketAndRacingOptInsGoWithTheirSport() {
+        #expect(items([.cricket], everyCompetition: true)["cricket"] == "1")
+        #expect(items([.racing], everyCompetition: true)["motorsport"] == "1")
+        let basketball = items([.basketball], everyCompetition: true)
+        #expect(basketball["cfb"] == nil && basketball["cricket"] == nil && basketball["motorsport"] == nil)
+    }
+}
+
 @MainActor
 struct WatchIsLiveTests {
     private func game(status: String?, completed: Bool? = false) -> Game {

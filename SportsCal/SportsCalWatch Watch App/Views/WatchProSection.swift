@@ -14,6 +14,8 @@ struct WatchProSection: View {
     @AppStorage(WatchProStatus.isProKey, store: WatchProStatus.defaults) private var isPro = false
     @AppStorage(WatchLiveLayout.storageKey) private var storedLayout = WatchLiveLayout.scorebug.rawValue
     @State private var requestedPaywall = false
+    /// The layout icons' column: one width, so the labels line up.
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 22
 
     /// Previews / snapshots pass a fixed status; the app reads the synced one.
     var proOverride: Bool? = nil
@@ -30,8 +32,17 @@ struct WatchProSection: View {
                     storedLayout = layout.rawValue
                 } label: {
                     HStack {
-                        Label(layout.displayName, systemImage: layout.systemImage)
-                            .font(.system(.body, design: .rounded))
+                        Label {
+                            Text(layout.displayName)
+                        } icon: {
+                            // Fitted to one square: a wide symbol ran into its label
+                            // ("123Minimal").
+                            Image(systemName: layout.systemImage)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: iconSize, height: iconSize)
+                        }
+                        .font(.system(.body, design: .rounded))
                         Spacer(minLength: 4)
                         if effective == layout {
                             Image(systemName: "checkmark").foregroundStyle(.tint)

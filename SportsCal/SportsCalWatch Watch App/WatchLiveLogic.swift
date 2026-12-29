@@ -40,7 +40,7 @@ enum WatchLiveLayout: String, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .scorebug: return "rectangle.split.2x1.fill"
-        case .minimal: return "textformat.123"
+        case .minimal: return "number.circle"
         case .teamColours: return "circle.lefthalf.filled"
         }
     }

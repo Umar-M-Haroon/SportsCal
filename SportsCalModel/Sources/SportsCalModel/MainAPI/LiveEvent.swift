@@ -2055,3 +2055,16 @@ public extension Game {
         )
     }
 }
+
+public extension Game {
+    /// A copy with a fresher score or status detail laid over this one — the watch's game
+    /// screen takes them from the play-by-play when it runs ahead of the scoreboard.
+    /// Nil arguments keep what's there.
+    func withLiveState(homeScore: String? = nil, awayScore: String? = nil, progress: String? = nil) -> Game {
+        var copy = self
+        if let homeScore { copy.intHomeScore = homeScore }
+        if let awayScore { copy.intAwayScore = awayScore }
+        if let progress { copy.strProgress = progress }
+        return copy
+    }
+}
