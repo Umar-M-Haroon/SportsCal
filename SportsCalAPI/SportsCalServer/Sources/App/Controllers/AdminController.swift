@@ -1112,6 +1112,13 @@ struct AdminController: RouteCollection {
         var uniqueInstalls: [String: [String: Int]]
         /// `channel` (plus `all`) → weekly retention cohorts, newest first.
         var retention: [String: [RetentionWeek]]
+        /// `channel` (plus `all`; never `unknown`, whose builds predate `seg`) →
+        /// the same weeks split by `TeamSegment` (follows a team / leagues only).
+        var segmentRetention: [String: [SegmentRetentionWeek]]
+        /// `channel` (plus `all`) → `seg` → app_active depth for that segment.
+        var segmentActivity: [String: [String: SegmentActivity]]
+        /// `TeamSegment.allowed`, in display order.
+        var segments: [String]
         /// Event names of the install-once activation funnel, in funnel order
         /// (their counts are in `uniqueInstalls`, as `client.<event>`). The
         /// funnel's top is `uniqueInstalls[channel]["cohort.installs"]`.
@@ -1140,6 +1147,38 @@ struct AdminController: RouteCollection {
         /// number is final). Absent / false rows are still filling in; a mark no
         /// install day has reached yet is omitted from `retained` altogether.
         var complete: [String: Bool]
+    }
+
+    /// One install week of the retention table, split by `seg` at ping time.
+    struct SegmentRetentionWeek: Content {
+        var weekStart: Int
+        /// `team` / `league` → that segment's cohort and day-N counts. An install
+        /// is in a segment's cohort if any of its pings carried that `seg`.
+        var segments: [String: RetentionWeek]
+        /// Installs in at least one segment cohort (PFCOUNT union). The week's
+        /// unsplit `installs` minus this is installs that never sent `seg`: they
+        /// left during onboarding, or ran a build before 3.9.
+        var segmented: Int
+        /// Installs in both segment cohorts (they changed segment, usually by
+        /// following a team after day 0): team + league − union, floored at 0.
+        var both: Int
+    }
+
+    /// How much one segment uses the app: installs that sent app_active with
+    /// that `seg` and the install-days they were active, over the last 7 and 28
+    /// complete UTC days. `activeDays / installs` is active days per install.
+    struct SegmentActivity: Content {
+        /// `epochDay` → DAU with this `seg` over the trailing `windowDays`.
+        var daily: [String: Int]
+        var week: ActiveDays
+        var month: ActiveDays
+    }
+
+    struct ActiveDays: Content {
+        /// Unique installs active at least once in the window (PFCOUNT union).
+        var installs: Int
+        /// Sum of the daily unique counts: install-days of use.
+        var activeDays: Int
     }
 
     struct FeatureReach: Content {
@@ -1233,6 +1272,8 @@ struct AdminController: RouteCollection {
         var uniqueInstalls: [String: [String: Int]] = [:]
         var retention: [String: [RetentionWeek]] = [:]
         var featureReach: [String: [String: FeatureReach]] = [:]
+        var segmentRetention: [String: [SegmentRetentionWeek]] = [:]
+        var segmentActivity: [String: [String: SegmentActivity]] = [:]
         let retentionWeekCount = min(max(req.query[Int.self, at: "weeks"] ?? 8, 1), 26)
         let window = (today - windowDays + 1)...today
         let uniqueEvents = ClientTelemetryEvent.uniqueEvents.map { "client.\($0)" }
@@ -1275,6 +1316,15 @@ struct AdminController: RouteCollection {
             uniqueInstalls[label] = perEvent
             retention[label] = try await retentionWeeks(kv: kv, channels: group, weeks: retentionWeekCount, today: today)
             featureReach[label] = try await featureReachCounts(kv: kv, channels: group, today: today)
+            // Builds that send `seg` always tag a channel, so `unknown` has none.
+            let segmentChannels = group.filter { $0 != "unknown" }
+            guard !segmentChannels.isEmpty else { continue }
+            segmentRetention[label] = try await segmentRetentionWeeks(
+                kv: kv, channels: segmentChannels, weeks: retentionWeekCount, today: today
+            )
+            segmentActivity[label] = try await segmentActivityCounts(
+                kv: kv, channels: segmentChannels, window: window, today: today
+            )
         }
 
         var rateLimitOffenders: [String: [RateLimitOffenders.Offender]] = [:]
@@ -1290,6 +1340,9 @@ struct AdminController: RouteCollection {
             activeUsers: activeUsers,
             uniqueInstalls: uniqueInstalls,
             retention: retention,
+            segmentRetention: segmentRetention,
+            segmentActivity: segmentActivity,
+            segments: TeamSegment.allowed,
             activationFunnel: ClientTelemetryEvent.activationFunnel,
             rateLimitOffenders: rateLimitOffenders,
             featureReach: featureReach,
@@ -1323,19 +1376,16 @@ struct AdminController: RouteCollection {
 
     /// The `weeks` most recent install weeks for `channels` (unioned), newest
     /// first. Five PFCOUNTs per week, each over at most 7 × channels keys.
-    func retentionWeeks(kv: KeyValueStore, channels: [String], weeks: Int, today: Int) async throws -> [RetentionWeek] {
+    /// `segment` reads the `TeamSegment` split of the same table instead.
+    func retentionWeeks(
+        kv: KeyValueStore, channels: [String], weeks: Int, today: Int, segment: String? = nil
+    ) async throws -> [RetentionWeek] {
         let thisWeek = RetentionCohorts.weekStart(today)
         var rows: [RetentionWeek] = []
         for index in 0..<weeks {
             let start = thisWeek - 7 * index
             let days = Array(start...(start + 6))
-            var cohortKeys: [String] = []
-            for day in days {
-                for channel in channels {
-                    cohortKeys.append(TelemetryKeys.cohort(channel: channel, installDay: day))
-                }
-            }
-            let installs = try await kv.hllCount(cohortKeys)
+            let installs = try await kv.hllCount(Self.cohortKeys(channels: channels, days: days, segment: segment))
             var retained: [String: Int] = [:]
             var complete: [String: Bool] = [:]
             for age in RetentionCohorts.ages {
@@ -1344,7 +1394,11 @@ struct AdminController: RouteCollection {
                 var keys: [String] = []
                 for day in days {
                     for channel in channels {
-                        keys.append(TelemetryKeys.retention(channel: channel, installDay: day, age: age))
+                        if let segment {
+                            keys.append(TelemetryKeys.retention(channel: channel, segment: segment, installDay: day, age: age))
+                        } else {
+                            keys.append(TelemetryKeys.retention(channel: channel, installDay: day, age: age))
+                        }
                     }
                 }
                 let mark = "d\(age)"
@@ -1354,5 +1408,86 @@ struct AdminController: RouteCollection {
             rows.append(RetentionWeek(weekStart: start, installs: installs, retained: retained, complete: complete))
         }
         return rows
+    }
+
+    static func cohortKeys(channels: [String], days: [Int], segment: String?) -> [String] {
+        var keys: [String] = []
+        for day in days {
+            for channel in channels {
+                if let segment {
+                    keys.append(TelemetryKeys.cohort(channel: channel, segment: segment, installDay: day))
+                } else {
+                    keys.append(TelemetryKeys.cohort(channel: channel, installDay: day))
+                }
+            }
+        }
+        return keys
+    }
+
+    /// `retentionWeeks` once per `TeamSegment`, zipped by week, plus the union
+    /// and overlap of the segment cohorts (one more PFCOUNT per week).
+    func segmentRetentionWeeks(kv: KeyValueStore, channels: [String], weeks: Int, today: Int) async throws -> [SegmentRetentionWeek] {
+        var perSegment: [String: [RetentionWeek]] = [:]
+        for segment in TeamSegment.allowed {
+            perSegment[segment] = try await retentionWeeks(
+                kv: kv, channels: channels, weeks: weeks, today: today, segment: segment
+            )
+        }
+        let thisWeek = RetentionCohorts.weekStart(today)
+        var rows: [SegmentRetentionWeek] = []
+        for index in 0..<weeks {
+            let start = thisWeek - 7 * index
+            let days = Array(start...(start + 6))
+            var segments: [String: RetentionWeek] = [:]
+            var unionKeys: [String] = []
+            var sum = 0
+            for segment in TeamSegment.allowed {
+                guard let row = perSegment[segment]?[index] else { continue }
+                segments[segment] = row
+                sum += row.installs
+                unionKeys += Self.cohortKeys(channels: channels, days: days, segment: segment)
+            }
+            let union = try await kv.hllCount(unionKeys)
+            rows.append(SegmentRetentionWeek(weekStart: start, segments: segments, segmented: union, both: max(sum - union, 0)))
+        }
+        return rows
+    }
+
+    /// Per-segment DAU over `window` plus 7/28-day installs and install-days,
+    /// both over complete days only (today is partial).
+    func segmentActivityCounts(
+        kv: KeyValueStore, channels: [String], window: ClosedRange<Int>, today: Int
+    ) async throws -> [String: SegmentActivity] {
+        func keys(_ segment: String, _ days: ClosedRange<Int>) -> [String] {
+            var result: [String] = []
+            for day in days {
+                for channel in channels {
+                    result.append(TelemetryKeys.segmentDAU(channel: channel, segment: segment, day: day))
+                }
+            }
+            return result
+        }
+        let oldest = min(window.lowerBound, today - 28)
+        var activity: [String: SegmentActivity] = [:]
+        for segment in TeamSegment.allowed {
+            var perDay: [Int: Int] = [:]
+            for day in oldest...today {
+                perDay[day] = try await kv.hllCount(keys(segment, day...day))
+            }
+            func activeDays(_ length: Int) async throws -> ActiveDays {
+                let days = (today - length)...(today - 1)
+                var total = 0
+                for day in days { total += perDay[day] ?? 0 }
+                return ActiveDays(installs: try await kv.hllCount(keys(segment, days)), activeDays: total)
+            }
+            var daily: [String: Int] = [:]
+            for day in window { daily[String(day)] = perDay[day] ?? 0 }
+            activity[segment] = SegmentActivity(
+                daily: daily,
+                week: try await activeDays(7),
+                month: try await activeDays(28)
+            )
+        }
+        return activity
     }
 }

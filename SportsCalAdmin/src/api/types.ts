@@ -300,6 +300,12 @@ export interface TelemetryResponse {
   uniqueInstalls: Record<string, Record<string, number>>
   /** channel (+ "all") → weekly install cohorts, newest first. Absent on older servers. */
   retention?: Record<string, RetentionWeek[]>
+  /** channel (+ "all", never "unknown") → install weeks split by team pick (`seg`), newest first. Absent on older servers. */
+  segmentRetention?: Record<string, SegmentRetentionWeek[]>
+  /** channel (+ "all") → seg → app_active depth. Absent on older servers. */
+  segmentActivity?: Record<string, Record<string, SegmentActivity>>
+  /** seg values in display order ("team", "league") */
+  segments?: string[]
   /** Install-once activation events in funnel order (counts live in uniqueInstalls). */
   activationFunnel?: string[]
   /** channel (+ "all") → feature → unique installs that opened it (trailing 7 / 30 days). Absent on older servers. */
@@ -324,4 +330,30 @@ export interface RetentionWeek {
   retained: Record<string, number>
   /** same keys → true once every install day in the week has passed day N */
   complete: Record<string, boolean>
+}
+
+/** One install week split by `seg` (follows a team / leagues only, at ping time). */
+export interface SegmentRetentionWeek {
+  weekStart: number
+  /** seg → that segment's cohort + day-N counts */
+  segments: Record<string, RetentionWeek>
+  /** installs in at least one segment cohort (union) */
+  segmented: number
+  /** installs in both cohorts (changed segment, e.g. followed a team after day 0) */
+  both: number
+}
+
+export interface ActiveDays {
+  /** unique installs active at least once in the window */
+  installs: number
+  /** sum of daily uniques: install-days of use */
+  activeDays: number
+}
+
+/** app_active depth for one segment; week/month are the last 7 / 28 complete UTC days. */
+export interface SegmentActivity {
+  /** epochDay → DAU with this seg over windowDays */
+  daily: Record<string, number>
+  week: ActiveDays
+  month: ActiveDays
 }

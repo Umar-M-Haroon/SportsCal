@@ -224,6 +224,8 @@ enum MonetizationTelemetry {
     // MARK: - Active users
 
     private static let lastActiveDayKey = "telemetry.appActive.lastEpochDay"
+    /// The `seg` the last delivered-or-in-flight `app_active` carried (absent: none).
+    private static let lastActiveSegmentKey = "telemetry.appActive.lastSegment"
 
     /// The DAU denominator. Sent at most once per UTC epoch day per install —
     /// UTC to match the server's day buckets, so a late-evening open in the
@@ -235,15 +237,33 @@ enum MonetizationTelemetry {
     /// `install_day` for installs first seen on a cohort-aware build, or
     /// `cohort=legacy` for upgraded installs, which the server keeps out of
     /// every cohort.
+    ///
+    /// And `seg` (see `TeamSegment`): whether the install follows a team right
+    /// now. A change of `seg` sends again the same day (finishing onboarding is
+    /// the usual one), so the day-0 cohort learns the pick made after the launch
+    /// ping. The server's sets are idempotent per install, so a re-send only
+    /// adds the install to the new segment.
     static func appActive() {
         let day = Int(Date().timeIntervalSince1970) / 86_400
         let defaults = UserDefaults.standard
-        guard defaults.integer(forKey: lastActiveDayKey) != day else { return }
+        let segment = TeamSegment.current()
+        guard TeamSegment.shouldSend(
+            lastDay: defaults.integer(forKey: lastActiveDayKey),
+            lastSegment: defaults.string(forKey: lastActiveSegmentKey),
+            today: day,
+            segment: segment
+        ) else { return }
         defaults.set(day, forKey: lastActiveDayKey)
-        send(Event.appActive, InstallCohort.appActiveFields(InstallCohort.current())) { delivered in
+        defaults.set(segment, forKey: lastActiveSegmentKey)
+        var fields = InstallCohort.appActiveFields(InstallCohort.current())
+        if let segment { fields["seg"] = segment }
+        send(Event.appActive, fields) { delivered in
             guard !delivered else { return }
-            if UserDefaults.standard.integer(forKey: MonetizationTelemetry.lastActiveDayKey) == day {
-                UserDefaults.standard.removeObject(forKey: MonetizationTelemetry.lastActiveDayKey)
+            let defaults = UserDefaults.standard
+            if defaults.integer(forKey: MonetizationTelemetry.lastActiveDayKey) == day,
+               defaults.string(forKey: MonetizationTelemetry.lastActiveSegmentKey) == segment {
+                defaults.removeObject(forKey: MonetizationTelemetry.lastActiveDayKey)
+                defaults.removeObject(forKey: MonetizationTelemetry.lastActiveSegmentKey)
             }
         }
     }
@@ -337,6 +357,8 @@ enum MonetizationTelemetry {
             Event.activationOnboardingCompleted,
             ["sports": ActivationSignals.sportCountBucket(sportCount)]
         )
+        // The launch ping went out before onboarding, without `seg`: send the pick.
+        appActive()
     }
 
     static func firstReminderSet() {
@@ -506,6 +528,40 @@ enum ActivationSignals {
         #endif
         @unknown default: return nil
         }
+    }
+}
+
+// MARK: - Team segment
+
+/// `app_active`'s `seg`: `team` when the install follows at least one team at
+/// ping time, `league` when it has finished onboarding and follows none, absent
+/// while onboarding is still pending (the launch ping of a fresh install).
+/// Two values and no identifiers; the server splits its retention and DAU sets
+/// by it (`TeamSegment` there) to see whether installs that skip the team pick
+/// churn. It's current state, not "picked a team on day 0": an install that
+/// follows a team on day 3 counts as `league` before and `team` after.
+enum TeamSegment {
+    static let team = "team"
+    static let league = "league"
+
+    static func value(onboardingDone: Bool, followsTeam: Bool) -> String? {
+        guard onboardingDone else { return nil }
+        return followsTeam ? team : league
+    }
+
+    static func current(defaults: UserDefaults = .standard) -> String? {
+        value(
+            onboardingDone: (defaults.object(forKey: "shouldShowOnboarding") as? Bool) == false,
+            followsTeam: Favorites.storedFollowsAnyTeam()
+        )
+    }
+
+    /// Once per UTC day, plus again whenever `seg` changes within the day
+    /// (team ↔ league, or none → one). Losing the segment never re-sends.
+    static func shouldSend(lastDay: Int, lastSegment: String?, today: Int, segment: String?) -> Bool {
+        guard lastDay == today else { return true }
+        guard let segment else { return false }
+        return segment != lastSegment
     }
 }
 

@@ -307,4 +307,87 @@ final class TelemetryTests: XCTestCase {
         let keys = Set(kv.rawSnapshot.keys.filter { $0.hasPrefix(TelemetryKeys.retentionPrefix) })
         XCTAssertEqual(keys, ["telemetry:ret:testflight:\(today - 30):d30"])
     }
+
+    // MARK: - Team segment
+
+    func testTeamSegmentAcceptsOnlyKnownValues() {
+        XCTAssertEqual(TeamSegment.segment(from: ["seg": "team"]), "team")
+        XCTAssertEqual(TeamSegment.segment(from: ["seg": "league"]), "league")
+        XCTAssertNil(TeamSegment.segment(from: ["seg": "Team"]))
+        XCTAssertNil(TeamSegment.segment(from: ["seg": "lakers"]), "never a free-form key segment")
+        XCTAssertNil(TeamSegment.segment(from: [:]), "old clients send nothing")
+    }
+
+    func testSegmentKeysSchema() {
+        XCTAssertEqual(TelemetryKeys.cohort(channel: "appstore", segment: "team", installDay: 20_400),
+                       "telemetry:cohort:appstore:team:20400")
+        XCTAssertEqual(TelemetryKeys.retention(channel: "appstore", segment: "league", installDay: 20_400, age: 7),
+                       "telemetry:ret:appstore:league:20400:d7")
+        XCTAssertEqual(TelemetryKeys.segmentDAU(channel: "appstore", segment: "team", day: 20_400),
+                       "telemetry:segdau:appstore:team:20400")
+        XCTAssertTrue(TelemetryKeys.isHLL("telemetry:segdau:appstore:team:20400"))
+        XCTAssertTrue(TelemetryKeys.isHLL("telemetry:cohort:appstore:team:20400"))
+        // Channels and segments never share a name, so the split keys can't alias
+        // an unsplit cohort/day-N key.
+        XCTAssertTrue(ClientTelemetryEvent.allowedChannels.isDisjoint(with: TeamSegment.allowed))
+    }
+
+    func testSegmentedPingFeedsSplitAndUnsplitKeys() async throws {
+        let clock = MutableClock()
+        let kv = InMemoryKeyValueStore(clock: clock)
+        let counters = ClientTelemetryCounters(kv: kv, clock: clock)
+        let today = TelemetryKeys.epochDay(clock.now)
+        await counters.record(event: "app_active", channel: "appstore", platform: "ios", installID: "T",
+                              fields: ["install_day": String(today - 7), "seg": "team"])
+        await counters.record(event: "app_active", channel: "appstore", platform: "ios", installID: "L",
+                              fields: ["install_day": String(today - 7), "seg": "league"])
+
+        let installDay = today - 7
+        let all = try await kv.hllCount([TelemetryKeys.cohort(channel: "appstore", installDay: installDay)])
+        let team = try await kv.hllCount([TelemetryKeys.cohort(channel: "appstore", segment: "team", installDay: installDay)])
+        let leagueD7 = try await kv.hllCount([
+            TelemetryKeys.retention(channel: "appstore", segment: "league", installDay: installDay, age: 7),
+        ])
+        let teamD7 = try await kv.hllCount([
+            TelemetryKeys.retention(channel: "appstore", segment: "team", installDay: installDay, age: 7),
+        ])
+        let unsplitD7 = try await kv.hllCount([TelemetryKeys.retention(channel: "appstore", installDay: installDay, age: 7)])
+        let teamDAU = try await kv.hllCount([TelemetryKeys.segmentDAU(channel: "appstore", segment: "team", day: today)])
+        XCTAssertEqual(all, 2, "the unsplit cohort is unchanged")
+        XCTAssertEqual(unsplitD7, 2)
+        XCTAssertEqual(team, 1)
+        XCTAssertEqual(teamD7, 1)
+        XCTAssertEqual(leagueD7, 1)
+        XCTAssertEqual(teamDAU, 1)
+    }
+
+    func testUnknownOrMissingSegmentMintsNoSplitKeys() async throws {
+        let clock = MutableClock()
+        let kv = InMemoryKeyValueStore(clock: clock)
+        let counters = ClientTelemetryCounters(kv: kv, clock: clock)
+        let today = TelemetryKeys.epochDay(clock.now)
+        await counters.record(event: "app_active", channel: "appstore", platform: "ios", installID: "A",
+                              fields: ["install_day": String(today - 1)])
+        await counters.record(event: "app_active", channel: "appstore", platform: "ios", installID: "B",
+                              fields: ["install_day": String(today - 1), "seg": "bogus"])
+        let keys = kv.rawSnapshot.keys
+        XCTAssertFalse(keys.contains { $0.hasPrefix(TelemetryKeys.segmentDAUPrefix) })
+        XCTAssertFalse(keys.contains { $0.contains(":bogus:") || $0.contains(":team:") || $0.contains(":league:") })
+        let cohort = try await kv.hllCount([TelemetryKeys.cohort(channel: "appstore", installDay: today - 1)])
+        XCTAssertEqual(cohort, 2, "both still join the unsplit cohort")
+    }
+
+    func testLegacySegmentedPingFeedsOnlyTheSegmentDAU() async throws {
+        let clock = MutableClock()
+        let kv = InMemoryKeyValueStore(clock: clock)
+        let counters = ClientTelemetryCounters(kv: kv, clock: clock)
+        let today = TelemetryKeys.epochDay(clock.now)
+        await counters.record(event: "app_active", channel: "appstore", platform: "macos", installID: "OLD",
+                              fields: ["cohort": "legacy", "seg": "league"])
+        let snapshot = kv.rawSnapshot
+        XCTAssertFalse(snapshot.keys.contains { $0.hasPrefix(TelemetryKeys.cohortPrefix) })
+        XCTAssertFalse(snapshot.keys.contains { $0.hasPrefix(TelemetryKeys.retentionPrefix) })
+        let leagueDAU = try await kv.hllCount([TelemetryKeys.segmentDAU(channel: "appstore", segment: "league", day: today)])
+        XCTAssertEqual(leagueDAU, 1, "existing users still split the DAU")
+    }
 }

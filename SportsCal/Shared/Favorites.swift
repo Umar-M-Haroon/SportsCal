@@ -421,6 +421,13 @@ class Favorites: Equatable {
         return names.sorted()
     }
 
+    /// Whether the store holds at least one followed team (players don't count),
+    /// read without an instance: telemetry's `seg` (see `TeamSegment`).
+    static func storedFollowsAnyTeam(in store: UserDefaults? = UserDefaults(suiteName: "group.Komodo.SportsCal")) -> Bool {
+        let (ids, legacy, _) = decodePayload(store?.object(forKey: "Favorites"))
+        return !ids.isEmpty || !legacy.isEmpty
+    }
+
     private static func isLegacyShape(_ raw: Any?) -> Bool {
         raw is [String]
     }

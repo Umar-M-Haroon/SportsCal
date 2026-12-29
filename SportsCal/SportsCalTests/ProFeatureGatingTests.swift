@@ -629,6 +629,22 @@ final class InstallCohortTests: XCTestCase {
                        .member(installDay: 20_400))
     }
 
+    func testTeamSegmentWaitsForOnboarding() {
+        XCTAssertNil(TeamSegment.value(onboardingDone: false, followsTeam: true))
+        XCTAssertEqual(TeamSegment.value(onboardingDone: true, followsTeam: true), "team")
+        XCTAssertEqual(TeamSegment.value(onboardingDone: true, followsTeam: false), "league")
+    }
+
+    func testAppActiveResendsOnlyOnASegmentChange() {
+        XCTAssertTrue(TeamSegment.shouldSend(lastDay: 9, lastSegment: "team", today: 10, segment: "team"), "new day")
+        XCTAssertTrue(TeamSegment.shouldSend(lastDay: 0, lastSegment: nil, today: 10, segment: nil), "first ever")
+        XCTAssertFalse(TeamSegment.shouldSend(lastDay: 10, lastSegment: "team", today: 10, segment: "team"))
+        XCTAssertTrue(TeamSegment.shouldSend(lastDay: 10, lastSegment: nil, today: 10, segment: "league"),
+                      "finishing onboarding re-sends the launch ping with the pick")
+        XCTAssertTrue(TeamSegment.shouldSend(lastDay: 10, lastSegment: "league", today: 10, segment: "team"))
+        XCTAssertFalse(TeamSegment.shouldSend(lastDay: 10, lastSegment: "team", today: 10, segment: nil))
+    }
+
     func testSportCountBuckets() {
         XCTAssertEqual([0, 1, 2, 3, 4, 5, 11].map(ActivationSignals.sportCountBucket),
                        ["0", "1", "2", "3-4", "3-4", "5+", "5+"])

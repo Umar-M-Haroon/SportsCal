@@ -11,7 +11,7 @@
  * HyperLogLogs of install IDs (unique counts, ~1% error).
  */
 import { apiClient } from '../api/client'
-import type { TelemetryResponse } from '../api/types'
+import type { ActiveDays, RetentionWeek, TelemetryResponse } from '../api/types'
 
 const EVENTS = [
   'gate_hit',
@@ -421,6 +421,72 @@ export class MonetizationFunnel {
             <p style="color:var(--text-secondary); margin-bottom:1.5rem;">… = some install days in the week haven't reached that mark yet. Upgraded (legacy) installs are excluded.</p>`
           : '<p style="color:var(--text-secondary); margin-bottom:1.5rem;">No retention data (server predates cohorts).</p>'
       }
+
+      ${this.renderTeamPickRetention(data, weeks.length)}
+    `
+  }
+
+  /**
+   * "Do installs that skip the team pick churn?" Retention pooled over the
+   * returned install weeks, split by `seg` (follows a team at ping time vs
+   * leagues only), plus active days per install from the per-segment DAU sets.
+   * A D-N rate pools only weeks whose D-N is final. App Store first, then the
+   * picked channel.
+   */
+  private renderTeamPickRetention(data: TelemetryResponse, weekCount: number): string {
+    const bySegment = data.segmentRetention
+    const segments = data.segments || []
+    if (!bySegment || segments.length === 0) return ''
+    const labels: Record<string, string> = { team: 'Follows a team', league: 'Leagues only' }
+    const channelLabels: Record<string, string> = { appstore: 'App Store', testflight: 'TestFlight', debug: 'Debug', all: 'All' }
+    const marks = ['d1', 'd7', 'd14']
+    const channels = ['appstore'].concat(this.channel !== 'appstore' && bySegment[this.channel] ? [this.channel] : [])
+    const muted = (text: string) => `<span style="color:var(--text-secondary)">${text}</span>`
+
+    const pooled = (rows: RetentionWeek[], mark: string) => {
+      let n = 0
+      let d = 0
+      for (const row of rows) {
+        if (!row.complete[mark]) continue
+        n += row.retained[mark] || 0
+        d += row.installs
+      }
+      return d > 0 ? `${this.pct(n, d)} ${muted(`(${n}/${d})`)}` : muted('—')
+    }
+    const perInstall = (days: ActiveDays | undefined) =>
+      days && days.installs > 0 ? `${(days.activeDays / days.installs).toFixed(1)} ${muted(`(${days.installs})`)}` : muted('—')
+
+    const blocks = channels.map((channel) => {
+      const weeks = bySegment[channel] || []
+      const activity = data.segmentActivity?.[channel] || {}
+      const rows = segments
+        .map((seg) => {
+          const segWeeks = weeks.map((w) => w.segments[seg]).filter((w): w is RetentionWeek => !!w)
+          const installs = segWeeks.reduce((sum, w) => sum + w.installs, 0)
+          return `<tr><td>${labels[seg] || seg}</td><td>${installs.toLocaleString()}</td>${marks
+            .map((m) => `<td>${pooled(segWeeks, m)}</td>`)
+            .join('')}<td>${perInstall(activity[seg]?.week)}</td><td>${perInstall(activity[seg]?.month)}</td></tr>`
+        })
+        .join('')
+      const segmented = weeks.reduce((sum, w) => sum + w.segmented, 0)
+      const both = weeks.reduce((sum, w) => sum + w.both, 0)
+      const cohort = data.retention?.[channel] || []
+      const total = cohort.reduce((sum, w) => sum + w.installs, 0)
+      const unsegmented = Math.max(total - segmented, 0)
+      return `
+        <p style="margin:0.75rem 0 0.25rem;"><strong>${channelLabels[channel] || channel}</strong></p>
+        <table style="max-width:760px; margin-bottom:0.25rem;">
+          <thead><tr><th>Segment</th><th>Installs</th><th>D1</th><th>D7</th><th>D14</th><th>Active days / install, 7d</th><th>28d</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p style="color:var(--text-secondary); margin-bottom:0.5rem;">${both} changed segment (counted in both) · ${unsegmented} of ${total} new installs never sent a segment (left in onboarding, or a pre-3.9 build).</p>`
+    })
+
+    return `
+      <h3 style="margin:1rem 0 0.25rem; font-size:0.95rem;">Retention by team pick (last ${weekCount} install weeks)</h3>
+      <p style="color:var(--text-secondary); margin-bottom:0.25rem;">Segment = follows at least one team when the app pings that day (3.9+). D-N pools only weeks whose mark is final. Active days / install counts every install (existing users too) over complete UTC days; the number in brackets is installs.</p>
+      ${blocks.join('')}
+      <div style="margin-bottom:1.5rem;"></div>
     `
   }
 
