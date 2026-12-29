@@ -117,7 +117,15 @@ struct ClientTelemetryEvent: Codable, Content {
         "paywall_purchase_failed",
         "paywall_restore",
         "gate_hit",
+        // Pre-3.9 apps: sent whenever the app asked for the rating prompt.
         "rating_prompt_shown",
+        // 3.9+: the app asked for the system rating prompt (`trigger` = the happy
+        // moment), and a happy moment was noted for a later ask.
+        "rating_prompt_requested",
+        "rating_moment_noted",
+        // The "Rate Scoreline" row in Settings (sent by the app since 3.x, dropped
+        // here until it was allow-listed).
+        "rate_row_tapped",
         "ad_upsell_tapped",
         "activation_first_favorite",
         "activation_notifications_enabled",
@@ -156,6 +164,15 @@ struct ClientTelemetryEvent: Codable, Content {
         "themes",
         "share_card",
         "menu_bar",
+    ]
+
+    /// `trigger` values of `rating_prompt_requested` / `rating_moment_noted`, in the
+    /// order the admin lists them. Keep in sync with iOS `RatingMoment.telemetryValue`.
+    static let ratingPromptTriggers: [String] = [
+        "favorite_win",
+        "live_activity_final",
+        "game_detail_days",
+        "fantasy_win",
     ]
 
     /// The install-once activation funnel, in funnel order. Clients send each at
@@ -203,6 +220,9 @@ struct ClientTelemetryEvent: Codable, Content {
         "activation_notifications_enabled",
         // Any tracked feature (each feature also has its own HLL, see `reachFeatures`).
         "feature_opened",
+        // Installs asked for a rating (Apple caps the prompt per install, so per-user
+        // counts are the meaningful ones).
+        "rating_prompt_requested",
         "watch_opened",
         "watch_game_opened",
         "complication_tapped",
@@ -233,6 +253,8 @@ struct ClientTelemetryEvent: Codable, Content {
         "custom_alert_action": ["action"],
         "share_card_shared": ["sport", "state", "kind"],
         "feature_opened": ["feature", "platform"],
+        "rating_prompt_requested": ["trigger", "platform"],
+        "rating_moment_noted": ["trigger"],
         "watch_game_opened": ["sport"],
         "complication_tapped": ["family"],
         "watch_score_alert": ["sport"],
@@ -243,6 +265,9 @@ struct ClientTelemetryEvent: Codable, Content {
     /// `ProFeature`; on `feature_opened` it is a `reachFeatures` surface).
     static let eventBreakoutValues: [String: [String: Set<String>]] = [
         "feature_opened": ["feature": Set(reachFeatures)],
+        // `trigger` on the paywall events is an `UpsellTrigger`; here it's a happy moment.
+        "rating_prompt_requested": ["trigger": Set(ratingPromptTriggers)],
+        "rating_moment_noted": ["trigger": Set(ratingPromptTriggers)],
     ]
 
     /// The allowed values of `field` on `event` (anything else is broken out as `other`).

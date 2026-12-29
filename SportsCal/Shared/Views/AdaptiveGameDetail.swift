@@ -39,7 +39,14 @@ struct AdaptiveGameDetail: View {
                 GameDetailView(game: game, homeTeam: homeTeam, awayTeam: awayTeam)
             }
         }
-        // The 5th game detail opened is a moment to ask for a review.
+        // Game details read on a few separate days make a moment to ask for a review,
+        // asked at once the user is done reading (this closes, or the Mac inspector
+        // moves on to another game).
         .onAppear { RatingsManager.shared.noteGameDetailOpened(eventID: game.idEvent) }
+        .onChange(of: game.idEvent) { _, newID in
+            RatingsManager.shared.noteGameDetailClosed()
+            RatingsManager.shared.noteGameDetailOpened(eventID: newID)
+        }
+        .onDisappear { RatingsManager.shared.noteGameDetailClosed() }
     }
 }

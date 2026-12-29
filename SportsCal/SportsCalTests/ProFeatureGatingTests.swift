@@ -401,42 +401,67 @@ final class ProFeatureGatingTests: XCTestCase {
 
     private let refDate = Date(timeIntervalSince1970: 1_750_000_000)
 
+    private func ratingContext(engagement: Int = 20, promptDaysAgo: [Double] = [], isActive: Bool = true,
+                               activeSecondsAgo: Double? = 120, interruptionMinutesAgo: Double? = nil,
+                               isCovered: Bool = false, hasProblem: Bool = false,
+                               moment: RatingMoment? = .favoriteWin) -> RatingPromptContext {
+        RatingPromptContext(
+            now: refDate, engagement: engagement,
+            promptDates: promptDaysAgo.map { refDate.addingTimeInterval(-$0 * 86_400) },
+            isActive: isActive, activeSince: activeSecondsAgo.map { refDate.addingTimeInterval(-$0) },
+            lastInterruption: interruptionMinutesAgo.map { refDate.addingTimeInterval(-$0 * 60) },
+            isCovered: isCovered, hasProblem: hasProblem,
+            moment: moment.map { PendingRatingMoment(kind: $0, key: "k", date: refDate) })
+    }
+
     func testRatingsPolicy_happyPath() {
-        XCTAssertTrue(RatingsPolicy.eligible(
-            launches: 5, hasPositiveSignal: true, promptCount: 0, lastPromptDate: nil, now: refDate))
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext()),
+                       .ask(PendingRatingMoment(kind: .favoriteWin, key: "k", date: refDate)))
     }
 
-    func testRatingsPolicy_requiresPositiveSignal() {
-        XCTAssertFalse(RatingsPolicy.eligible(
-            launches: 50, hasPositiveSignal: false, promptCount: 0, lastPromptDate: nil, now: refDate),
-            "No engagement signal → never prompt")
+    func testRatingsPolicy_requiresAMoment() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(engagement: 500, moment: nil)), .skip(.noMoment),
+                       "Engagement alone never asks (it used to, at launch)")
     }
 
-    func testRatingsPolicy_underLaunchFloor() {
-        XCTAssertFalse(RatingsPolicy.eligible(
-            launches: 4, hasPositiveSignal: true, promptCount: 0, lastPromptDate: nil, now: refDate),
-            "Brand-new users aren't asked")
+    func testRatingsPolicy_underEngagementFloor() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(engagement: 4)), .skip(.tooNew))
     }
 
-    func testRatingsPolicy_yearlyCapReached() {
-        XCTAssertFalse(RatingsPolicy.eligible(
-            launches: 50, hasPositiveSignal: true,
-            promptCount: RatingsPolicy.maxPromptsPerYear, lastPromptDate: nil, now: refDate),
-            "Respect Apple's 3-prompt yearly cap")
+    func testRatingsPolicy_rollingYearlyCap() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(promptDaysAgo: [40, 100, 200])), .skip(.yearlyCap))
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(promptDaysAgo: [40, 100, 400])).isAsk, true,
+                       "An ask older than 365 days no longer counts")
     }
 
-    func testRatingsPolicy_withinCooldown() {
-        let recent = refDate.addingTimeInterval(-10 * 86_400) // 10 days ago
-        XCTAssertFalse(RatingsPolicy.eligible(
-            launches: 50, hasPositiveSignal: true, promptCount: 1, lastPromptDate: recent, now: refDate),
-            "Don't re-ask within the 30-day cooldown")
+    func testRatingsPolicy_cooldown() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(promptDaysAgo: [10])), .skip(.tooSoon))
+        XCTAssertTrue(RatingsPolicy.decide(ratingContext(promptDaysAgo: [31])).isAsk)
     }
 
-    func testRatingsPolicy_afterCooldown() {
-        let old = refDate.addingTimeInterval(-40 * 86_400) // 40 days ago
-        XCTAssertTrue(RatingsPolicy.eligible(
-            launches: 50, hasPositiveSignal: true, promptCount: 1, lastPromptDate: old, now: refDate),
-            "Eligible again once the cooldown has elapsed")
+    func testRatingsPolicy_neverAtLaunch_waitsThenAsks() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(activeSecondsAgo: 2)), .wait(18))
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(activeSecondsAgo: nil)), .wait(RatingsPolicy.minSecondsActive))
+        XCTAssertTrue(RatingsPolicy.decide(ratingContext(activeSecondsAgo: 20)).isAsk)
+    }
+
+    func testRatingsPolicy_screenGates() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(isActive: false)), .skip(.inactive))
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(isCovered: true)), .skip(.covered),
+                       "Never over a sheet or during onboarding")
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(hasProblem: true)), .skip(.problem),
+                       "Never while offline / stale")
+    }
+
+    func testRatingsPolicy_notRightAfterPaywallOrWhatsNew() {
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(interruptionMinutesAgo: 5)), .skip(.interrupted))
+        XCTAssertTrue(RatingsPolicy.decide(ratingContext(interruptionMinutesAgo: 31)).isAsk,
+                      "What's New no longer blocks the whole process lifetime")
+    }
+
+    func testRatingsPolicy_capsBeatTiming() {
+        // A capped user never gets a `.wait` (no timer for nothing).
+        XCTAssertEqual(RatingsPolicy.decide(ratingContext(promptDaysAgo: [5], activeSecondsAgo: 1)), .skip(.tooSoon))
     }
 
     // MARK: - Upsell Policy
@@ -716,7 +741,7 @@ final class WidgetSnapshotSelectionTests: XCTestCase {
     }
 }
 
-/// Which happy moments open the rating prompt (still behind `RatingsPolicy.eligible`).
+/// Which happy moments open the rating prompt (still behind `RatingsPolicy.decide`).
 final class RatingMomentTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -755,10 +780,63 @@ final class RatingMomentTests: XCTestCase {
         XCTAssertFalse(RatingsPolicy.isNormalLiveActivityEnd(isEnded: true, status: "pre"), "Ended before kickoff")
     }
 
-    func testFifthGameDetailIsAMoment() {
-        XCTAssertFalse(RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: 4))
-        XCTAssertTrue(RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: 5))
-        XCTAssertTrue(RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: 6), "Keeps counting if 5 wasn't eligible")
+    func testGameDetailsOnThreeDaysIsAMoment() {
+        XCTAssertFalse(RatingsPolicy.isGameDetailMoment(distinctDaysSinceLastAsk: 2))
+        XCTAssertTrue(RatingsPolicy.isGameDetailMoment(distinctDaysSinceLastAsk: 3))
+        XCTAssertTrue(RatingsPolicy.isGameDetailMoment(distinctDaysSinceLastAsk: 4), "Keeps counting if 3 wasn't eligible")
+    }
+
+    func testUsedWinIsNotAMomentAgain() {
+        XCTAssertNil(RatingsPolicy.moment(favoriteWinEventID: "401", pending: nil, usedKeys: ["win.401"], now: now))
+    }
+
+    func testStrongerPendingMomentIsKept() {
+        let win = pending(.favoriteWin, "win.1", hoursAgo: 1)
+        let detail = PendingRatingMoment(kind: .gameDetailMilestone, key: "detail.d", date: now)
+        XCTAssertFalse(RatingsPolicy.shouldReplace(win, with: detail, usedKeys: []), "A fresh win outranks details")
+        XCTAssertTrue(RatingsPolicy.shouldReplace(pending(.favoriteWin, "win.1", hoursAgo: 40), with: detail, usedKeys: []),
+                      "A stale win gives way")
+        XCTAssertTrue(RatingsPolicy.shouldReplace(detail, with: pending(.liveActivityFinal, "liveActivity.2", hoursAgo: 0),
+                                                  usedKeys: []))
+        XCTAssertTrue(RatingsPolicy.shouldReplace(nil, with: detail, usedKeys: []))
+        XCTAssertFalse(RatingsPolicy.shouldReplace(nil, with: detail, usedKeys: ["detail.d"]), "Used keys never return")
+        XCTAssertFalse(RatingsPolicy.shouldReplace(detail, with: detail, usedKeys: []), "Same moment noted twice")
+    }
+
+    private func final(_ id: String, home: String, away: String, score: (Int, Int), hoursAgo: Double,
+                       status: String = "FT") -> Game {
+        let date = now.addingTimeInterval(-hoursAgo * 3600)
+        return Game(idEvent: id, strSport: "Soccer", strHomeTeam: home, strAwayTeam: away,
+                    intHomeScore: "\(score.0)", intAwayScore: "\(score.1)", strStatus: status,
+                    strTimestamp: ISO8601DateFormatter().string(from: date), isoDate: date)
+    }
+
+    func testFavoriteWinFindsTheLatestFollowedWin() {
+        let games = [
+            final("1", home: "Arsenal", away: "Spurs", score: (2, 0), hoursAgo: 20),
+            final("2", home: "Chelsea", away: "Arsenal", score: (0, 3), hoursAgo: 3),
+            final("3", home: "Arsenal", away: "Leeds", score: (0, 1), hoursAgo: 1), // a loss
+        ]
+        let follows: (Game, Bool) -> Bool = { game, isHome in (isHome ? game.strHomeTeam : game.strAwayTeam) == "Arsenal" }
+        XCTAssertEqual(RatingsPolicy.favoriteWinEventID(in: games, follows: follows, used: [], now: now), "2")
+        XCTAssertEqual(RatingsPolicy.favoriteWinEventID(in: games, follows: follows, used: ["win.2"], now: now), "1")
+    }
+
+    func testFavoriteWinIgnoresDrawsLiveOldAndUnfollowed() {
+        let follows: (Game, Bool) -> Bool = { game, isHome in (isHome ? game.strHomeTeam : game.strAwayTeam) == "Arsenal" }
+        let cases = [
+            final("d", home: "Arsenal", away: "Spurs", score: (1, 1), hoursAgo: 2),
+            final("l", home: "Arsenal", away: "Spurs", score: (2, 0), hoursAgo: 2, status: "2H"),
+            final("o", home: "Arsenal", away: "Spurs", score: (2, 0), hoursAgo: 48),
+            final("u", home: "Chelsea", away: "Spurs", score: (2, 0), hoursAgo: 2),
+        ]
+        XCTAssertNil(RatingsPolicy.favoriteWinEventID(in: cases, follows: follows, used: [], now: now))
+    }
+
+    func testTelemetryTriggerValuesAreStable() {
+        XCTAssertEqual(RatingMoment.allCases.map(\.telemetryValue),
+                       ["favorite_win", "live_activity_final", "game_detail_days", "fantasy_win"],
+                       "Server allow-list: ClientTelemetryEvent.ratingPromptTriggers")
     }
 
     private func week(lastKickoffHoursAgo: Double, states: [String] = ["post", "post"]) -> [FantasySlate.Game] {
@@ -790,5 +868,12 @@ final class RatingMomentTests: XCTestCase {
                                                   weekGames: week(lastKickoffHoursAgo: 12), now: now), "A bye isn't a win")
         XCTAssertFalse(RatingsPolicy.isFantasyWin(myTotal: 120, opponentTotal: 90, playoffState: nil,
                                                   weekGames: [], now: now), "No slate to say the week is over")
+    }
+}
+
+private extension RatingPromptDecision {
+    var isAsk: Bool {
+        if case .ask = self { return true }
+        return false
     }
 }
