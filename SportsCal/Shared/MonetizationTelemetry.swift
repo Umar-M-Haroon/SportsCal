@@ -52,7 +52,13 @@ enum MonetizationTelemetry {
         /// renewal). Separate so purchase_completed / trial_started count real sales.
         static let proActivated = "pro_activated"
         static let gateHit = "gate_hit"
+        /// Sent before 3.9 whenever the app asked (despite the name, Apple decides
+        /// whether the prompt shows). 3.9+ sends `rating_prompt_requested` instead.
         static let ratingPromptShown = "rating_prompt_shown"
+        /// The app asked for the system rating prompt; `trigger` is the happy moment.
+        static let ratingPromptRequested = "rating_prompt_requested"
+        /// A happy moment was noted for a later ask (`trigger`), asked at or not.
+        static let ratingMomentNoted = "rating_moment_noted"
         static let rateRowTapped = "rate_row_tapped"
         static let adUpsellTapped = "ad_upsell_tapped"
         static let activationFirstFavorite = "activation_first_favorite"
@@ -428,8 +434,13 @@ enum MonetizationTelemetry {
     }
     private static let restoreInFlight = Mutex<Bool>(false)
 
-    static func ratingPromptShown() {
-        record(Event.ratingPromptShown)
+    /// `trigger` is `RatingMoment.telemetryValue`.
+    static func ratingPromptRequested(trigger: String) {
+        record(Event.ratingPromptRequested, ["trigger": trigger])
+    }
+
+    static func ratingMomentNoted(trigger: String) {
+        record(Event.ratingMomentNoted, ["trigger": trigger])
     }
 
     /// The "Rate Scoreline" row in Settings (opens the App Store review sheet).

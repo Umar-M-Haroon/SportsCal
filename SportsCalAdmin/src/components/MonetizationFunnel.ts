@@ -29,6 +29,9 @@ const EVENTS = [
   'activation_notifications_enabled',
   'ad_upsell_tapped',
   'rating_prompt_shown',
+  'rating_prompt_requested',
+  'rating_moment_noted',
+  'rate_row_tapped',
   'app_active',
 ] as const
 
@@ -221,9 +224,10 @@ export class MonetizationFunnel {
       <div class="stats-grid">
         ${stat('First favorite added', t.activation_first_favorite)}
         ${stat('Notifications enabled', t.activation_notifications_enabled)}
-        ${stat('Rating prompts shown', t.rating_prompt_shown)}
         ${stat('app_active pings', t.app_active)}
       </div>
+
+      ${this.renderRatings(data, days, t)}
     `
   }
 
@@ -661,6 +665,50 @@ export class MonetizationFunnel {
         ${outcomeTable('Restore result', { restored: 'Restored', none: 'Nothing to restore' }, restore, t.paywall_restore)}
         ${outcomeTable('Dismissed', { purchased: 'After purchase', closed: 'Closed' }, outcome, t.paywall_dismissed)}
       </div>
+    `
+  }
+
+  /**
+   * App Store rating asks. 3.9+ apps send `rating_prompt_requested` with the happy
+   * moment as `trigger` (Apple still decides whether the prompt shows, and never shows
+   * it in TestFlight); older apps sent `rating_prompt_shown` on every ask, untagged.
+   * `rating_moment_noted` counts the moments, asked at or not.
+   */
+  private renderRatings(data: TelemetryResponse, days: string[], t: Totals): string {
+    const asked = this.dim(data, 'rating_prompt_requested', 'trigger', days)
+    const noted = this.dim(data, 'rating_moment_noted', 'trigger', days)
+    const labels: Record<string, string> = {
+      favorite_win: 'Followed team won',
+      live_activity_final: 'Live Activity went final',
+      game_detail_days: 'Game details on 3 days',
+      fantasy_win: 'Fantasy week won',
+      other: 'Other',
+    }
+    const triggers = [...new Set([...Object.keys(labels), ...Object.keys(asked), ...Object.keys(noted)])]
+      .filter((k) => (asked[k] || 0) + (noted[k] || 0) > 0)
+    const rows = triggers
+      .map((k) => `<tr><td>${labels[k] || k}</td><td>${(noted[k] || 0).toLocaleString()}</td><td>${(asked[k] || 0).toLocaleString()}</td></tr>`)
+      .join('')
+    const table = rows
+      ? `<table style="max-width:520px; margin-bottom:1rem;">
+          <thead><tr><th>Moment</th><th>Noted</th><th>Asked</th></tr></thead><tbody>${rows}</tbody>
+        </table>`
+      : `<p style="color:var(--text-secondary); margin-bottom:1rem;">No 3.9+ rating asks yet.</p>`
+    const users = this.channel === 'legacy' ? 0 : data.uniqueInstalls?.[this.channel]?.['client.rating_prompt_requested'] || 0
+    const stat = (label: string, value: number) => `
+      <div class="stat-card">
+        <div class="stat-value">${value.toLocaleString()}</div>
+        <div class="stat-label">${label}</div>
+      </div>`
+    return `
+      <h3 style="margin:1.5rem 0 0.75rem; font-size:0.95rem;">Ratings</h3>
+      <div class="stats-grid" style="margin-bottom:1rem;">
+        ${stat('Rating asks (3.9+)', t.rating_prompt_requested)}
+        ${stat('Users asked (3.9+)', users)}
+        ${stat('Rating asks (pre-3.9 apps)', t.rating_prompt_shown)}
+        ${stat('“Rate Scoreline” taps', t.rate_row_tapped)}
+      </div>
+      ${table}
     `
   }
 

@@ -53,9 +53,10 @@ enum SheetType: Identifiable {
 }
 
 /// When to check for a rating prompt beyond launch and foreground: right after a happy
-/// moment deeper in the app, and on the Mac whenever the app becomes active. A Mac app
-/// stays running, so its scene never "returns to the foreground". (A separate modifier
-/// keeps ContentView's body within the type checker's budget.)
+/// moment deeper in the app, and on the Mac whenever the app becomes active (a Mac app
+/// stays running, so its scene never "returns to the foreground"); the Mac's resign
+/// restarts the time-in-app clock. (A separate modifier keeps ContentView's body within
+/// the type checker's budget.)
 private struct RatingPromptTriggers: ViewModifier {
     let moment: () -> Void
     let appBecameActive: () -> Void
@@ -66,6 +67,9 @@ private struct RatingPromptTriggers: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .ratingMomentDidOccur)) { _ in moment() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 appBecameActive()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+                RatingsManager.shared.noteResignedActive()
             }
         #else
         content
@@ -257,9 +261,8 @@ struct LivePulseDot: NSViewRepresentable {
 struct ContentView: View {
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.requestReview) private var requestReview
-    /// Set when this launch already showed What's New: one interruption per
-    /// session, so no rating prompt until the next launch.
-    @State private var suppressReviewThisSession = false
+    /// A rating check waiting out the time-in-app floor (`RatingPromptDecision.wait`).
+    @State private var pendingReviewCheck: Task<Void, Never>?
 
     @State var shouldShowSettings: Bool = false
 
@@ -407,6 +410,7 @@ struct ContentView: View {
                         // A downward scroll on the teams page used to throw the whole
                         // flow away mid-way; Skip is the way out.
                         .interactiveDismissDisabled()
+                        .onDisappear { RatingsManager.shared.noteInterruption() }
                 case .calendar(let eventGame):
                     #if os(iOS)
                     if let game = eventGame {
@@ -429,10 +433,13 @@ struct ContentView: View {
                     WhatsNewSheet(release: release, onOpen: openFromWhatsNew)
                         .environment(storage)
                         .environment(viewModel)
+                        .onDisappear { RatingsManager.shared.noteInterruption() }
                 case .notificationPrimer:
                     NotificationPrimerSheet()
+                        .onDisappear { RatingsManager.shared.noteInterruption() }
                 case .trialSummary(let summary):
                     TrialSummarySheet(summary: summary)
+                        .onDisappear { RatingsManager.shared.noteInterruption() }
                 }
             }
             .onChange(of: showPaywall) { _, newValue in
@@ -466,9 +473,11 @@ struct ContentView: View {
                     #endif
                     reconcileTeamAlerts()
                     // Returning to the app after a win (e.g. a Live Activity
-                    // just ended) is the happiest moment to ask.
-                    RatingsManager.shared.noteActiveDay()
+                    // just ended) is the happiest moment to ask (after a beat).
+                    RatingsManager.shared.noteBecameActive()
                     requestReviewIfEligible()
+                } else {
+                    RatingsManager.shared.noteResignedActive()
                 }
             }
             .onChange(of: storage.hiddenCompetitions) { _, _ in
@@ -494,12 +503,12 @@ struct ContentView: View {
                     // Post-update notes take the launch (no rating prompt on top of
                     // them); fresh installs get onboarding instead. Marked seen on
                     // show so a force-quit doesn't bring it back.
-                    RatingsManager.shared.noteActiveDay()
+                    RatingsManager.shared.noteBecameActive()
                     if let whatsNew = WhatsNewStore.releaseForLaunch(
                         isFreshInstall: viewModel.appStorage.shouldShowOnboarding
                     ) {
                         WhatsNewStore.markSeen()
-                        suppressReviewThisSession = true
+                        RatingsManager.shared.noteInterruption()
                         MonetizationTelemetry.whatsNewShown(version: whatsNew.version)
                         sheetType = .whatsNew(whatsNew)
                     } else {
@@ -552,7 +561,7 @@ struct ContentView: View {
             .modifier(MacForegroundRefresh(viewModel: viewModel))
             #endif
             .modifier(RatingPromptTriggers(moment: requestReviewAfterMoment, appBecameActive: {
-                RatingsManager.shared.noteActiveDay()
+                RatingsManager.shared.noteBecameActive()
                 requestReviewIfEligible()
             }))
             .onOpenURL { url in
@@ -1271,19 +1280,17 @@ struct ContentView: View {
         }
     }
 
-    /// Checks if the app was opened via OpenSportIntent and switches to that sport.
-    /// Engagement-gated, throttled rating prompt. Asks at a happy moment: a followed
-    /// team's win, a Live Activity that just went final, a 5th game detail, a fantasy
-    /// win (see `RatingMoment`); falls back to an engaged user with a favorite so loyal
-    /// users whose teams haven't won recently still get asked. Always the system prompt.
+    /// Asks for an App Store rating at a happy moment: a followed team's win, a Live
+    /// Activity that just went final, game details read on a few days, a fantasy win
+    /// (see `RatingMoment`). Always the system prompt, decided by `RatingsPolicy.decide`:
+    /// only after the user has been in the app a little while (a check that comes too
+    /// early waits and looks again), never over a sheet or during onboarding, never
+    /// within half an hour of What's New, the paywall or a primer, never while the feed
+    /// is offline or stale, and within Apple's 3-in-365-days with 30 days between asks.
     ///
-    /// Called at launch, when the feed loads, on every foreground (on the Mac, when
-    /// the app becomes active) and right after a moment; the policy's 30-day spacing
-    /// and 3/year cap make repeat calls cheap no-ops. Never asks over a sheet
-    /// (onboarding, paywall), during onboarding or in the What's New launch.
+    /// Called at launch, when the feed loads, on every foreground (on the Mac, when the
+    /// app becomes active) and right after a moment; repeat calls are cheap no-ops.
     private func requestReviewIfEligible() {
-        guard !suppressReviewThisSession, sheetType == nil,
-              !viewModel.appStorage.shouldShowOnboarding else { return }
         let ratings = RatingsManager.shared
         #if canImport(ActivityKit) && os(iOS)
         // Ended by the server's final push and still on the Lock Screen; one the user
@@ -1294,22 +1301,44 @@ struct ContentView: View {
             ratings.noteLiveActivityFinished(eventID: activity.attributes.eventID)
         }
         #endif
-        let winEventID = ratings.recentFavoriteWinEventID(
-            in: viewModel.totalGames ?? [], favorites: favorites
-        )
+        let winEventID = ratings.recentFavoriteWinEventID(in: viewModel.totalGames ?? [], favorites: favorites)
+        if let winEventID { ratings.noteFavoriteWin(eventID: winEventID) }
         let moment = ratings.currentMoment(favoriteWinEventID: winEventID)
-        let launches = ratings.engagementCount(launches: viewModel.appStorage.launches)
-        let engagedFallback = !favorites.teamIDs.isEmpty && launches >= 8
-        if ratings.shouldRequestReview(
-            launches: launches,
-            hasPositiveSignal: moment != nil || engagedFallback
-        ) {
+        let context = ratings.context(moment: moment, launches: viewModel.appStorage.launches,
+                                      isActive: isAppActiveForReview, isCovered: isReviewCovered,
+                                      hasProblem: viewModel.showsOfflinePlaceholder || viewModel.showsStaleBanner)
+        switch RatingsPolicy.decide(context) {
+        case .ask(let moment):
+            pendingReviewCheck?.cancel()
+            ratings.recordPrompt(for: moment)
             requestReview()
-            if let moment { ratings.markMomentUsed(moment) }
+        case .wait(let seconds):
+            pendingReviewCheck?.cancel()
+            pendingReviewCheck = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(seconds + 0.5))
+                guard !Task.isCancelled else { return }
+                requestReviewIfEligible()
+            }
+        case .skip:
+            break
         }
     }
 
-    /// A moment from deeper in the app (a game detail, the fantasy hub): give the
+    /// The window is frontmost: the scene is active (iOS), the app is active (Mac).
+    private var isAppActiveForReview: Bool {
+        #if os(macOS)
+        NSApp.isActive && scenePhase == .active
+        #else
+        scenePhase == .active
+        #endif
+    }
+
+    /// A sheet or alert is up, or onboarding hasn't finished.
+    private var isReviewCovered: Bool {
+        sheetType != nil || shouldShowSportsCalProAlert || viewModel.appStorage.shouldShowOnboarding
+    }
+
+    /// A moment from deeper in the app (a game detail closed, the fantasy hub): give the
     /// screen a beat to settle, then ask if nothing's covering it.
     private func requestReviewAfterMoment() {
         Task { @MainActor in
@@ -1318,6 +1347,7 @@ struct ContentView: View {
         }
     }
 
+    /// Checks if the app was opened via OpenSportIntent and switches to that sport.
     private func checkIntentOpenSport() {
         let defaults = UserDefaults(suiteName: "group.Komodo.SportsCal")
         guard let sportRaw = defaults?.string(forKey: "intentOpenSport") else { return }

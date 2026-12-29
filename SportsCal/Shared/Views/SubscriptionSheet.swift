@@ -81,9 +81,12 @@ struct ProPaywallView: View {
                 trigger = UpsellCoordinator.shared.takePendingTrigger()
                 MonetizationTelemetry.paywallShown(trigger: trigger.rawValue,
                                                    featured: featured?.rawValue ?? "none")
+                RatingsManager.shared.noteInterruption()
             }
             .onDisappear {
                 MonetizationTelemetry.paywallDismissed(trigger: trigger.rawValue, purchased: purchased)
+                // No rating prompt right after a paywall.
+                RatingsManager.shared.noteInterruption()
             }
     }
 

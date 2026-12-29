@@ -2,65 +2,65 @@
 //  RatingsManager.swift
 //  SportsCal
 //
-//  App Store rating-prompt gating. Replaces the old one-shot prompt that fired
-//  unconditionally at launch #5 with an engagement-gated, throttled prompt. At
-//  the app's small review count, moving from a handful of reviews to dozens
-//  during a tentpole (the World Cup) compounds both ranking and conversion — but
-//  only if we ask engaged users at a good moment and never nag.
+//  App Store rating-prompt gating. The app asks only at a happy moment (a followed
+//  team's win, a Live Activity that went final, a fantasy week won, game details read
+//  on several days), only once the user has been in the app for a while this session,
+//  and never over a sheet, during onboarding, after one of our own interruptions
+//  (What's New, the paywall, a primer) or while the feed is offline. Every ask is the
+//  system prompt (`requestReview`); Apple forbids custom "enjoying the app?" pre-prompts
+//  and shows the system one at most 3 times in 365 days.
 //
-//  The eligibility decision is a pure function (`RatingsPolicy`) so it's
-//  unit-testable; the local XCTest host can't launch.
+//  3.9: before this, an "engaged follower" fallback (a favorite + 8 launches) made the
+//  first eligible check the trigger, and that check ran at launch and on foreground,
+//  while What's New suppressed every check for the rest of the process. So the one
+//  ask a month landed during launch (or was swallowed before the scene was active) and
+//  the happy moments almost never got a turn.
+//
+//  The decision is a pure function (`RatingsPolicy.decide`) so it's unit-testable;
+//  the local XCTest host can't launch.
 //
 
 import Foundation
 import SportsCalModel
 
-/// Pure eligibility policy — no persistence, no UIKit.
-enum RatingsPolicy {
-    /// Don't ask brand-new users; let the habit form first.
-    static let minLaunches = 5
-    /// Apple hard-caps the system prompt at 3/365 days; mirror it so our own
-    /// gate never wastes a precious prompt that iOS would silently swallow.
-    static let maxPromptsPerYear = 3
-    /// Space repeat asks far apart.
-    static let minDaysBetweenPrompts: Double = 30
-
-    static func eligible(
-        launches: Int,
-        hasPositiveSignal: Bool,
-        promptCount: Int,
-        lastPromptDate: Date?,
-        now: Date
-    ) -> Bool {
-        guard hasPositiveSignal else { return false }
-        guard launches >= minLaunches else { return false }
-        guard promptCount < maxPromptsPerYear else { return false }
-        if let last = lastPromptDate {
-            let days = now.timeIntervalSince(last) / 86_400
-            guard days >= minDaysBetweenPrompts else { return false }
-        }
-        return true
-    }
-}
-
 // MARK: - Happy moments
 
-/// A moment worth asking for a review at. Every ask still goes through the system
-/// prompt (`requestReview`) — Apple forbids custom "enjoying the app?" pre-prompts —
-/// and through ``RatingsPolicy/eligible(launches:hasPositiveSignal:promptCount:lastPromptDate:now:)``.
-enum RatingMoment: String, Codable, Sendable {
+/// A moment worth asking for a review at. Raw values are persisted (``PendingRatingMoment``),
+/// so keep them stable; ``telemetryValue`` is what the server breaks the ask out by.
+enum RatingMoment: String, Codable, Sendable, CaseIterable {
     /// A team the user follows just won.
     case favoriteWin
     /// A Live Activity just ended the normal way: the game went final.
     case liveActivityFinal
-    /// The user opened their 5th game detail since the last ask.
+    /// The user read game details on several separate days since the last ask.
     case gameDetailMilestone
     /// The user's fantasy team won its week (or the league).
     case fantasyWin
+
+    /// The `trigger` value of `rating_prompt_requested` (server allow-list:
+    /// `ClientTelemetryEvent.ratingPromptTriggers`).
+    var telemetryValue: String {
+        switch self {
+        case .favoriteWin: return "favorite_win"
+        case .liveActivityFinal: return "live_activity_final"
+        case .gameDetailMilestone: return "game_detail_days"
+        case .fantasyWin: return "fantasy_win"
+        }
+    }
+
+    /// Which moment wins when two are pending: a win of the user's own team is the
+    /// happiest, reading details on a few days the mildest.
+    var strength: Int {
+        switch self {
+        case .favoriteWin: return 3
+        case .liveActivityFinal: return 2
+        case .fantasyWin: return 2
+        case .gameDetailMilestone: return 1
+        }
+    }
 }
 
-/// A happy moment that happened somewhere the prompt can't go up right then (inside a
-/// sheet, a pushed page), kept until the next chance to ask.
+/// A happy moment kept until the next good chance to ask.
 struct PendingRatingMoment: Codable, Equatable, Sendable {
     var kind: RatingMoment
     /// Unique per occurrence ("liveActivity.401…", "fantasy.espn.1.15"), so one game
@@ -69,24 +69,130 @@ struct PendingRatingMoment: Codable, Equatable, Sendable {
     var date: Date
 }
 
-extension RatingsPolicy {
-    /// Distinct game details opened since the last ask that make a moment.
-    static let detailOpensForMoment = 5
+/// Everything the decision needs, as plain values.
+struct RatingPromptContext: Equatable, Sendable {
+    var now: Date
+    /// Launches or days the app was opened, whichever is more.
+    var engagement: Int
+    /// When the system prompt was asked for (any order; old ones are ignored).
+    var promptDates: [Date]
+    /// The scene (iOS) or app (Mac) is frontmost and active.
+    var isActive: Bool
+    /// When the app last became active; nil if unknown.
+    var activeSince: Date?
+    /// The last time one of our own interruptions opened or closed (What's New, the
+    /// paywall, the notification primer, the trial summary, onboarding).
+    var lastInterruption: Date?
+    /// Something covers the main screen (a sheet) or onboarding hasn't finished.
+    var isCovered: Bool
+    /// The feed is offline or stale: never ask right after something went wrong.
+    var hasProblem: Bool
+    /// The moment to ask at, if any (``RatingsPolicy/moment(favoriteWinEventID:pending:usedKeys:now:)``).
+    var moment: PendingRatingMoment?
+}
+
+enum RatingSkipReason: String, Equatable, Sendable {
+    case noMoment, tooNew, yearlyCap, tooSoon, inactive, covered, problem, interrupted
+}
+
+enum RatingPromptDecision: Equatable, Sendable {
+    /// Ask now for this moment.
+    case ask(PendingRatingMoment)
+    /// Everything's right except that the user only just arrived: check again after this long.
+    case wait(TimeInterval)
+    /// Don't ask now. The moment stays pending (until it goes stale) for the next check.
+    case skip(RatingSkipReason)
+}
+
+/// Pure policy — no persistence, no UIKit.
+enum RatingsPolicy {
+    /// Don't ask brand-new users; let the habit form first.
+    static let minEngagement = 5
+    /// Apple shows the system prompt at most 3 times in 365 days; mirror it so our own
+    /// gate never wastes an ask the system would silently swallow.
+    static let maxPromptsPerYear = 3
+    static let promptWindow: TimeInterval = 365 * 86_400
+    /// Space repeat asks far apart.
+    static let minDaysBetweenPrompts: Double = 30
+    /// Never at launch: the user gets this long in the app first (they came to see a
+    /// score; let them see it).
+    static let minSecondsActive: TimeInterval = 20
+    /// After What's New, the paywall or a primer, leave the user alone this long.
+    static let interruptionCooldown: TimeInterval = 30 * 60
+    /// Separate days with a game detail read since the last ask that make a moment.
+    static let detailDaysForMoment = 3
     /// How long a pending moment stays happy: a win the user comes back to the next
     /// morning still lands; one from last week doesn't.
     static let momentLifetime: TimeInterval = 36 * 3600
+
+    static func decide(_ context: RatingPromptContext) -> RatingPromptDecision {
+        guard let moment = context.moment else { return .skip(.noMoment) }
+        guard context.engagement >= minEngagement else { return .skip(.tooNew) }
+        let now = context.now
+        let recent = context.promptDates.filter { now.timeIntervalSince($0) < promptWindow }
+        guard recent.count < maxPromptsPerYear else { return .skip(.yearlyCap) }
+        if let last = recent.max(), now.timeIntervalSince(last) < minDaysBetweenPrompts * 86_400 {
+            return .skip(.tooSoon)
+        }
+        guard context.isActive else { return .skip(.inactive) }
+        guard !context.isCovered else { return .skip(.covered) }
+        guard !context.hasProblem else { return .skip(.problem) }
+        if let interruption = context.lastInterruption,
+           now.timeIntervalSince(interruption) < interruptionCooldown {
+            return .skip(.interrupted)
+        }
+        let activeFor: TimeInterval = context.activeSince.map { now.timeIntervalSince($0) } ?? 0
+        if activeFor < minSecondsActive {
+            return .wait(minSecondsActive - activeFor)
+        }
+        return .ask(moment)
+    }
 
     /// The moment to ask at now, if any: a favorite's win first (the strongest), else a
     /// pending moment that's still fresh and hasn't been used.
     static func moment(favoriteWinEventID: String?, pending: PendingRatingMoment?,
                        usedKeys: Set<String>, now: Date) -> PendingRatingMoment? {
-        if let favoriteWinEventID {
+        if let favoriteWinEventID, !usedKeys.contains("win.\(favoriteWinEventID)") {
             return PendingRatingMoment(kind: .favoriteWin, key: "win.\(favoriteWinEventID)", date: now)
         }
-        guard let pending, !usedKeys.contains(pending.key),
-              now >= pending.date.addingTimeInterval(-60),
-              now.timeIntervalSince(pending.date) <= momentLifetime else { return nil }
+        guard let pending, isFresh(pending, usedKeys: usedKeys, now: now) else { return nil }
         return pending
+    }
+
+    static func isFresh(_ moment: PendingRatingMoment, usedKeys: Set<String>, now: Date) -> Bool {
+        guard !usedKeys.contains(moment.key) else { return false }
+        return now >= moment.date.addingTimeInterval(-60) && now.timeIntervalSince(moment.date) <= momentLifetime
+    }
+
+    /// Whether `new` should replace what's pending: a fresh, stronger pending moment stays.
+    static func shouldReplace(_ pending: PendingRatingMoment?, with new: PendingRatingMoment,
+                              usedKeys: Set<String>) -> Bool {
+        guard !usedKeys.contains(new.key) else { return false }
+        guard let pending else { return true }
+        guard pending.key != new.key else { return false }
+        guard isFresh(pending, usedKeys: usedKeys, now: new.date) else { return true }
+        return new.kind.strength >= pending.kind.strength
+    }
+
+    /// The most recent win of a followed team: a final in the last 36 hours with that
+    /// side ahead. `follows(game, isHome)` says whether the user follows that side.
+    /// Team sports only (individual sports carry no home/away W/L).
+    static func favoriteWinEventID(in games: [Game], follows: (Game, Bool) -> Bool,
+                                   used: Set<String>, now: Date) -> String? {
+        var bestID: String?
+        var bestDate = Date.distantPast
+        for game in games {
+            guard let eventID = game.idEvent, !used.contains("win.\(eventID)") else { continue }
+            guard !game.isIndividualSport, game.isFinalStatus else { continue }
+            guard let date = game.standardDate, date > bestDate,
+                  now >= date, now.timeIntervalSince(date) <= momentLifetime else { continue }
+            guard let home = Int(game.intHomeScore ?? ""), let away = Int(game.intAwayScore ?? ""),
+                  home != away else { continue }
+            guard follows(game, home > away) else { continue }
+            bestID = eventID
+            bestDate = date
+        }
+        return bestID
     }
 
     /// A Live Activity that ended by itself (`ActivityState.ended`; one the user swiped
@@ -95,10 +201,10 @@ extension RatingsPolicy {
         isEnded && !Game.isNotStarted(status: status)
     }
 
-    /// The 5th, 6th, … distinct game detail since the last ask. Keeps counting past 5,
-    /// so a user who wasn't eligible yet at the 5th gets another chance at the next one.
-    static func isGameDetailMoment(distinctOpensSinceLastAsk count: Int) -> Bool {
-        count >= detailOpensForMoment
+    /// Game details read on this many separate days since the last ask. Keeps counting
+    /// past the threshold, so a user who wasn't eligible yet gets another chance.
+    static func isGameDetailMoment(distinctDaysSinceLastAsk count: Int) -> Bool {
+        count >= detailDaysForMoment
     }
 
     /// The user's fantasy team won a week that just finished: every game of the week is
@@ -113,11 +219,17 @@ extension RatingsPolicy {
         guard let opponentTotal else { return false }
         return myTotal > opponentTotal
     }
+
+    /// Calendar-day key ("2026-12-28") in the user's time zone.
+    static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    }
 }
 
 extension Notification.Name {
-    /// A happy moment just happened (a 5th game detail, a fantasy win); ContentView
-    /// asks for a review if nothing's in the way.
+    /// A good beat to check for a happy moment (a game detail closed, a fantasy win);
+    /// ContentView asks for a review if nothing's in the way.
     static let ratingMomentDidOccur = Notification.Name("ratingMomentDidOccur")
 }
 
@@ -126,56 +238,55 @@ final class RatingsManager {
     static let shared = RatingsManager()
 
     @ObservationIgnored private let defaults = UserDefaults.standard
+    /// When the app last became active (this process).
+    @ObservationIgnored private(set) var activeSince: Date?
+    /// The last of our own interruptions (this process).
+    @ObservationIgnored private(set) var lastInterruption: Date?
 
     private init() {}
 
     private enum Keys {
-        static let count = "reviewPromptCount"
-        static let year = "reviewPromptYear"
-        static let lastDate = "lastReviewPromptDate"
-        static let lastWinEventID = "lastCelebratedWinEventID"
+        static let promptDates = "reviewPromptDates"
+        // Before 3.9: a per-calendar-year count and the last ask.
+        static let legacyCount = "reviewPromptCount"
+        static let legacyLastDate = "lastReviewPromptDate"
         static let pendingMoment = "pendingRatingMoment"
         static let usedMomentKeys = "usedRatingMomentKeys"
-        static let detailOpenIDs = "ratingDetailOpenIDs"
+        static let detailOpenDays = "ratingDetailOpenDays"
         static let activeDays = "ratingActiveDays"
         static let lastActiveDay = "ratingLastActiveDay"
+        // Before 3.9: the last win asked at (now in `usedMomentKeys`) and the
+        // distinct-games detail count (now days).
+        static let legacyWinEventID = "lastCelebratedWinEventID"
+        static let legacyDetailOpenIDs = "ratingDetailOpenIDs"
     }
 
-    /// How recent a finished game must be to count as a "happy moment". A win
-    /// the user opens the app to see the morning after still lands; a week-old
-    /// result doesn't.
-    private static let winRecencyWindow: TimeInterval = 36 * 3600
+    // MARK: Session
 
-    /// The strongest "happy moment" signal: a team the user follows just won a
-    /// game. Returns that game's `idEvent` so the caller can mark it used after
-    /// actually prompting (`markWinCelebrated`) — never reusing the same win.
-    /// Read-only. Team sports only (individual sports carry no home/away W/L).
-    func recentFavoriteWinEventID(in games: [Game], favorites: Favorites, now: Date = Date()) -> String? {
-        let alreadyUsed = defaults.string(forKey: Keys.lastWinEventID)
-        for game in games {
-            guard let eventID = game.idEvent, eventID != alreadyUsed else { continue }
-            guard game.isCompleted == true, !game.isIndividualSport else { continue }
-            guard let date = game.standardDate,
-                  now >= date, now.timeIntervalSince(date) <= Self.winRecencyWindow else { continue }
-            guard let home = Int(game.intHomeScore ?? ""),
-                  let away = Int(game.intAwayScore ?? "") else { continue }
-            if favorites.containsHome(game.strHomeTeam), home > away { return eventID }
-            if favorites.containsAway(game.strAwayTeam), away > home { return eventID }
-        }
-        return nil
+    /// The app became active (launch, foreground, Mac activation).
+    func noteBecameActive(now: Date = Date()) {
+        activeSince = now
+        noteActiveDay(now: now)
     }
 
-    /// Record that we've used this win to ask for a review, so the same game
-    /// can't trigger another prompt. Call only after the prompt is actually shown.
-    func markWinCelebrated(_ eventID: String) {
-        defaults.set(eventID, forKey: Keys.lastWinEventID)
+    func noteResignedActive() {
+        activeSince = nil
     }
 
-    // MARK: Happy moments
+    /// One of our own sheets opened or closed (What's New, the paywall, a primer).
+    func noteInterruption(now: Date = Date()) {
+        lastInterruption = now
+    }
+
+    // MARK: Moments
 
     /// Keys of moments already asked at (newest last, capped), so none repeats.
     private var usedMomentKeys: [String] {
-        get { defaults.stringArray(forKey: Keys.usedMomentKeys) ?? [] }
+        get {
+            var keys = defaults.stringArray(forKey: Keys.usedMomentKeys) ?? []
+            if let legacy = defaults.string(forKey: Keys.legacyWinEventID) { keys.append("win.\(legacy)") }
+            return keys
+        }
         set { defaults.set(Array(newValue.suffix(40)), forKey: Keys.usedMomentKeys) }
     }
 
@@ -190,42 +301,55 @@ final class RatingsManager {
         }
     }
 
-    /// Records a moment for the next chance to ask; a used key is ignored. With `notify`,
-    /// ContentView is told so it can ask right away when nothing's in the way.
-    private func note(_ kind: RatingMoment, key: String, now: Date, notify: Bool) {
-        guard !usedMomentKeys.contains(key), pendingMoment?.key != key else { return }
-        pendingMoment = PendingRatingMoment(kind: kind, key: key, date: now)
-        if notify {
-            NotificationCenter.default.post(name: .ratingMomentDidOccur, object: nil)
+    /// Records a moment for the next good chance to ask (a used key, or a weaker moment
+    /// than a fresh pending one, is ignored). Sends `rating_moment_noted` once per moment.
+    private func note(_ kind: RatingMoment, key: String, now: Date) {
+        let new = PendingRatingMoment(kind: kind, key: key, date: now)
+        guard RatingsPolicy.shouldReplace(pendingMoment, with: new, usedKeys: Set(usedMomentKeys)) else { return }
+        pendingMoment = new
+        MonetizationTelemetry.ratingMomentNoted(trigger: kind.telemetryValue)
+    }
+
+    /// A game detail opened: counts the day. Reading details on a few separate days is a
+    /// moment, asked at when the detail closes (``noteGameDetailClosed()``).
+    func noteGameDetailOpened(eventID: String?, now: Date = Date()) {
+        guard eventID != nil else { return }
+        let day = RatingsPolicy.dayKey(now)
+        var days = defaults.stringArray(forKey: Keys.detailOpenDays) ?? []
+        guard !days.contains(day) else { return }
+        days.append(day)
+        defaults.set(Array(days.suffix(14)), forKey: Keys.detailOpenDays)
+        if RatingsPolicy.isGameDetailMoment(distinctDaysSinceLastAsk: days.count) {
+            note(.gameDetailMilestone, key: "detail.\(day)", now: now)
         }
     }
 
-    /// A game detail opened. The 5th distinct game since the last ask is a moment.
-    func noteGameDetailOpened(eventID: String?, now: Date = Date()) {
-        guard let eventID else { return }
-        var ids = defaults.stringArray(forKey: Keys.detailOpenIDs) ?? []
-        guard !ids.contains(eventID) else { return }
-        ids.append(eventID)
-        defaults.set(Array(ids.suffix(20)), forKey: Keys.detailOpenIDs)
-        if RatingsPolicy.isGameDetailMoment(distinctOpensSinceLastAsk: ids.count) {
-            note(.gameDetailMilestone, key: "detail.\(eventID)", now: now, notify: true)
-        }
+    /// The user left a game detail: a good beat to ask, if a moment is waiting.
+    func noteGameDetailClosed() {
+        guard pendingMoment != nil else { return }
+        NotificationCenter.default.post(name: .ratingMomentDidOccur, object: nil)
+    }
+
+    /// A followed team won `eventID` (see ``recentFavoriteWinEventID(in:favorites:now:)``).
+    func noteFavoriteWin(eventID: String, now: Date = Date()) {
+        note(.favoriteWin, key: "win.\(eventID)", now: now)
     }
 
     /// A Live Activity for `eventID` ended the normal way (the game went final).
     func noteLiveActivityFinished(eventID: String, now: Date = Date()) {
-        note(.liveActivityFinal, key: "liveActivity.\(eventID)", now: now, notify: false)
+        note(.liveActivityFinal, key: "liveActivity.\(eventID)", now: now)
     }
 
     /// The user's fantasy team won `week` in `leagueID` (see ``RatingsPolicy/isFantasyWin``).
     func noteFantasyWin(leagueID: String, week: Int, now: Date = Date()) {
-        note(.fantasyWin, key: "fantasy.\(leagueID).\(week)", now: now, notify: true)
+        note(.fantasyWin, key: "fantasy.\(leagueID).\(week)", now: now)
+        NotificationCenter.default.post(name: .ratingMomentDidOccur, object: nil)
     }
 
     /// Counts the distinct days the app was opened. A Mac app stays running for days, so
-    /// its launch count barely moves; the launch floor reads the larger of the two.
+    /// its launch count barely moves; the engagement floor reads the larger of the two.
     func noteActiveDay(now: Date = Date()) {
-        let day = Self.dayKey(now)
+        let day = RatingsPolicy.dayKey(now)
         guard defaults.string(forKey: Keys.lastActiveDay) != day else { return }
         defaults.set(day, forKey: Keys.lastActiveDay)
         defaults.set(defaults.integer(forKey: Keys.activeDays) + 1, forKey: Keys.activeDays)
@@ -236,9 +360,10 @@ final class RatingsManager {
         max(launches, defaults.integer(forKey: Keys.activeDays))
     }
 
-    private static func dayKey(_ date: Date) -> String {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    /// The most recent unused win of a followed team in `games`.
+    func recentFavoriteWinEventID(in games: [Game], favorites: Favorites, now: Date = Date()) -> String? {
+        RatingsPolicy.favoriteWinEventID(in: games, follows: { favorites.contains($0, home: $1) },
+                                         used: Set(usedMomentKeys), now: now)
     }
 
     /// The moment to ask at now, if any (read-only).
@@ -247,47 +372,38 @@ final class RatingsManager {
                              usedKeys: Set(usedMomentKeys), now: now)
     }
 
-    /// After the prompt actually went up for `moment`: never reuse it, clear what's
-    /// pending and start the game-detail count again.
-    func markMomentUsed(_ moment: PendingRatingMoment) {
-        usedMomentKeys = usedMomentKeys + [moment.key]
-        pendingMoment = nil
-        defaults.removeObject(forKey: Keys.detailOpenIDs)
-        if moment.kind == .favoriteWin, moment.key.hasPrefix("win.") {
-            markWinCelebrated(String(moment.key.dropFirst(4)))
+    // MARK: Asking
+
+    /// When the system prompt was asked for. Seeds from the pre-3.9 last-ask date.
+    var promptDates: [Date] {
+        if let dates = defaults.array(forKey: Keys.promptDates) as? [Date] { return dates }
+        if defaults.integer(forKey: Keys.legacyCount) > 0,
+           let last = defaults.object(forKey: Keys.legacyLastDate) as? Date {
+            return [last]
         }
+        return []
     }
 
-    /// Decide whether to invoke the SwiftUI `requestReview` action now. The
-    /// `hasPositiveSignal` flag is the "engaged user / happy moment" gate: a
-    /// ``RatingMoment`` or an engaged follower. On a `true` return this records
-    /// the prompt (count + timestamp) and emits `rating_prompt_shown` telemetry,
-    /// so the caller must actually show the prompt.
-    func shouldRequestReview(launches: Int, hasPositiveSignal: Bool, now: Date = Date()) -> Bool {
-        // Reset the per-year counter when the calendar year rolls over (an
-        // approximation of Apple's rolling 365-day window — simpler, and erring
-        // toward asking slightly less).
-        let year = Calendar.current.component(.year, from: now)
-        if defaults.integer(forKey: Keys.year) != year {
-            defaults.set(year, forKey: Keys.year)
-            defaults.set(0, forKey: Keys.count)
-        }
+    /// The context for ``RatingsPolicy/decide(_:)``: what's stored plus the caller's
+    /// view of the screen.
+    func context(moment: PendingRatingMoment?, launches: Int, isActive: Bool, isCovered: Bool,
+                 hasProblem: Bool, now: Date = Date()) -> RatingPromptContext {
+        RatingPromptContext(now: now, engagement: engagementCount(launches: launches), promptDates: promptDates,
+                            isActive: isActive, activeSince: activeSince, lastInterruption: lastInterruption,
+                            isCovered: isCovered, hasProblem: hasProblem, moment: moment)
+    }
 
-        let count = defaults.integer(forKey: Keys.count)
-        let last = defaults.object(forKey: Keys.lastDate) as? Date
-        guard RatingsPolicy.eligible(
-            launches: launches,
-            hasPositiveSignal: hasPositiveSignal,
-            promptCount: count,
-            lastPromptDate: last,
-            now: now
-        ) else {
-            return false
-        }
-
-        defaults.set(count + 1, forKey: Keys.count)
-        defaults.set(now, forKey: Keys.lastDate)
-        MonetizationTelemetry.ratingPromptShown()
-        return true
+    /// Call right before invoking `requestReview` for `moment`: never reuse the moment,
+    /// clear what's pending, start the detail-days count again, record the ask and send
+    /// `rating_prompt_requested`. (Apple decides whether the prompt really shows; in
+    /// TestFlight it never does.)
+    func recordPrompt(for moment: PendingRatingMoment, now: Date = Date()) {
+        usedMomentKeys = usedMomentKeys + [moment.key]
+        pendingMoment = nil
+        defaults.removeObject(forKey: Keys.detailOpenDays)
+        defaults.removeObject(forKey: Keys.legacyDetailOpenIDs)
+        let dates = promptDates.filter { now.timeIntervalSince($0) < RatingsPolicy.promptWindow } + [now]
+        defaults.set(Array(dates.suffix(10)), forKey: Keys.promptDates)
+        MonetizationTelemetry.ratingPromptRequested(trigger: moment.kind.telemetryValue)
     }
 }

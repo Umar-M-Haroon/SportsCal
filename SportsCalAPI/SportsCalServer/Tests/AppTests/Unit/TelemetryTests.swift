@@ -197,6 +197,42 @@ final class TelemetryTests: XCTestCase {
                      "only allow-listed funnel events get an HLL")
     }
 
+    func testRatingPromptRequestedBreaksOutByMoment() async throws {
+        let clock = MutableClock()
+        let kv = InMemoryKeyValueStore(clock: clock)
+        let counters = ClientTelemetryCounters(kv: kv, clock: clock)
+        let day = TelemetryKeys.epochDay(clock.now)
+        let rec = { (event: String, id: String, trigger: String) in
+            await counters.record(event: event, channel: "appstore", platform: "ios", installID: id,
+                                  fields: ["trigger": trigger, "platform": "macos"])
+        }
+
+        for event in ["rating_prompt_requested", "rating_moment_noted", "rate_row_tapped", "rating_prompt_shown"] {
+            XCTAssertTrue(ClientTelemetryEvent.allowedEvents.contains(event), event)
+        }
+        await rec("rating_prompt_requested", "A", "favorite_win")
+        await rec("rating_prompt_requested", "B", "game_detail_days")
+        await rec("rating_prompt_requested", "B", "post_onboarding") // a paywall trigger, not a moment
+        await rec("rating_moment_noted", "A", "live_activity_final")
+        await rec("rating_moment_noted", "A", "fantasy_win")
+
+        let snapshot = kv.rawSnapshot
+        func count(_ event: String, _ dim: String) -> String? {
+            snapshot["telemetry:client.\(event):appstore:\(dim):\(day)"]
+        }
+        XCTAssertEqual(count("rating_prompt_requested", "trigger=favorite_win"), "1")
+        XCTAssertEqual(count("rating_prompt_requested", "trigger=game_detail_days"), "1")
+        XCTAssertEqual(count("rating_prompt_requested", "trigger=other"), "1",
+                       "paywall trigger values don't leak into the rating breakout")
+        XCTAssertEqual(count("rating_prompt_requested", "platform=macos"), "3")
+        XCTAssertEqual(count("rating_moment_noted", "trigger=live_activity_final"), "1")
+        XCTAssertEqual(count("rating_moment_noted", "trigger=fantasy_win"), "1")
+
+        let asked = try await kv.hllCount([TelemetryKeys.unique("client.rating_prompt_requested", channel: "appstore", day: day)])
+        XCTAssertEqual(asked, 2, "asks are counted per user")
+        XCTAssertNil(snapshot[TelemetryKeys.unique("client.rating_moment_noted", channel: "appstore", day: day)])
+    }
+
     func testFeatureOpenedFeedsPerFeatureReachHLL() async throws {
         let clock = MutableClock()
         let kv = InMemoryKeyValueStore(clock: clock)
