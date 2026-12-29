@@ -331,3 +331,44 @@ final class PlayoffAutoFollowTests: XCTestCase {
         XCTAssertEqual(r.added, ["snf"])
     }
 }
+
+/// One install sent ~1,500 push-to-start registrations in a day: every schedule fetch
+/// added another token listener and observers. Identical registrations now collapse.
+final class PushToStartDedupeTests: XCTestCase {
+    private let payload = PushToStartPayload(favorites: ["Colorado Avalanche"], eventIDs: ["1"])
+
+    func testIdenticalRegistrationIsSkippedWithinTheRepeatInterval() {
+        let key = PushToStartRegistrationPlanner.key(token: "abc", payload: payload, collegeFootball: false)
+        let sent = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertFalse(PushToStartRegistrationPlanner.shouldSend(key: key, last: (key, sent), now: sent.addingTimeInterval(1)))
+        XCTAssertFalse(PushToStartRegistrationPlanner.shouldSend(key: key, last: (key, sent), now: sent.addingTimeInterval(3600)))
+    }
+
+    func testIdenticalRegistrationGoesAgainAfterTheRepeatInterval() {
+        let key = PushToStartRegistrationPlanner.key(token: "abc", payload: payload, collegeFootball: false)
+        let sent = Date(timeIntervalSince1970: 1_000_000)
+        let later = sent.addingTimeInterval(PushToStartRegistrationPlanner.repeatInterval)
+        XCTAssertTrue(PushToStartRegistrationPlanner.shouldSend(key: key, last: (key, sent), now: later))
+    }
+
+    func testFirstRegistrationAlwaysGoes() {
+        let key = PushToStartRegistrationPlanner.key(token: "abc", payload: payload, collegeFootball: false)
+        XCTAssertTrue(PushToStartRegistrationPlanner.shouldSend(key: key, last: nil, now: Date()))
+    }
+
+    func testAnyChangeSendsAtOnce() {
+        let sent = Date()
+        let base = PushToStartRegistrationPlanner.key(token: "abc", payload: payload, collegeFootball: false)
+        let changes = [
+            PushToStartRegistrationPlanner.key(token: "def", payload: payload, collegeFootball: false),
+            PushToStartRegistrationPlanner.key(token: "abc", payload: PushToStartPayload(favorites: ["Colorado Avalanche", "Denver Nuggets"], eventIDs: ["1"]), collegeFootball: false),
+            PushToStartRegistrationPlanner.key(token: "abc", payload: PushToStartPayload(favorites: ["Colorado Avalanche"], eventIDs: []), collegeFootball: false),
+            PushToStartRegistrationPlanner.key(token: "abc", payload: payload, collegeFootball: true),
+            PushToStartRegistrationPlanner.key(token: "abc", payload: payload, collegeFootball: false, server: "http://localhost/v2025"),
+        ]
+        for key in changes {
+            XCTAssertNotEqual(key, base)
+            XCTAssertTrue(PushToStartRegistrationPlanner.shouldSend(key: key, last: (base, sent), now: sent.addingTimeInterval(1)))
+        }
+    }
+}

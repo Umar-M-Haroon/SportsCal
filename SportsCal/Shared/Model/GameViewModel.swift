@@ -458,6 +458,11 @@ public class GameViewModel: NSObject {
     var hasNetworkPath: Bool = true
     
     var currentPushToStartToken: String?
+    /// The single `pushToStartTokenUpdates` listener and favorites/college observers
+    /// (see `registerPushToStartIfNeeded`), and the last registration sent.
+    @ObservationIgnored private var pushToStartTokenTask: Task<Void, Never>?
+    @ObservationIgnored private var pushToStartObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var lastPushToStartRegistration: (key: String, at: Date)?
     var liveEvents: [Game] = []
 
     /// All live events regardless of sport preferences (used by calendar)
@@ -4537,6 +4542,13 @@ extension GameViewModel {
     
     /// Registers for push-to-start Live Activity tokens and sends them to the server
     /// along with the user's favorite teams and auto-followed event IDs.
+    ///
+    /// Runs after every schedule fetch, so it must be idempotent: the token listener
+    /// and the favorites/college observers start once per view model. Each call used
+    /// to start another endless `pushToStartTokenUpdates` loop (every loop re-sends the
+    /// current token at once) and add two more observers, so after N fetches every
+    /// token callback or favorites change sent N registrations: one install sent
+    /// ~1,500 in a day, all rejected by the server's write limit.
     func registerPushToStartIfNeeded() {
         guard currentPushToStartPayload() != nil else { return }
 
@@ -4546,50 +4558,35 @@ extension GameViewModel {
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
-        Task { @MainActor in
-            for await token in Activity<LiveSportActivityAttributes>.pushToStartTokenUpdates {
-                let tokenString = token.map { String(format: "%02x", $0) }.joined()
-                self.currentPushToStartToken = tokenString
-                if appStorage.debugMode {
-                    AutoFollowLogger.shared.log("Got push-to-start token: \(tokenString.prefix(12))...", level: .success)
-                }
-                let payload = self.currentPushToStartPayload()
-                let favoritesList = payload?.favorites ?? []
-                let eventIDs = payload?.eventIDs ?? []
-                do {
-                    try await NetworkHandler.registerPushToStart(token: tokenString, favorites: favoritesList, eventIDs: eventIDs)
-                    if appStorage.debugMode {
-                        AutoFollowLogger.shared.log("Server registered push-to-start OK", level: .success)
+        if pushToStartTokenTask == nil {
+            pushToStartTokenTask = Task { @MainActor [weak self] in
+                for await token in Activity<LiveSportActivityAttributes>.pushToStartTokenUpdates {
+                    guard let self else { return }
+                    let tokenString = token.map { String(format: "%02x", $0) }.joined()
+                    self.currentPushToStartToken = tokenString
+                    if self.appStorage.debugMode {
+                        AutoFollowLogger.shared.log("Got push-to-start token: \(tokenString.prefix(12))...", level: .success)
                     }
-                    AppLogger.liveActivity.info("Registered push-to-start token with \(favoritesList.count) favorites, \(eventIDs.count) auto-follow events")
-                    PushRegistrationDiagnostics.shared.recordSuccess(
-                        env: NetworkHandler.resolvedEnvironment,
-                        tokenPrefix: String(tokenString.prefix(12)),
-                        liveActivities: Activity<LiveSportActivityAttributes>.activities.count
-                    )
-                } catch {
-                    if appStorage.debugMode {
-                        AutoFollowLogger.shared.log("Server registration failed: \(error.localizedDescription)", level: .error)
-                    }
-                    AppLogger.liveActivity.error("Failed to register push-to-start: \(error.localizedDescription)")
-                    PushRegistrationDiagnostics.shared.recordFailure(
-                        env: NetworkHandler.resolvedEnvironment,
-                        tokenPrefix: String(tokenString.prefix(12)),
-                        error: error.localizedDescription
-                    )
+                    await self.postPushToStartRegistration(token: tokenString, reason: "token")
                 }
             }
+        } else if let token = currentPushToStartToken {
+            // Already listening: just make sure the server has the current state.
+            // Skipped as a duplicate unless something changed or it's been a while.
+            Task { @MainActor in await self.postPushToStartRegistration(token: token, reason: "fetch") }
         }
 
+        guard pushToStartObservers.isEmpty else { return }
         // Re-register when favorites change, or college football is switched on or off
         // (the registration says whether this install wants college Live Activities).
         for name in [Notification.Name.favoritesDidChange, .collegeFootballSwitchDidChange] {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            let observer = NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 guard let self else { return }
                 Task { @MainActor in
                     self.sendPushToStartRegistration()
                 }
             }
+            pushToStartObservers.append(observer)
         }
     }
 
@@ -4603,38 +4600,64 @@ extension GameViewModel {
         )
     }
 
+    /// The one place a push-to-start registration is sent. Drops a request identical to
+    /// the last one sent (same token, favorites, events and college flag) for
+    /// `PushToStartRegistrationPlanner.repeatInterval`, so bursts collapse to one.
+    @MainActor
+    private func postPushToStartRegistration(token: String, reason: String) async {
+        let payload = currentPushToStartPayload()
+        let favoritesList = payload?.favorites ?? []
+        let eventIDs = payload?.eventIDs ?? []
+        let key = PushToStartRegistrationPlanner.key(
+            token: token, payload: payload, collegeFootball: NetworkHandler.wantsCollegeFootball,
+            server: NetworkHandler.baseURL()
+        )
+        let now = Date()
+        guard PushToStartRegistrationPlanner.shouldSend(key: key, last: lastPushToStartRegistration, now: now) else {
+            if appStorage.debugMode {
+                AutoFollowLogger.shared.log("Push-to-start unchanged, not re-sent (\(reason))")
+            }
+            return
+        }
+        // Claimed before the await so a second caller in the same burst sees it.
+        lastPushToStartRegistration = (key, now)
+        do {
+            try await NetworkHandler.registerPushToStart(token: token, favorites: favoritesList, eventIDs: eventIDs)
+            if appStorage.debugMode {
+                AutoFollowLogger.shared.log("Server registered push-to-start OK (\(reason))", level: .success)
+            }
+            AppLogger.liveActivity.info("Registered push-to-start token with \(favoritesList.count) favorites, \(eventIDs.count) auto-follow events")
+            PushRegistrationDiagnostics.shared.recordSuccess(
+                env: NetworkHandler.resolvedEnvironment,
+                tokenPrefix: String(token.prefix(12)),
+                liveActivities: Activity<LiveSportActivityAttributes>.activities.count
+            )
+        } catch {
+            // Let the next trigger retry instead of waiting out the repeat interval.
+            if lastPushToStartRegistration?.key == key { lastPushToStartRegistration = nil }
+            if appStorage.debugMode {
+                AutoFollowLogger.shared.log("Server registration failed: \(error.localizedDescription)", level: .error)
+            }
+            AppLogger.liveActivity.error("Failed to register push-to-start: \(error.localizedDescription)")
+            PushRegistrationDiagnostics.shared.recordFailure(
+                env: NetworkHandler.resolvedEnvironment,
+                tokenPrefix: String(token.prefix(12)),
+                error: error.localizedDescription
+            )
+        }
+    }
+
     /// Sends the current push-to-start token, favorites, and auto-follow event IDs to the server.
     private func sendPushToStartRegistration() {
         guard currentPushToStartPayload() != nil else { return }
-
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
-        // Use cached token for immediate re-registration (don't wait for token update)
         if let cachedToken = currentPushToStartToken {
-            Task { @MainActor in
-                let payload = self.currentPushToStartPayload()
-                let favoritesList = payload?.favorites ?? []
-                let eventIDs = payload?.eventIDs ?? []
-                try? await NetworkHandler.registerPushToStart(token: cachedToken, favorites: favoritesList, eventIDs: eventIDs)
-                if appStorage.debugMode {
-                    AutoFollowLogger.shared.log("Re-registered push-to-start with \(favoritesList.count) favorites, \(eventIDs.count) events", level: .success)
-                }
-                AppLogger.liveActivity.info("Re-registered push-to-start with \(favoritesList.count) favorites, \(eventIDs.count) auto-follow events")
-            }
+            Task { @MainActor in await self.postPushToStartRegistration(token: cachedToken, reason: "changed") }
         } else {
-            // Fallback: wait for next token update
-            Task { @MainActor in
-                for await token in Activity<LiveSportActivityAttributes>.pushToStartTokenUpdates {
-                    let tokenString = token.map { String(format: "%02x", $0) }.joined()
-                    self.currentPushToStartToken = tokenString
-                    let payload = self.currentPushToStartPayload()
-                    let favoritesList = payload?.favorites ?? []
-                    let eventIDs = payload?.eventIDs ?? []
-                    try? await NetworkHandler.registerPushToStart(token: tokenString, favorites: favoritesList, eventIDs: eventIDs)
-                    AppLogger.liveActivity.info("Re-registered push-to-start with \(favoritesList.count) favorites, \(eventIDs.count) auto-follow events")
-                    break
-                }
-            }
+            // No token yet: the listener sends one as soon as it arrives, with the
+            // state as it is then. Make sure the listener is running.
+            registerPushToStartIfNeeded()
         }
     }
 
