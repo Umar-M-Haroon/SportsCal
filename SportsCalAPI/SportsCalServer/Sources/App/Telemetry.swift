@@ -93,6 +93,9 @@ struct RedisTelemetry: Telemetry {
 ///                                                         (and per `feature_opened` feature: `client.feature_opened.<feature>`)
 ///   telemetry:cohort:{channel}:{installDay}               HLL of install IDs first installed that day
 ///   telemetry:ret:{channel}:{installDay}:d{N}             HLL of those installs active exactly N days later
+///   telemetry:cohort:{channel}:{seg}:{installDay}         the cohort HLL, split by `seg` (team / league)
+///   telemetry:ret:{channel}:{seg}:{installDay}:d{N}       the day-N HLL, split by `seg` at ping time
+///   telemetry:segdau:{channel}:{seg}:{day}                HLL of install IDs sending app_active with that `seg`
 ///
 /// `channel` is a reserved field: when present `RedisTelemetry` keys by it.
 /// Only the client ingestion route sets it, always to a normalized value from
@@ -102,10 +105,11 @@ enum TelemetryKeys {
     static let uniquePrefix = "telemetry:uniq:"
     static let cohortPrefix = "telemetry:cohort:"
     static let retentionPrefix = "telemetry:ret:"
+    static let segmentDAUPrefix = "telemetry:segdau:"
 
     /// Every HyperLogLog key family. Their values are binary, so the admin
     /// counter scan skips them and reads them through PFCOUNT instead.
-    static let hllPrefixes = [dauPrefix, uniquePrefix, cohortPrefix, retentionPrefix]
+    static let hllPrefixes = [dauPrefix, uniquePrefix, cohortPrefix, retentionPrefix, segmentDAUPrefix]
 
     static func isHLL(_ key: String) -> Bool {
         hllPrefixes.contains { key.hasPrefix($0) }
@@ -138,6 +142,19 @@ enum TelemetryKeys {
 
     static func retention(channel: String, installDay: Int, age: Int) -> String {
         "\(retentionPrefix)\(channel):\(installDay):d\(age)"
+    }
+
+    /// `segment` is one of `TeamSegment.allowed`; channel names never collide with them.
+    static func cohort(channel: String, segment: String, installDay: Int) -> String {
+        "\(cohortPrefix)\(channel):\(segment):\(installDay)"
+    }
+
+    static func retention(channel: String, segment: String, installDay: Int, age: Int) -> String {
+        "\(retentionPrefix)\(channel):\(segment):\(installDay):d\(age)"
+    }
+
+    static func segmentDAU(channel: String, segment: String, day: Int) -> String {
+        "\(segmentDAUPrefix)\(channel):\(segment):\(day)"
     }
 }
 
@@ -178,6 +195,28 @@ enum RetentionCohorts {
     }
 }
 
+/// Whether an install follows a team, as `app_active` reports it in `seg`:
+/// `team` when it follows at least one team at ping time, `league` when it has
+/// finished onboarding and follows none. Builds before 3.9, the watch, and
+/// installs still in onboarding send nothing. Two values, no identifiers: it
+/// splits the retention and DAU HLLs so "do installs that skip the team pick
+/// churn?" can be read without a per-install record.
+///
+/// It's the state at ping time, so an install that follows a team on day 3 is in
+/// the `league` cohort (from its day-0 ping) and the `team` one (from day 3 on).
+/// The admin reports that overlap instead of hiding it.
+enum TeamSegment {
+    static let team = "team"
+    static let league = "league"
+    /// Display order; anything else is dropped (no `other` bucket, no new keys).
+    static let allowed = [team, league]
+
+    static func segment(from fields: [String: String]) -> String? {
+        guard let raw = fields["seg"], allowed.contains(raw) else { return nil }
+        return raw
+    }
+}
+
 /// Client-only extras on top of the plain per-channel counter `RedisTelemetry`
 /// already wrote: bounded dimension breakouts and HyperLogLog unique-install
 /// sets (DAU + per-user funnel). Fail-open like `RedisTelemetry` — every write
@@ -214,6 +253,10 @@ struct ClientTelemetryCounters: Sendable {
         if event == "app_active" {
             let key = TelemetryKeys.dau(channel: channel, platform: platform, day: day)
             try? await kv.hllAdd(key, element: installID, ttl: Self.uniqueRetention)
+            if let segment = TeamSegment.segment(from: fields) {
+                let segmentKey = TelemetryKeys.segmentDAU(channel: channel, segment: segment, day: day)
+                try? await kv.hllAdd(segmentKey, element: installID, ttl: Self.uniqueRetention)
+            }
             await recordRetention(channel: channel, installID: installID, fields: fields, today: day)
         } else if ClientTelemetryEvent.uniqueEvents.contains(event) {
             let key = TelemetryKeys.unique(name, channel: channel, day: day)
@@ -233,12 +276,21 @@ extension ClientTelemetryCounters {
     func recordRetention(channel: String, installID: String, fields: [String: String], today: Int) async {
         guard let installDay = RetentionCohorts.installDay(from: fields, today: today) else { return }
         let ttl = RetentionCohorts.retention
+        let segment = TeamSegment.segment(from: fields)
         let cohortKey = TelemetryKeys.cohort(channel: channel, installDay: installDay)
         try? await kv.hllAdd(cohortKey, element: installID, ttl: ttl)
+        if let segment {
+            let segmentCohortKey = TelemetryKeys.cohort(channel: channel, segment: segment, installDay: installDay)
+            try? await kv.hllAdd(segmentCohortKey, element: installID, ttl: ttl)
+        }
         let age = today - installDay
         guard RetentionCohorts.ages.contains(age) else { return }
         let retentionKey = TelemetryKeys.retention(channel: channel, installDay: installDay, age: age)
         try? await kv.hllAdd(retentionKey, element: installID, ttl: ttl)
+        if let segment {
+            let segmentKey = TelemetryKeys.retention(channel: channel, segment: segment, installDay: installDay, age: age)
+            try? await kv.hllAdd(segmentKey, element: installID, ttl: ttl)
+        }
     }
 }
 

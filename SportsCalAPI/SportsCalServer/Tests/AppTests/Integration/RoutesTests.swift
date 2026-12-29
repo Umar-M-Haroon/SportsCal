@@ -670,6 +670,66 @@ final class RoutesTests: XCTestCase {
         }
     }
 
+    func testAdminTelemetrySplitsRetentionAndActivityByTeamSegment() async throws {
+        let adminKey = "admin-test-key"
+        let adminHash = SHA256.hash(data: Data(adminKey.utf8)).map { String(format: "%02x", $0) }.joined()
+        setenv("ADMIN_API_KEY_HASH", adminHash, 1)
+        defer { unsetenv("ADMIN_API_KEY_HASH") }
+
+        let today = telemetryDay
+        let lastWeek = RetentionCohorts.weekStart(today) - 7
+        // Last week's Monday: T picked a team, L didn't, S switched to a team later
+        // (in both cohorts), N never sent a segment. T and S came back on day 1.
+        let cohorts: [(String, String?)] = [("T", "team"), ("L", "league"), ("S", "league"), ("S", "team"), ("N", nil)]
+        for (id, segment) in cohorts {
+            try await kv.hllAdd(TelemetryKeys.cohort(channel: "appstore", installDay: lastWeek), element: id, ttl: 3600)
+            if let segment {
+                try await kv.hllAdd(TelemetryKeys.cohort(channel: "appstore", segment: segment, installDay: lastWeek),
+                                    element: id, ttl: 3600)
+            }
+        }
+        for id in ["T", "S"] {
+            try await kv.hllAdd(TelemetryKeys.retention(channel: "appstore", segment: "team", installDay: lastWeek, age: 1),
+                                element: id, ttl: 3600)
+        }
+        // Depth: T active the last three complete days, L only yesterday.
+        for offset in 1...3 {
+            try await kv.hllAdd(TelemetryKeys.segmentDAU(channel: "appstore", segment: "team", day: today - offset),
+                                element: "T", ttl: 3600)
+        }
+        try await kv.hllAdd(TelemetryKeys.segmentDAU(channel: "appstore", segment: "league", day: today - 1),
+                            element: "L", ttl: 3600)
+        try await kv.hllAdd(TelemetryKeys.segmentDAU(channel: "appstore", segment: "league", day: today),
+                            element: "L", ttl: 3600)
+
+        try app.test(.GET, "api/admin/telemetry?days=14&weeks=3", headers: ["X-Admin-API-Key": adminKey]) { res in
+            XCTAssertEqual(res.status, .ok)
+            let body = try res.content.decode(AdminController.TelemetryResponse.self)
+            XCTAssertEqual(body.segments, ["team", "league"])
+            XCTAssertNil(body.segmentRetention["unknown"], "pre-3.9 builds never send seg")
+            let rows = try XCTUnwrap(body.segmentRetention["appstore"])
+            XCTAssertEqual(rows.count, 3)
+            let week = rows[1]
+            XCTAssertEqual(week.weekStart, lastWeek)
+            XCTAssertEqual(week.segments["team"]?.installs, 2)
+            XCTAssertEqual(week.segments["league"]?.installs, 2)
+            XCTAssertEqual(week.segments["team"]?.retained["d1"], 2)
+            XCTAssertEqual(week.segments["league"]?.retained["d1"], 0)
+            XCTAssertEqual(week.segmented, 3)
+            XCTAssertEqual(week.both, 1, "the switcher is reported, not hidden")
+            XCTAssertEqual(body.retention["appstore"]?[1].installs, 4, "the unsplit table is unchanged")
+            XCTAssertEqual(body.segmentRetention["all"]?[1].segmented, 3)
+
+            let team = try XCTUnwrap(body.segmentActivity["appstore"]?["team"])
+            XCTAssertEqual(team.week.installs, 1)
+            XCTAssertEqual(team.week.activeDays, 3)
+            let league = try XCTUnwrap(body.segmentActivity["appstore"]?["league"])
+            XCTAssertEqual(league.week.activeDays, 1, "today is partial and left out")
+            XCTAssertEqual(league.daily[String(today)], 1, "but the daily series shows it")
+            XCTAssertEqual(league.month.installs, 1)
+        }
+    }
+
     func testTelemetryUnknownEventIsDroppedButStillOK() async throws {
         try app.test(.POST, "v2025/telemetry", headers: authed, beforeRequest: { req in
             try req.content.encode(ClientTelemetryEvent(event: "not_on_the_allow_list", fields: nil))
