@@ -84,14 +84,38 @@ class UserDefaultStorage {
     private static let autoFollowKey = "autoFollowEventIDs"
     private static let suiteName = "group.Komodo.SportsCal"
 
+    /// Backed by the app group, so it isn't a stored property `@Observable` tracks on its
+    /// own: the getter and setter register access/mutation by hand, so an Auto-Follow
+    /// button flips the moment it's tapped instead of after the view is rebuilt.
+    /// Writes from outside this object (Siri/widget intents write the key directly) are
+    /// picked up by `autoFollowObservation`.
     var autoFollowEventIDs: Set<String> {
         get {
+            access(keyPath: \.autoFollowEventIDs)
             let array = UserDefaults(suiteName: Self.suiteName)?.stringArray(forKey: Self.autoFollowKey) ?? []
             return Set(array)
         }
         set {
-            UserDefaults(suiteName: Self.suiteName)?.set(Array(newValue), forKey: Self.autoFollowKey)
+            withMutation(keyPath: \.autoFollowEventIDs) {
+                UserDefaults(suiteName: Self.suiteName)?.set(Array(newValue), forKey: Self.autoFollowKey)
+            }
         }
+    }
+
+    /// Key-value observation of the app-group key, so a follow added by an intent (in
+    /// this process or the widget's) re-renders any open Auto-Follow button.
+    @ObservationIgnored private var autoFollowObservation: NSKeyValueObservation?
+    /// Held so the observed defaults object outlives `autoFollowObservation`.
+    @ObservationIgnored private let observedSuite = UserDefaults(suiteName: suiteName)
+
+    private func observeExternalAutoFollowChanges() {
+        autoFollowObservation = observedSuite?
+            .observe(\.autoFollowEventIDs, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.withMutation(keyPath: \.autoFollowEventIDs) {}
+                }
+            }
     }
 
     func addAutoFollow(_ eventID: String) {
@@ -365,6 +389,7 @@ class UserDefaultStorage {
             defaults?.set(true, forKey: "focusFilterStuckFlagCleanupDone")
         }
         recomputeEnabledSports()
+        observeExternalAutoFollowChanges()
     }
 
     /// College basketball got its own switch; an existing install keeps seeing it exactly
@@ -776,4 +801,9 @@ struct BasketballPreference: Equatable, Sendable {
         default: showNBA
         }
     }
+}
+
+private extension UserDefaults {
+    /// KVO handle for the auto-follow key: the property name must match the stored key.
+    @objc dynamic var autoFollowEventIDs: [String]? { stringArray(forKey: "autoFollowEventIDs") }
 }
