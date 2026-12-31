@@ -127,6 +127,9 @@ struct DayPage: View {
     @State private var searchString: String = ""
     @State private var searchTokens: [SearchToken] = []
     @State private var showHiddenGames: Bool = false
+    /// Search matches the filters hide, shown inline for this search only (the
+    /// filters themselves don't change). Reset when the search ends or the day changes.
+    @State private var revealHiddenSearchMatches: Bool = false
     @State private var boardNavigationTarget: GameWithTeams?
     @State private var worldCupHubPresented = false
     @State private var worldCupBracketPresented = false
@@ -405,6 +408,121 @@ struct DayPage: View {
         )
     }
 
+    /// Search matches the user's filters keep out of `shown`: favorites-only, sports
+    /// switched off, the sport chip, hidden competitions, the Mac sidebar scope.
+    private func hiddenSearchMatches(shown: [GameWithTeams]) -> HiddenSearchMatches {
+        guard isSearchActive else { return .none }
+        return SearchToken.hiddenMatches(
+            candidates: viewModel.allGamesWithTeams(for: selectedDate),
+            shown: shown,
+            tokens: searchTokens,
+            searchText: searchString,
+            favorites: favorites,
+            liveGameIDs: liveGameIDs,
+            reason: hiddenMatchClassifier()
+        )
+    }
+
+    /// Names the filter that hides a game. The preference reads happen once here,
+    /// not per game (`favoritesOnlyCompetitions` decodes JSON on every read).
+    private func hiddenMatchClassifier() -> (Game) -> HiddenMatchReason {
+        let scope = dayScope
+        let chip = sportFilter
+        let enabled = Set(storage.enabledSports)
+        let favoritesOnlySports = Set(SportType.allCases.filter { storage.favoritesOnly(for: $0) })
+        let favoritesOnlyLeagues = Set(storage.favoritesOnlyCompetitions)
+        let favorites = favorites
+        let liveIDs = scope == .liveNow ? liveGameIDs : []
+        func passesScope(_ game: Game) -> Bool {
+            switch scope {
+            case .all:          return true
+            case .sport(let s): return game.sportType == s
+            case .liveNow:      return liveIDs.contains(game.id)
+            case .favorites:    return favorites.matches(game)
+            case .team(let id): return game.idHomeTeam == id || game.idAwayTeam == id
+            }
+        }
+        return { game in
+            if !passesScope(game) {
+                switch scope {
+                case .favorites: return .favoritesOnly
+                case .sport:     return .otherSports
+                default:         return .outsideView
+                }
+            }
+            guard let sport = game.sportType else { return .filters }
+            if !chip.matches(game) || !enabled.contains(sport) { return .otherSports }
+            if !favorites.matches(game) {
+                if favoritesOnlySports.contains(sport) { return .favoritesOnly }
+                if let league = game.knownLeague, favoritesOnlyLeagues.contains(league.leagueName) {
+                    return .favoritesOnly
+                }
+            }
+            return .filters
+        }
+    }
+
+    /// "3 more matches outside your favorites" — beside results that did show.
+    private func hiddenMatchesHint(_ hidden: HiddenSearchMatches) -> String {
+        let count = hidden.count
+        switch hidden.reason {
+        case .favoritesOnly: return String(localized: "\(count) more matches outside your favorites")
+        case .otherSports:   return String(localized: "\(count) more matches in other sports")
+        case .outsideView:   return String(localized: "\(count) more matches outside this view")
+        case .filters:       return String(localized: "\(count) more matches hidden by your filters")
+        }
+    }
+
+    /// The empty state's line when every match is hidden.
+    private func hiddenMatchesFound(_ hidden: HiddenSearchMatches) -> String {
+        let count = hidden.count
+        switch hidden.reason {
+        case .favoritesOnly: return String(localized: "We found \(count) games outside your favorites.")
+        case .otherSports:   return String(localized: "We found \(count) games in other sports.")
+        case .outsideView:   return String(localized: "We found \(count) games outside this view.")
+        case .filters:       return String(localized: "We found \(count) games hidden by your filters.")
+        }
+    }
+
+    private func toggleHiddenSearchMatches() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            revealHiddenSearchMatches.toggle()
+        }
+    }
+
+    /// A compact row: what's hidden, and Show / Hide.
+    private func hiddenMatchesHintRow(_ hidden: HiddenSearchMatches) -> some View {
+        Button(action: toggleHiddenSearchMatches) {
+            HStack(spacing: 8) {
+                Image(systemName: revealHiddenSearchMatches ? "eye" : "eye.slash")
+                    .foregroundStyle(.secondary)
+                Text(hiddenMatchesHint(hidden))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Text(revealHiddenSearchMatches ? String(localized: "Hide") : String(localized: "Show"))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.appAccent)
+            }
+            .font(.subheadline)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Search found nothing in the user's games, but the filters hide some matches.
+    private func hiddenMatchesEmptyState(_ hidden: HiddenSearchMatches) -> some View {
+        ContentUnavailableView {
+            Label(String(localized: "No matching games"), systemImage: "magnifyingglass")
+        } description: {
+            Text(hiddenMatchesFound(hidden))
+        } actions: {
+            Button(String(localized: "Show matches"), action: toggleHiddenSearchMatches)
+                .buttonStyle(.borderedProminent)
+                .tint(.appAccent)
+        }
+    }
+
     /// List or board. On iOS a regular/regular window gets sport columns across
     /// its whole width once two fit: the unfolded iPhone Duo in either
     /// orientation, and every iPad.
@@ -431,11 +549,18 @@ struct DayPage: View {
     }
 
     private var boardColumns: [BoardColumn] {
+        boardColumns(revealing: [])
+    }
+
+    /// - Parameter revealed: search matches the filters hide, shown for this search
+    ///   anyway. Their sports get columns even when switched off or chip-filtered.
+    private func boardColumns(revealing revealed: [GameWithTeams]) -> [BoardColumn] {
         // A search hides the World Cup hero, so its matches come back to the columns.
         let claimedWorldCupIDs = isSearchActive ? [] : heroClaimedWorldCupIDs
         var games = dayGames.filter { !claimedWorldCupIDs.contains($0.id) }
         var live = isSearchActive ? unclaimedLiveEvents : filteredLiveEvents
         let liveIDs = liveGameIDs
+        let revealedSports = Set(revealed.compactMap(\.game.sportType))
 
         // macOS board search (⌘F): narrow both sections with the same matcher
         // the list layout uses.
@@ -448,6 +573,12 @@ struct DayPage: View {
                 games: live, tokens: searchTokens, searchText: searchString,
                 favorites: favorites, liveGameIDs: liveIDs
             )
+            // A chip-filtered sport's matches are in `games` already; its column was
+            // just cut. Don't list them twice when the reveal brings it back.
+            if !revealed.isEmpty {
+                let present = Set(games.map(\.id))
+                games += revealed.filter { !present.contains($0.id) }
+            }
         }
 
         var grouped: [SportType: [GameWithTeams]] = [:]
@@ -459,9 +590,13 @@ struct DayPage: View {
             grouped[sport, default: []].append(gwt)
         }
 
-        return storage.enabledSports.compactMap { sport -> BoardColumn? in
+        let enabledSports = storage.enabledSports
+        let sports = enabledSports + storage.orderedSports.filter {
+            revealedSports.contains($0) && !enabledSports.contains($0)
+        }
+        return sports.compactMap { sport -> BoardColumn? in
             // The toolbar's sport filter narrows the board too, not just the list.
-            if case .sport(let filtered) = sportFilter, filtered != sport { return nil }
+            if case .sport(let filtered) = sportFilter, filtered != sport, !revealedSports.contains(sport) { return nil }
             let sportGames = grouped[sport] ?? []
             let liveForSport = live.filter { $0.game.sportType == sport }
             let liveForSportIndex = LiveFixtureIndex(live: liveForSport.map(\.game), schedule: sportGames.map(\.game))
@@ -497,6 +632,13 @@ struct DayPage: View {
 
             return BoardColumn(sport: sport, liveGames: liveForSport, otherGames: other, nextGameDate: nextDate, upcomingGames: upcoming)
         }
+    }
+
+    /// Whether any schedule has loaded at all, filters aside. Search reaches past the
+    /// filters, so it has something to say even when they leave nothing.
+    private var hasAnySchedule: Bool {
+        !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty
+            || !(viewModel.totalGames?.isEmpty ?? true)
     }
 
     private var isEmpty: Bool {
@@ -605,6 +747,7 @@ struct DayPage: View {
         }
         .onChange(of: isSearchActive) { _, active in
             if active { Task { await InjuryStore.shared.refreshIfStale() } }
+            else { revealHiddenSearchMatches = false }
         }
         .onChange(of: favorites.teams) { _, _ in
             withAnimation {
@@ -613,6 +756,7 @@ struct DayPage: View {
         }
         .onChange(of: selectedDate) { _, newValue in
             showHiddenGames = false
+            revealHiddenSearchMatches = false
             boardSelectedGameID = nil
             viewModel.ensureGamesLoaded(for: newValue)
         }
@@ -778,7 +922,11 @@ struct DayPage: View {
         if let live = filteredLiveEvents.first(where: { $0.id == id }) { return live }
         if let game = dayGames.first(where: { $0.id == id }) { return game }
         // A game picked from an empty sport's peek lives on a later day.
-        return boardColumns.lazy.flatMap(\.upcomingGames).first { $0.id == id }
+        if let upcoming = boardColumns.lazy.flatMap(\.upcomingGames).first(where: { $0.id == id }) {
+            return upcoming
+        }
+        // A search match revealed past the filters (memoized day, cheap to scan).
+        return viewModel.allGamesWithTeams(for: selectedDate).first { $0.id == id }
     }
 
     private func moveBoardSelection(by delta: Int) {
@@ -820,6 +968,16 @@ struct DayPage: View {
     // MARK: - Board Layout (iPad/Mac)
 
     private var boardBody: some View {
+        // Built once per update: the hint compares against the plain columns, and a
+        // reveal adds the hidden matches into them.
+        let baseColumns = boardColumns
+        let hidden = isSearchActive
+            ? hiddenSearchMatches(shown: baseColumns.flatMap { $0.liveGames + $0.otherGames })
+            : .none
+        let columns = revealHiddenSearchMatches && !hidden.isEmpty
+            ? boardColumns(revealing: hidden.games)
+            : baseColumns
+        let searchFoundNothing = isSearchActive && columns.allSatisfy(\.isEmpty)
         let board = VStack(spacing: 0) {
             DayChipStrip(
                 selectedDate: $selectedDate,
@@ -844,7 +1002,31 @@ struct DayPage: View {
                 .padding(.bottom, 8)
             }
 
-            if isEmpty && (!viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty) {
+            // Matches the filters hide, above columns that do have results (or the
+            // revealed ones). With no results at all, the empty state says it instead.
+            if isSearchActive, !hidden.isEmpty, !searchFoundNothing {
+                hiddenMatchesHintRow(hidden)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Color.secondaryGroupedBackground, in: Capsule())
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+            }
+
+            if searchFoundNothing && hasAnySchedule {
+                // Search narrows the columns themselves (see `boardColumns`); this
+                // is only the nothing-matched state. It comes before the empty-day
+                // state: a day the filters empty can still hold matches.
+                Spacer()
+                if hidden.isEmpty {
+                    ContentUnavailableView.search(text: searchString)
+                } else {
+                    hiddenMatchesEmptyState(hidden)
+                }
+                Spacer()
+            } else if !isSearchActive && isEmpty && (!viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty) {
                 Spacer()
                 VStack(spacing: 12) {
                     Image(systemName: "calendar.badge.clock")
@@ -865,15 +1047,10 @@ struct DayPage: View {
                 }
                 .frame(maxWidth: .infinity)
                 Spacer()
-            } else if isSearchActive && boardColumns.allSatisfy(\.isEmpty) {
-                // Search narrows the columns themselves (see `boardColumns`); this
-                // is only the nothing-matched state.
-                Spacer()
-                ContentUnavailableView.search(text: searchString)
-                Spacer()
-            } else if !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty {
+            } else if !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty
+                        || (isSearchActive && !searchFoundNothing) {
                 GameBoardLayout(
-                    columns: boardColumns,
+                    columns: columns,
                     favorites: favorites,
                     onJumpToDate: { date in
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -1064,12 +1241,12 @@ struct DayPage: View {
             }
             #endif
 
-            if !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty {
-                if isSearchActive {
-                    searchResultsContent
-                } else {
-                    dayContent
-                }
+            if isSearchActive && hasAnySchedule {
+                // Search reaches past the filters (its hidden-matches hint), so it
+                // runs even on a day they leave empty.
+                searchResultsContent
+            } else if !viewModel.sortedGamesWithTeams.isEmpty || !viewModel.liveEventsWithTeams.isEmpty {
+                dayContent
             } else {
                 loadingOrEmptyContent
             }
@@ -1374,9 +1551,18 @@ struct DayPage: View {
                 }
             }
         }
-        if searchFilteredGames.isEmpty, !injuries.isEmpty {
+        let results = searchFilteredGames
+        let hidden = hiddenSearchMatches(shown: results)
+        let revealed = revealHiddenSearchMatches && !hidden.isEmpty
+        if results.isEmpty, !hidden.isEmpty, !revealed {
+            // Nothing in the user's games, but the filters hide some matches.
+            Section {
+                hiddenMatchesEmptyState(hidden)
+            }
+            .listRowBackground(Color.clear)
+        } else if results.isEmpty, !injuries.isEmpty || revealed {
             EmptyView()
-        } else if searchFilteredGames.isEmpty {
+        } else if results.isEmpty {
             Section {
                 VStack(spacing: 12) {
                     Image(systemName: "magnifyingglass")
@@ -1390,8 +1576,25 @@ struct DayPage: View {
             }
             .listRowBackground(Color.clear)
         } else {
-            ForEach(searchFilteredGames) { gameWithTeams in
+            ForEach(results) { gameWithTeams in
                 gameRow(for: gameWithTeams, isLive: liveGameIDs.contains(gameWithTeams.id))
+            }
+        }
+
+        if !hidden.isEmpty, !results.isEmpty || revealed {
+            Section {
+                hiddenMatchesHintRow(hidden)
+            }
+        }
+        if revealed {
+            Section {
+                ForEach(hidden.games) { gameWithTeams in
+                    gameRow(for: gameWithTeams, isLive: liveGameIDs.contains(gameWithTeams.id))
+                }
+            } header: {
+                Label(String(localized: "Hidden by your filters"), systemImage: "eye.slash")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
         }
     }

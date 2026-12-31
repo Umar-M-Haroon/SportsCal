@@ -659,3 +659,72 @@ final class ScheduleFilterTests: XCTestCase {
                      "no bowl games scheduled, no banner")
     }
 }
+
+/// `SearchToken.hiddenMatches`: the search matches the filters keep out of the results,
+/// behind the "3 more matches outside your favorites" hint.
+@MainActor
+final class HiddenSearchMatchesTests: XCTestCase {
+
+    private let kickoff = ISO8601DateFormatter().string(from: Date().addingTimeInterval(3600))
+
+    private func game(_ id: String, home: String, away: String, league: Leagues = .nhl) -> GameWithTeams {
+        GameWithTeams(
+            game: Game(idEvent: id, idLeague: "\(league.rawValue)",
+                       strHomeTeam: home, strAwayTeam: away,
+                       strTimestamp: kickoff, isoDate: nil),
+            homeTeam: nil, awayTeam: nil
+        )
+    }
+
+    private func hidden(candidates: [GameWithTeams], shown: [GameWithTeams], text: String,
+                        tokens: [SearchToken] = [],
+                        reason: (Game) -> HiddenMatchReason = { _ in .favoritesOnly }) -> HiddenSearchMatches {
+        SearchToken.hiddenMatches(candidates: candidates, shown: shown, tokens: tokens,
+                                  searchText: text, favorites: Favorites(), liveGameIDs: [],
+                                  reason: reason)
+    }
+
+    func testCountsOnlyMatchesNotAlreadyShown() {
+        let avsStars = game("1", home: "Colorado Avalanche", away: "Dallas Stars")
+        let avsJets = game("2", home: "Winnipeg Jets", away: "Colorado Avalanche")
+        let leafs = game("3", home: "Toronto Maple Leafs", away: "Boston Bruins")
+        let result = hidden(candidates: [avsStars, avsJets, leafs], shown: [avsStars], text: "avalanche")
+        XCTAssertEqual(result.games.map(\.id), ["2"])
+        XCTAssertEqual(result.reason, .favoritesOnly)
+    }
+
+    func testNoQueryNoHint() {
+        let avs = game("1", home: "Colorado Avalanche", away: "Dallas Stars")
+        XCTAssertTrue(hidden(candidates: [avs], shown: [], text: "  ").isEmpty)
+    }
+
+    func testTokensAloneStillFindHiddenMatches() {
+        let nhl = game("1", home: "Colorado Avalanche", away: "Dallas Stars")
+        let nba = game("2", home: "Denver Nuggets", away: "Utah Jazz", league: .nba)
+        let result = hidden(candidates: [nhl, nba], shown: [], text: "", tokens: [.sport(.hockey)])
+        XCTAssertEqual(result.games.map(\.id), ["1"])
+    }
+
+    func testScheduleCopyOfShownLiveGameIsNotHidden() {
+        // The live feed (ESPN id) and the schedule (TheSportsDB id) carry the same game.
+        let live = game("401000", home: "Colorado Avalanche", away: "Dallas Stars")
+        let scheduleCopy = game("2548865", home: "Colorado Avalanche", away: "Dallas Stars")
+        XCTAssertTrue(hidden(candidates: [scheduleCopy], shown: [live], text: "avalanche").isEmpty)
+    }
+
+    func testMixedReasonsSummarizeAsFilters() {
+        let nhl = game("1", home: "Colorado Avalanche", away: "Dallas Stars")
+        let nba = game("2", home: "Colorado Nuggets", away: "Utah Jazz", league: .nba)
+        let result = hidden(candidates: [nhl, nba], shown: [], text: "colorado") { game in
+            game.sportType == .hockey ? .favoritesOnly : .otherSports
+        }
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result.reason, .filters)
+    }
+
+    func testSharedReasonIsKept() {
+        let nba = game("2", home: "Denver Nuggets", away: "Utah Jazz", league: .nba)
+        let result = hidden(candidates: [nba], shown: [], text: "nuggets") { _ in .otherSports }
+        XCTAssertEqual(result.reason, .otherSports)
+    }
+}

@@ -3640,6 +3640,33 @@ public class GameViewModel: NSObject {
         return next
     }
 
+    private struct AllGamesDayKey: Equatable {
+        let day: Date
+        let revision: Int
+        let count: Int
+    }
+    /// One day of `allGamesWithTeams(for:)`: search asks on every keystroke.
+    @ObservationIgnored private var allGamesDayCache: (key: AllGamesDayKey, games: [GameWithTeams])?
+
+    /// Every game on a date, sport and favorites preferences ignored, in start order.
+    /// Search uses it to say which matches the filters hide. The last day asked for is
+    /// memoized until the schedule changes (`dayContentRevision`), so typing doesn't
+    /// rescan `totalGames`.
+    func allGamesWithTeams(for date: Date) -> [GameWithTeams] {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: date)
+        let total = totalGames ?? []
+        let key = AllGamesDayKey(day: start, revision: dayContentRevision, count: total.count)
+        if let cached = allGamesDayCache, cached.key == key { return cached.games }
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        let games = total
+            .filter { $0.occursOn(dayStart: start, dayEnd: end) }
+            .sorted { ($0.standardDate ?? .distantPast) < ($1.standardDate ?? .distantPast) }
+            .compactMap { makeGameWithTeams($0) }
+        allGamesDayCache = (key, games)
+        return games
+    }
+
     /// Returns games for a date that exist in totalGames but NOT in filteredGames, grouped by sport.
     /// These are the games hidden by sport filter preferences.
     func hiddenGamesBySport(for date: Date) -> [SportType: [GameWithTeams]] {
