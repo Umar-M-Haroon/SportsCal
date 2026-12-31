@@ -372,3 +372,57 @@ final class PushToStartDedupeTests: XCTestCase {
         }
     }
 }
+
+/// The Auto-Follow buttons read `isAutoFollowing` inline; it lives in the app group
+/// rather than a stored property, so it must register with Observation by hand or the
+/// button only flips after the view is rebuilt (the "press back and go in again" bug).
+@MainActor
+final class AutoFollowObservationTests: XCTestCase {
+    private let suite = UserDefaults(suiteName: "group.Komodo.SportsCal")
+    private var saved: [String]?
+
+    override func setUp() async throws {
+        saved = suite?.stringArray(forKey: "autoFollowEventIDs")
+    }
+
+    override func tearDown() async throws {
+        suite?.set(saved, forKey: "autoFollowEventIDs")
+    }
+
+    private func expectChange(_ storage: UserDefaultStorage, eventID: String,
+                              file: StaticString = #filePath, line: UInt = #line,
+                              _ mutate: () -> Void) {
+        var changed = false
+        withObservationTracking {
+            _ = storage.isAutoFollowing(eventID)
+        } onChange: {
+            changed = true
+        }
+        mutate()
+        XCTAssertTrue(changed, "isAutoFollowing didn't notify its observers", file: file, line: line)
+    }
+
+    func testAddAndRemoveNotifyObservers() {
+        let storage = UserDefaultStorage()
+        let id = "observation-test-\(UUID().uuidString)"
+        expectChange(storage, eventID: id) { storage.addAutoFollow(id) }
+        XCTAssertTrue(storage.isAutoFollowing(id))
+        expectChange(storage, eventID: id) { storage.removeAutoFollow(id) }
+        XCTAssertFalse(storage.isAutoFollowing(id))
+    }
+
+    func testExternalWriteNotifiesObservers() async {
+        let storage = UserDefaultStorage()
+        let id = "observation-test-\(UUID().uuidString)"
+        let notified = expectation(description: "external write observed")
+        withObservationTracking {
+            _ = storage.isAutoFollowing(id)
+        } onChange: {
+            notified.fulfill()
+        }
+        // What TrackGameIntent / the widget's intent do: write the key directly.
+        suite?.set((saved ?? []) + [id], forKey: "autoFollowEventIDs")
+        await fulfillment(of: [notified], timeout: 2)
+        XCTAssertTrue(storage.isAutoFollowing(id))
+    }
+}
